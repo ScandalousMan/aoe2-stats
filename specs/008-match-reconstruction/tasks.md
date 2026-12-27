@@ -720,8 +720,8 @@ total of unspent resources; nothing that rests on a hypothesis.
 - [ ] T990 [US7] Test in `packages/knowledge/tests/` that no committed recording contradicts a row: no
       order comes before the participant's first placement or research of what it requires, and no proven
       age precedes its announcement. A required building with no placement before the order is reported
-      and is not a contradiction when it was never placed, or when an earlier order issued from it
-      proves it stood (P2), as the starting Town Center's do (FR-044, SC-018). A contradiction is a wrong row or a wrong reading of the recording; report it, never
+      and is not a contradiction when it was never placed, or when the order itself or an earlier one
+      was issued from it (P2), as the starting Town Center's do (FR-044, SC-018). A contradiction is a wrong row or a wrong reading of the recording; report it, never
       exempt it.
 - [ ] T991 [US7] Test first, `xfail(strict=True)`, in `packages/reconstruction/tests/test_proofs.py`:
       US7's scenarios 2 and 3; the earliest proving order is the one named; a refused duplicate proves
@@ -740,7 +740,7 @@ total of unspent resources; nothing that rests on a hypothesis.
 - [ ] T994 [US7] Publish, one commit: ages reached, stock totals, proven states, seen data and starting
       resources, in the shape contracts/reconstruction-document.md gives under "Engine 1", with their
       register entries moved to `published`; the seen data need one register entry per leaf, as
-      `builds[]` has (FR-041, FR-047). A validator rule in `packages/core/src/aoe2stats_core/truth/validate.py` refuses a
+      `builds[]` has, and the validator's list of seen data follows the new ids (FR-041, FR-047). A validator rule in `packages/core/src/aoe2stats_core/truth/validate.py` refuses a
       published value settled by any deduction rule but D-WIN-1, or an estimate (SC-017). Golden
       documents for the three recordings, and the time bound of SC-008.
 - [ ] T995 [US7] The `product-designer` agent specifies the proven values in
