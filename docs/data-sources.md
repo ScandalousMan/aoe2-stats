@@ -921,6 +921,10 @@ against keeping one measurement in two homes.
 - **Version identifier**: would be exact — the file that ships with a specific, installed game
   build.
 - **Coverage**: would be complete, for whichever build is installed.
+- **One exception (the owner, 2026-12-27)**: feature 010's simulation engine may read this file on the
+  owner's own machine. The owner accepts the risk the reasons below describe. Its values are never
+  committed, uploaded or served, and never reach `packages/knowledge`, engine 1 or a fixture
+  (`docs/adr/0003-two-reconstruction-engines.md`; 010, FR-004). Everywhere else the ruling stands.
 - **Known limitations / Ruling**: **rejected**, for three independent reasons, any one of which
   would be sufficient alone (research.md D3):
   1. **The publisher's usage rules bar the extraction outright** — the Game Content Usage Rules'
@@ -984,6 +988,29 @@ against keeping one measurement in two homes.
   run the game.
 - **Ruling**: **read and transcribe**, recording who read it, when, and where in the game.
 - **Assessed**: 2026-10-18 (research.md D3, amended).
+
+### A broadcast match, paired with its recording
+
+- **Scope**: what a player's screen shows during a match: each stock, population and limit, villagers
+  per resource, age, the production queue of a selected building, and the game clock.
+- **Reliability**: the game's own display, for the broadcasting player only. Compared once with the
+  recording's checkpoints (match 530641754, build 188329, 2026-12-27): of sixteen readings between
+  03:17 and 07:18, twelve showed the sum of the four stocks of a neighbouring checkpoint exactly. The
+  other four fell between two checkpoints whose sums differ; one of them, 856 at 06:16, becomes the
+  next checkpoint's 356 once the 500 food of the age-up clicked in between is taken off.
+- **Update mechanism**: watching, in the platform's own player. No download of video, no image kept.
+- **Version identifier**: the build in the paired recording.
+- **Coverage**: whoever broadcasts. Seen that day: Hera's Twitch channel lists its broadcasts of the
+  last two weeks, the same day's included. The YouTube channel `@Hera-Gameplay` publishes late: a
+  video of 2026-12-21 shows a match dated 2 November 2026 on screen, past the replay retention window
+  (§2), so its recording can no longer be fetched.
+- **Pairing**: players, date, map and civilisations give the match in the publisher's history (§1);
+  agreement with the checkpoints confirms it.
+- **Known limitations**: a displayed clock is truncated to the second, a compressed frame can misread
+  a digit, and an edited video skips parts of the match.
+- **Ruling**: **read and transcribe** (the owner, 2026-12-27), by the owner or by an agent, each
+  reading with its video, position, clock, reader and date.
+- **Assessed**: 2026-12-27.
 
 ### Publisher patch notes
 

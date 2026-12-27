@@ -7,6 +7,21 @@ This amends 006's document (`specs/006-replay-analysis-foundations/contracts/ana
 through the same versioning seam, and only additively. It re-specifies nothing about requesting,
 fetching, retaining or naming an analysis.
 
+## Engine 1 (added 2026-12-27)
+
+The paused data of the shape below are not published. What engine 1 publishes (FR-041 to FR-047):
+
+| Datum | Path | Instance |
+| --- | --- | --- |
+| `participant.age_reached` | `participants[].ages_reached.*` | a mapping `{ "2": 0 }` from the age to its clock, one entry per announcement; absent when none was announced |
+| `participant.stock_total` | `participants[].stock_totals.*` | a mapping `{ "8684": 0 }` from the checkpoint's clock to the total |
+| `reconstruction.proven_state` | `reconstructed["reconstruction.proven_state"]` | `{ "participant": 1, "state": "age", "entity": 2, "value": 0, "settled_by": [ "…" ], "effects": [] }`: `state` is `age`, `building` or `technology`, `entity` the age or the knowledge base's id, `value` the clock by which it was there at the latest, and `settled_by` one proof rule with its order |
+
+The two mappings follow `participants[].age_up_commands.*`: one integer leaf per key, so that every leaf
+resolves to its one register entry (rule 1), with both paths added to the validator's wildcard values.
+Each of the three, the seen data and `participants[].starting_resources` have their `provenance` entry
+carry `"engine": 1`.
+
 ## Shape
 
 `schema_version` becomes 3. One block is added, `reconstructed`, and the identity's

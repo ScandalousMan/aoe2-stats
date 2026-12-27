@@ -60,6 +60,14 @@ reference moves, and scheduled right after phase 2.
 
 Full reasoning and every measurement: [research.md](./research.md).
 
+**Amended 2026-12-27: this feature is engine 1, and only what is proven is published.** The owner split
+the reconstruction in two (`docs/adr/0003-two-reconstruction-engines.md`; spec, "Two engines"). Phases
+3 to 8 and the estimates of phase 10 are paused; gates G1 and G2 are not pursued. Phase 11 replaces
+them and starts when phase 2 is merged. It needs no owner reading and no gate, because the recording
+states each age's arrival (research R18). Constitution: no new violation; V governs the checkpoint
+decoder, which lands behind the engine's interface, and IX is why the announcement reader keeps no
+message text (FR-046).
+
 ## Technical Context
 
 **Language/Version**: Python 3.13; TypeScript for the view phase only.
@@ -253,6 +261,10 @@ in the registry, and what follows them does not start until that decision is mad
 | 8 | **Gate G2: population and idle time** | — | FR-001a and FR-012. The two population fields added to the knowledge base, the candidate rules of research R5 written, O6 requested and transcribed. Idle time by empty queue first (it needs only G1); population only if a candidate survives the readings. The two register entries are added as `planned` by the feature's first register change, in phase 1 (amended 2026-11-15: 006's FR-005 wants every intended datum registered early, and the change that files the tasks is documentation only). |
 | 9 | Closing | — | The research measurements moved into `docs/data-sources.md` §2 under tests, the risk register, the quickstart run end to end, and the lint over every feature. |
 | 10 | Estimates | US6 | Numbered last so no existing phase number moves; **runs right after phase 2 and waits on neither gate**. Needs from phase 1 the widened vocabulary, the population limit and the planned register entries, from phase 8 only the population field, which is transcribed first if phase 8 has not started, and T984's wiring of the starting state. Its population estimate is withheld until the starting units are known (O8.1, T982). Builds the two seen data, the interim policies, the queue mechanics if phase 3 has not, the losses, the population excess and living series, the idle periods, validator rules 15 and 16, the isolation tests, the goldens, the errors against O6, and its own view step (designer spec, component, baselines). When a rule that replaces an interim policy is adopted, a task swaps it in. |
+| 11 | Engine 1: what is certain | US7 | Added 2026-12-27; **the next phase to run after phase 2**. The announcement event and the checkpoint decoder, the prerequisites table, the proofs, the two seen data and the decoded starting resources, then the view. |
+
+**Paused since 2026-12-27**: phases 3 to 8, and phase 10 except T966, T967 and the decoded
+resources of T984, which phase 11 takes over. Phase 9 runs after phase 11.
 
 **What can run in parallel.** Phase 1's tasks are independent of each other. Phase 2 does not wait
 for the readings. Phase 8's knowledge fields can be transcribed at any point after phase 1. Phases 3

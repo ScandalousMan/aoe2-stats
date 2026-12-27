@@ -52,6 +52,27 @@ The recording still proves a great deal. A later order the game refuses before a
 age was reached by then. An order issued from a building proves that building stood at that moment.
 A unit ordered at a building cannot have started before that building's earlier orders finished.
 
+### Two engines (the owner's ruling, 2026-12-27) — read this first
+
+This feature is now **engine 1: it publishes only what the recording proves**. A second engine that
+re-runs the match exactly is feature 010 (`docs/adr/0003-two-reconstruction-engines.md`). What this
+specification says elsewhere applies as this table narrows it:
+
+| Part | Standing |
+| --- | --- |
+| US3, US5; FR-002, FR-005, FR-006, FR-008, FR-014, FR-015, FR-017, FR-018, FR-021 to FR-024, SC-002, SC-005 to SC-008 | in force, for proven values |
+| The two observed "seen" data of FR-027, FR-030 and US6 scenario 1; the starting resources the recording decodes (FR-026) | in force |
+| US7, FR-041 to FR-048, SC-016 to SC-019 | added by this ruling |
+| US2, FR-010, FR-010a, FR-016 | **replaced** by FR-042: the recording states each arrival, so nothing is modelled |
+| US1, US4; FR-001, FR-001a, FR-001b, FR-003 to FR-003b, FR-007, FR-007a, FR-009, FR-011 to FR-013, FR-019, FR-020, FR-025, SC-001, SC-003, SC-004, SC-009, SC-010 | **paused**: they need a hypothesis. Engine 2 is where these values must come from |
+| The five estimates of US6; FR-028, FR-029, FR-031 to FR-040, SC-011 to SC-015 | **paused**, for the same reason |
+
+A paused part publishes nothing and is worked on by nobody. Its text and tasks stay, so that lifting
+the pause is a decision and not a rewrite. The code phase 2 delivered stays too. Of its deduction
+rules only D-WIN-1 is in force: a team is the winner when every member of every other team resigned.
+D-TECH-1 is adopted in the registry but paused with FR-007a, and settles nothing published; the others
+are candidates.
+
 ### The owner's rule (amended 2026-11-03)
 
 The knowledge base never decides which condition held; this feature does. **Every published
@@ -97,6 +118,20 @@ The owner's four starting rules (2026-11-15), as the committed recordings amende
   excess no command identifies.
 
 ## Clarifications
+
+### Session 2026-12-27
+
+- Q: What does the first engine show? → A: Only what can be deduced with certainty, without
+  reconstruction: a unit, building or technology that is ordered implies that its prerequisites were
+  built or researched (FR-041, FR-043).
+- Q: What becomes of the hypothetical rules and the estimates? → A: Out of engine 1, paused. This
+  suspends the ruling of 2026-11-15 without revoking it.
+- Q: May values be calibrated without the owner playing recordings back? → A: Yes, from matches that
+  players broadcast, paired with their recordings (`docs/data-sources.md` §6). The readings this
+  feature asked the owner for are paused with what they served.
+- Q: Does the recording state when an age was reached? → A: Yes. Found on 2026-12-27 and measured on
+  the committed recordings (research R18): all 22 age-ups are announced by the game. This corrects
+  the statement above that completion is never observed.
 
 ### Session 2026-11-18
 
@@ -341,8 +376,42 @@ the reconstructed values are byte-identical whether the estimates are computed o
 7. **Given** a producing building an enemy command targets, which issues an order afterwards,
    **When** it is analysed, **Then** it is not counted destroyed.
 
+### User Story 7 - See only what is certain (Priority: P1)
+
+A player opens a match and sees, for each participant, what the recording proves: when each age was
+reached, which buildings and technologies were certainly there and by when, when each commanded unit
+and producing building was first and last seen, and the total of unspent resources through the match.
+Nothing shown is a guess, and what is not known is said to be unknown.
+
+**Why this priority**: it is what engine 1 is for, it depends on no owner reading, and it stays true
+whatever becomes of engine 2.
+
+**Independent Test**: analyse each committed recording; every age-up shows the time the game
+announced, every proven state names the order that proves it, and no value carries a hypothesis.
+
+**Acceptance Scenarios**:
+
+1. **Given** a match where the game announced a player's Feudal Age, **When** it is analysed, **Then**
+   the arrival is the announcement's time, as an observed fact beside the click.
+2. **Given** a player who orders an Archer at 12:00, **When** it is analysed, **Then** the Feudal Age
+   and an Archery Range are shown as certainly there by 12:00 at the latest, naming that order, and
+   nothing says when the range was finished.
+3. **Given** a player who placed a building from which nothing was ordered and which nothing else
+   proves, **When** it is analysed, **Then** it is shown as placed, never as built.
+4. **Given** an age-up clicked and never announced before the recording ends, **When** it is analysed,
+   **Then** it is shown as clicked, with no arrival announced in this recording.
+5. **Given** a chat message written by a player to look like an announcement, **When** it is analysed,
+   **Then** it yields no arrival.
+6. **Given** any moment of the match, **When** unspent resources are shown, **Then** they are the
+   game's own total at its last checkpoint, for the four resources together, never split.
+
 ### Edge Cases
 
+- **A recording that stops early.** It covers what its recorder saw. An age reached after the end is
+  not announced in it, so the absence of an announcement proves nothing.
+- **Refused orders and proofs.** A command the game refused, for want of resources or housing, still
+  shows that the client offered it, so it proves its prerequisites. It proves no spending.
+- **A building proven, then destroyed.** A proof holds at its order's time. Nothing is said of later.
 - **A participant resigns.** Nothing is attributed after resignation (006, canonical events, exit
   discipline); spending stops there, and an age-up clicked before it counts as reached only under
   FR-010a.
@@ -624,6 +693,38 @@ the reconstructed values are byte-identical whether the estimates are computed o
   2026-11-15: an approximation is accepted as a separately named `inferred` datum, never as the
   count.
 
+### Engine 1: only what is certain (added 2026-12-27)
+
+- **FR-041**: This feature MUST publish a value only when the recording states it, or when it follows
+  from what the recording states by a proof rule (FR-006). No published value may rest on a candidate
+  rule, a hypothesis, an estimate or an interim policy; D-WIN-1 is the only deduction rule admitted.
+  What cannot be proven MUST be left out and, where a reader would expect it, said to be unknown.
+- **FR-042**: The arrival of an age MUST be the time of the game's own announcement in the recording,
+  published as `observed` beside the click and never computed. An announcement counts only when it
+  carries the mark the game puts on its own messages, names a participant, and follows that
+  participant's click of that age. The recogniser MUST NOT depend on the language of the recording.
+- **FR-043**: From each order, the system MUST publish what it proves at the latest by then: the age,
+  the producing building named, and the buildings and technologies the ordered thing requires. Each
+  proven state MUST carry the earliest order that proves it and the rule. It is worded "there by",
+  never "built at", and the absence of a proof is never published as an absence.
+- **FR-044**: What each unit, building and technology requires MUST come from a prerequisites table in
+  the knowledge base, per build, each row with its provenance, transcribed one value at a time from a
+  source `docs/data-sources.md` §6 admits. The tech tree's display links MUST NOT be read as
+  prerequisites. A row that is missing proves nothing and is a gap. A committed recording that
+  contradicts a row MUST fail a test.
+- **FR-045**: The system MUST publish, per participant, the total of the four stocks at each of the
+  game's checkpoints, as decoded from the recording, labelled as one total of four resources. The
+  other checkpoint quantities MUST NOT be published until this project has established what they
+  count. A recording without readable checkpoints has none, and the rest of its analysis stands.
+- **FR-046**: Reading announcements MUST NOT widen what is kept of the chat. Only the participant, the
+  time and the age are kept; no message text reaches an event, a document, a log or an error. An
+  announcement MUST stop being counted as a chat message sent by the participant.
+- **FR-047**: Every value MUST name engine 1 as its source, so that engine 2's values (feature 010)
+  can be shown beside it without confusion, and MUST NOT read anything engine 2 produces.
+- **FR-048**: The match analysis view MUST show the proven values as certain, the "there by" wording
+  included, and MUST NOT show any paused value, using design-system tokens only and covered by visual
+  tests in both themes (constitution VI, VII).
+
 ### Presentation
 
 - **FR-025**: The match analysis view MUST show each reconstructed datum as one number labelled as
@@ -708,6 +809,15 @@ the reconstructed values are byte-identical whether the estimates are computed o
 - **SC-015**: The estimates are inside SC-008's bound: analysing a recording with them takes no more
   than twice the time it takes today.
 
+- **SC-016**: On the committed recordings, all 22 age-ups have an arrival, each equal to the game's
+  announcement, and no message other than an announcement gives one.
+- **SC-017**: The count of published values resting on a hypothesis, an estimate or an interim policy
+  is zero.
+- **SC-018**: On the committed recordings, the count of proven states contradicted by another fact of
+  the same recording is zero.
+- **SC-019**: For every proven state shown, a reader reaches the order that proves it without reading
+  code.
+
 ## Assumptions
 
 - **006's Phase 8 lands first, or in parallel.** Until a civilisation is modelled, its values are
@@ -766,6 +876,12 @@ the reconstructed values are byte-identical whether the estimates are computed o
   `participant.units_lost` entry that FR-039 amends.
 
 ## Important unresolved decisions
+
+- **What the checkpoints' object count counts** (engine 1). A drop in it would prove that something was
+  lost, but it moves before any fight and its content is not established. Unpublished until it is
+  (FR-045).
+- The decisions below concern paused parts, except the one on which orders the game refuses before an
+  age. They are asked again only if the pause is lifted.
 
 - **Does a recorded queue command prove the order was paid?** **Settled 2026-11-06: no.** The
   committed recordings keep commands the game refused (FR-003b, research R2). What remains open is
