@@ -32,6 +32,8 @@ ingestion and raw archival ship in the MVP while parsing and analysis wait for V
 - `docs/data-sources.md` — every external source, measured, with its traps
 - `docs/adr/0001-replay-parser.md` — why aoe2rec-py replaced aoc-mgz
 - `docs/adr/0002-hosting.md` — why Vercel Hobby works, and what it forbids in the code
+- `docs/adr/0003-two-reconstruction-engines.md` — engine 1 (proven facts, 008) and engine 2 (exact
+  simulation, 010), and what may never enter this public repository
 - `docs/risks.md` — the risk register and the verification checklist
 
 ## Where things are written down
