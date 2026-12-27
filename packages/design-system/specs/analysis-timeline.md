@@ -4,11 +4,11 @@
 `AnalysisProgress`, `AnalysisFailureNotice` — not separate exports, the same relationship
 `ReplayAvailabilityRow` has to `ReplayAvailabilityList` in
 [`replay-availability.md`](./replay-availability.md))
-**Feature**: 003, US4 — consumed by `apps/web/src/features/analysis/` (T372), on the same match page
+**Feature**: 003, US4, and 008, US7 (§11) — consumed by `apps/web/src/features/analysis/` (T372), on the same match page
 `MatchDetailPanel` (`match-history.md`) and `ReplayAvailabilityList` (`replay-availability.md`) render
 **Requirements**: FR-030, FR-031, FR-032, FR-034, FR-035, FR-036, FR-037, FR-038, FR-041, FR-042,
 FR-043, FR-043a, FR-043b, FR-043c, FR-044. SC-006, SC-007, SC-009a, SC-011, SC-013. US4 acceptance
-scenarios 1, 2, 3, 4, 5, 7, 8.
+scenarios 1, 2, 3, 4, 5, 7, 8. These are 003's; §11 names 008's.
 **Depends on**: [`shared-primitives.md`](./shared-primitives.md) — `Button`, `Callout`, `Badge`,
 `Skeleton`, `StatValue`. [`match-history.md`](./match-history.md) §11.2 — the `UnresolvedIdentifier`
 treatment (label prefix, `type-identifier` — mono family and `text-secondary` by the role's own
@@ -53,14 +53,14 @@ AnalysisTimeline                                        one per match, rendered 
 │                             present only when state="published" (constitution IV traceability)
 └─ (state-dependent body, exactly one of:)
    ├─ AnalysisProgress                              state="queued" | "running" — §3, §5
-   ├─ ParticipantTimelineColumn ×n                  state="published" — the factual account, §2.1
+   ├─ ParticipantTimelineColumn ×n                  state="published" — the factual account, §2.1, §11
    └─ AnalysisFailureNotice                         state="failed" | "unavailable" | "refused" — §3
 
 ParticipantTimelineColumn                             one per participant, team-grouped in the same
 │                                                      order ParticipantsTable uses (match-history.md §2)
 ├─ ParticipantHeading         alias, civilisation name (or UnresolvedIdentifier, §3.2)
 ├─ SummaryStats               ApmStat + ActionsStat + VillagersOrderedStat — StatValue/compact, §2.1
-├─ AgeUpList                  one row per age ordered so far — §3.1, the wording requirement
+├─ AgeUpList                  one row per age — §3.1, the wording requirement; §11.3, arrival and proof
 ├─ BuildOrderList             chronological, one row per BuildEvent
 ├─ TrainingOrderList          chronological, one row per TrainingEvent, with its trained count
 ├─ ResearchList               chronological, one row per ResearchEvent — excludes the three age-up
@@ -92,9 +92,9 @@ label that erases the distinction the contract drew:
 - **`ResearchList`** excludes technology ids 101, 102 and 103 (the three age-up commands) even though
   `ResearchEvent`'s own shape (`technology_id` + `world_time_ms`, first occurrence only) could carry
   them. An age-up command already has its own row, in `AgeUpList`, worded under FR-043c's rule; showing
-  it a second time in a plain "researched" list — worded only as a technology, with no "ordered"
-  qualifier — would put the same fact on the page twice under two different framings, and the second one
-  is exactly the "reached" misreading FR-043c exists to prevent. One fact, one row, one wording.
+  it a second time in the research list, whose rows say when a technology was ordered (§11.5), would
+  put the same fact on the page twice under two different framings, and leave the reader to work out
+  that both rows are one click. One fact, one row, one wording.
 - **`VillagersOrderedStat`** is labelled **"Villagers ordered"**, never "Villagers trained" and never
   "Villagers" — FR-043b's own naming rule, restated here because this component is where a shorter,
   friendlier label would otherwise get invented at review time. It always carries a secondary line,
@@ -144,7 +144,7 @@ same fabricated-precision failure `describeCaptureCountdown` was written to avoi
 
 ### 3.1 An age-up time is worded as ordered, never as reached (FR-043c) — normative copy
 
-Every `AgeUpList` row reads, exactly:
+The click line of every `AgeUpList` row reads, exactly (§11.3 adds the arrival and the proof below it):
 
 > **`<Age name>` ordered — `<m:ss>`**
 
@@ -163,8 +163,8 @@ names itself, and if the lookup ever returns nothing for one of the three, §3.2
 treatment applies to that row exactly as it would to any other technology id, still worded "`ordered`"
 around it: **"Technology ID 101 ordered — 6:41."**
 
-Rows appear only for an age actually ordered — `age_up_commands` carries no zero or placeholder entry
-for an age nobody reached, and this component renders nothing for it: never "Feudal Age — not ordered",
+The click line appears only for an age actually ordered — `age_up_commands` carries no zero or placeholder
+entry for an age nobody ordered, and this component renders no such line for it: never "Feudal Age — not ordered",
 which would assert a negative fact about a game state this artifact cannot see (a match that ended before
 Feudal, or a participant defeated before ordering it, look identical to "never asked", and inventing a
 distinction between them is not something this data supports). Rows are ordered chronologically, oldest
@@ -326,9 +326,9 @@ six domain states tabled in §3, which this vocabulary's `loading`/`error`/`empt
   `MatchTimeline.participants` is never empty for a real match), and the `absent` state that would
   otherwise be "nothing here yet" is out of this component's scope (§1).
 - **selection** — not applicable; no participant column or list row marks itself current within a set.
-- **expansion** — not applicable. Every list in §2 always renders in full — there is no "show more"
-  on a build order or a research list, and `stale`'s `StaleRecomputeNotice` (§3.4) sits beside the
-  timeline rather than behind it.
+- **expansion** — two buttons open a long list in place: every stock checkpoint, and the units seen
+  (§11.7). Every other list always renders in full — there is no "show more" on a build order or a
+  research list — and `stale`'s `StaleRecomputeNotice` (§3.4) sits beside the timeline, not behind it.
 
 ## 6. Tokens used
 
@@ -389,7 +389,7 @@ whose `tabular-nums` keeps alignment independent of the mono family.
   one line beside `ParticipantHeading`.
 - **1280** — columns widen with the page; still one card per participant, never a `<table>` — the lists
   inside a column are prose-shaped (a build order, a research order), not a comparable grid of figures
-  the way `ParticipantsTable` or `MatchRow` are, so this component does not gain a table layout at any
+  the way `ParticipantsTable` or `MatchRow` are, so a column does not gain a table layout at any
   width, the same reasoning `favourites-list.md` §8 and `replay-availability.md` §9 give for keeping one
   shape.
 
@@ -397,7 +397,7 @@ whose `tabular-nums` keeps alignment independent of the mono family.
 other spec in this directory states identically.
 
 `AnalysisProgress`'s skeleton footprint (§5) matches the loaded `ParticipantTimelineColumn` footprint at
-the same viewport, so a poll that turns `running` into `published` shows no reflow.
+the same viewport, so a poll that turns `running` into `published` does not resize a column (§11.9).
 
 ## 9. Accessibility
 
@@ -437,7 +437,7 @@ the same viewport, so a poll that turns `running` into `published` shows no refl
 - [ ] The `published`-and-`stale` story shows the identical `ParticipantTimelineColumn` content as the
       not-stale story, placed side by side to confirm the two are pixel-identical below the notice — plus
       a `Badge`/`Button` pair above it and nothing dimmed, struck through, or collapsed.
-- [ ] An `AgeUpList` row in any `published` story reads "`<Age name>` ordered — `<m:ss>`" — never
+- [ ] An `AgeUpList` click line in any `published` story reads "`<Age name>` ordered — `<m:ss>`" — never
       "Reached," never a bare time with no verb — confirmed against a second story that seeds an
       unresolved age-up technology id and shows "Technology ID `<n>` ordered — `<m:ss>`" with the same
       verb.
@@ -463,3 +463,390 @@ the same viewport, so a poll that turns `running` into `published` shows no refl
       a token-correct column that sized a build-order row the same as the participant's own name would
       leave a reader unable to tell whose timeline they are reading without re-scanning upward, and
       fails this criterion (FR-063).
+
+## 11. The proven values (008, US7)
+
+This section covers 008's FR-048 and SC-019, and its US7. In this section, FR, SC and US numbers are
+008's. Sections 1 to 10 stay in force; where this section says more, it wins.
+
+The problem it solves: a reader wants to know what certainly happened, and must never take an order
+for a result, or missing evidence for a fact.
+
+Four rules decide every word:
+
+1. "Reached" is used only for an age the game announced.
+2. A proof is worded "there by `<m:ss>` at the latest". The words "built at", "finished" and
+   "completed" never appear. A proof says nothing about any later time.
+3. When nothing is known, the page says "unknown", or says what the recording does not contain. It
+   never says that something did not happen.
+4. No paused value appears: no modelled arrival, spending, idle time, population, loss or estimate,
+   and no placeholder for one.
+
+### 11.1 When this section applies
+
+The prop `proven` turns it on. `apps/web` sets it when at least one entry of the document's
+`provenance` carries `"engine": 1`.
+
+When `proven` is false or absent, the document was analysed before engine 1. Nothing of this section
+renders, no "unknown" line included, because "this recording has no checkpoint" would then be false.
+The one exception is §11.5's row wording, which is true of every document. `StaleRecomputeNotice`
+already offers the way to the new values.
+
+### 11.2 Anatomy
+
+```
+AnalysisTimeline (state="published", proven)
+├─ Heading, StaleRecomputeNotice, EngineProvenance        unchanged
+├─ ProvenanceNote             one sentence, below EngineProvenance
+├─ StockTotals                one per match, above the columns — §11.6
+└─ ParticipantTimelineColumn ×n
+   ├─ ParticipantHeading, SummaryStats                    unchanged
+   ├─ StartingResourcesLine   §11.8
+   ├─ AgeUpList               extended — §11.3
+   ├─ ProvenBuildingList      "Buildings certainly there" — §11.4
+   ├─ ProvenTechnologyList    "Technologies certainly there" — §11.4
+   ├─ BuildOrderList          with a note — §11.5
+   ├─ TrainingOrderList       unchanged
+   ├─ ResearchList            with a note — §11.5
+   ├─ BuildingsSeenList       "Producing buildings seen" — §11.7
+   ├─ UnitsSeenList           "Units seen", behind a button — §11.7
+   └─ ResignedLine            unchanged
+```
+
+The short proven lists come before the long order lists, so that a reader meets them first.
+
+`ProvenanceNote` reads, exactly:
+
+> Every value below is read from the recording, counted in it, or proven by an order in it. None is an estimate.
+
+No new primitive is needed. Lists use the component's own `ListSection`, which gains two optional
+props: `note` (a sentence between the label and the list) and `emptyText` (a sentence that takes the
+place of the list when it has no row). The stock totals use `Table`. The two long lists use `Button`.
+
+**No badge, no icon and no colour marks certainty.** `success` would say that something went well and
+`warning` that something is wrong; neither is meant. The words carry the state.
+
+### 11.3 Ages: ordered, reached, there by
+
+One `AgeUpList` row per age. A row holds up to three facts, always in this order, each on its own
+line. A fact the document does not carry has no line, except the second one, as tabled.
+
+| Fact                     | Source                   | Exact copy                                                 |
+| ------------------------ | ------------------------ | ---------------------------------------------------------- |
+| The click                | `age_up_commands`        | `<Age name>` ordered — `<m:ss>` (§3.1, unchanged)          |
+| The arrival, announced   | `ages_reached`           | Reached — `<m:ss>`, announced by the game                  |
+| The arrival, unannounced | a click and no such key  | No arrival announced in this recording                     |
+| The proof                | `proven_state`, kind age | There by `<m:ss>` at the latest, then a proof line (§11.4) |
+
+- A clicked age with no announcement always shows the unannounced line. It is not worded "not reached":
+  a recording that stops early announces nothing after it stops.
+- An age that has a proof and no click has a row too. Its first line is `<Age name>` alone. It shows no
+  unannounced line, since there was no click to follow.
+- An age with neither a click, an announcement nor a proof has no row.
+- A proof of the Dark Age (age 1) is not shown: every participant is at or past it, so it says nothing.
+- An announced age keeps its proof line. The two never merge: one is the time, the other a limit.
+- Rows are ordered by the earliest clock each one shows.
+
+Ages 2, 3 and 4 are technologies 101, 102 and 103, so a name is resolved as §3.1 says, and an
+unresolved one reads "Technology ID `<n>`".
+
+### 11.4 Certainly there: the proven buildings and technologies
+
+Two lists, one row per building type and one per technology, ordered by time. Every row is shown.
+There is one row per type at most, so neither list grows with the length of the match.
+
+| Part             | Buildings                                                                          | Technologies                                             |
+| ---------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| Label            | Buildings certainly there                                                          | Technologies certainly there                             |
+| Note             | At least one of each was there by the time shown, maybe earlier. Later is unknown. | Each was there by the time shown, maybe earlier.         |
+| Row, line 1      | `<Building>` — there by `<m:ss>` at the latest                                     | `<Technology>` — there by `<m:ss>` at the latest         |
+| Row, line 2      | the proof line                                                                     | the proof line                                           |
+| When it is empty | Unknown. No order in this recording proves a building.                             | Unknown. No order in this recording proves a technology. |
+
+**The proof line** names the order, in words, for every proven state, ages included (SC-019). It is
+always visible: never a tooltip, never behind a button. It is built from three pieces:
+
+> `Proof: <the order> at <m:ss><why it proves it>.`
+
+| Kind of order | `<the order>`                               |
+| ------------- | ------------------------------------------- |
+| a unit        | `<Unit>` ordered                            |
+| a research    | `<Technology>` ordered (an age-up included) |
+| a placement   | `<Building>` placed                         |
+
+| Rule of the proof                           | `<why it proves it>`                                        |
+| ------------------------------------------- | ----------------------------------------------------------- |
+| the age an order needs (`P1`)               | , which needs this age                                      |
+| the building an order was given from (`P2`) | , from this building                                        |
+| what an order requires (the rule T992 adds) | , which needs this building / , which needs this technology |
+| any other rule id                           | (rule `<id>`), after a space, the id in `type-machine`      |
+
+Three full examples:
+
+- Feudal Age row: "There by 12:00 at the latest" then "Proof: Archer ordered at 12:00, which needs this age."
+- "Archery Range — there by 12:00 at the latest" then "Proof: Archer ordered at 12:00, from this building."
+- "Barracks — there by 9:30 at the latest" then "Proof: Archery Range placed at 9:30, which needs this building."
+
+The order's name and time are those of its own row in the lists below, so a reader can find it there.
+An unnamed unit, technology or building reads as `UnresolvedIdentifier` (§3.2), inside the sentence.
+
+If the document gives the order's clock but not its kind or its entity, the line reads "Proof: an order
+at `<m:ss>` (rule `<id>`)." This is a fallback for a malformed instance. It does not meet SC-019, and no
+golden document may need it. The component never finds the order by comparing clocks: two orders can
+share one.
+
+### 11.5 Placed or ordered, and not proven
+
+An unproven building or technology is not given a mark on its row. Most rows would carry it, and a
+type can have one proven building and one that is only placed. The row's verb and the list's note say it.
+
+| List             | Row, in every document            | Note, only when `proven`                                                                                                                 |
+| ---------------- | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `BuildOrderList` | `<Building>` placed — `<m:ss>`    | Each line is a placement. It does not say that the building was ever there. “Buildings certainly there” lists the types an order proves. |
+| `ResearchList`   | `<Technology>` ordered — `<m:ss>` | Each line is an order. It does not say that the technology arrived. “Technologies certainly there” lists the ones an order proves.       |
+
+So a House placed at 0:15 and proven by nothing reads "House placed — 0:15" and is absent from
+"Buildings certainly there". It is never shown as built, and never as "not built".
+
+`TrainingOrderList` keeps its rows and its label, which already say "order". The list labels "Build
+order", "Training order" and "Research" do not change.
+
+### 11.6 The stock total
+
+One table for the match, not one list per participant. Opponents' columns are stacked and long, so a
+list inside each column could not be compared.
+
+- **Heading**, `<h4>`: "Unspent resources".
+- **Note**: "One total per player: food, wood, stone and gold added together by the game. It is not split by resource."
+- **Second sentence of the note**, when only some rows show: "One row for each five minutes: the game's last checkpoint at or before it."
+  When every row shows: "Every checkpoint of the recording."
+- **Table**: `density="dense"`, first column "Checkpoint", then one `numeric` column per participant in
+  column order, headed by the alias. `captionHidden`, caption "Total of the four resources for each player, by game checkpoint".
+- **Footer** of the table: "After `<m:ss>` the totals are unknown." with the clock of the last checkpoint.
+  This is true when the match ends there and when the checkpoints stop early.
+- **Button**: "All checkpoints (`<n>`)", below the table.
+
+**A row is a real checkpoint, and its first cell is that checkpoint's clock.** The table never shows a
+total at a time the game did not give one. A cell is that participant's total at exactly that clock. A
+participant with no total at that clock reads "Unknown", never the previous total and never 0.
+
+**Which rows show** before the button is used. Take all checkpoint clocks of all participants. For each
+five-minute mark up to the last clock (5:00, 10:00, and so on), show the latest clock at or before it.
+Then show the last clock. Never show a clock twice. A mark with no new checkpoint since the previous
+row adds no row. Choosing rows is display; the component adds, averages and interpolates nothing.
+
+**All of them.** Pressing the button shows one row per checkpoint, in the same table, in the same
+order. The button is absent when every checkpoint already shows.
+
+**None.** When no participant has a checkpoint, the heading stays and one sentence replaces the note,
+the table and the button: "Unknown. This recording has no readable resource checkpoint."
+
+Totals are grouped by thousands with a comma ("1,234"). No chart: it would need a new primitive and
+colours for up to eight players, and the table gives the exact figures.
+
+### 11.7 First and last seen
+
+Two lists per column. A seen object has a number and no known type, so it reads "Object ID `<n>`",
+through `UnresolvedIdentifier` with the label "Object". It is never "Building ID" or "Unit ID", which
+§3.2 keeps for types.
+
+| Part             | Producing buildings                                                                  | Units                                                                                           |
+| ---------------- | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| Label            | Producing buildings seen                                                             | Units seen                                                                                      |
+| Note             | The first and last order given from each building. Not when it appeared or was lost. | The first and last command naming each unit. Not when it appeared or died. Its type is unknown. |
+| Row              | Object ID `<n>` — first `<m:ss>`, last `<m:ss>`                                      | the same                                                                                        |
+| One clock only   | Object ID `<n>` — once, at `<m:ss>`                                                  | the same                                                                                        |
+| Named by another | does not occur                                                                       | a second line: "Named by `<alias>`'s commands from `<m:ss>`."                                   |
+| When it is empty | This player gave no order from a building in this recording.                         | This player's commands name no unit in this recording.                                          |
+| How it shows     | every row                                                                            | label, note and the button "Units (`<n>`)"; the rows appear below the button when it is pressed |
+
+Rows are ordered by first clock, then by object number. Units are behind a button because there can be
+hundreds, and an untyped number is the least useful fact in the column.
+
+**The button that opens a list**, here and in §11.6, is one internal piece used twice:
+
+- `Button/secondary`, size `lg`, at every width.
+- Its label is a noun and a count, and never changes. A trailing "▾" when closed and "▴" when open,
+  `aria-hidden`, is the glyph `SiteHeader`'s theme control already uses.
+- Closed at first paint. Pressing it opens the list, pressing again closes it. The choice survives a
+  re-render and is not stored.
+- The rows of a closed list are not in the DOM.
+
+### 11.8 Starting resources
+
+One line under `SummaryStats`:
+
+> Starting resources: `<n>` food, `<n>` wood, `<n>` stone, `<n>` gold
+
+Always in that order, as four figures; they are decoded one by one, unlike §11.6's total. A single
+missing one reads "unknown food". When none is known the line reads "Starting resources: unknown".
+
+### 11.9 States, layout and tokens
+
+The interaction states of §5, applied to what this section adds:
+
+| State                 | Answer                                                                                                      |
+| --------------------- | ----------------------------------------------------------------------------------------------------------- |
+| at rest               | §11.2 to §11.8, both long lists closed                                                                      |
+| pointer over, press   | only on the two buttons, painted by `Button`; every row is plain text                                       |
+| keyboard focus        | the two buttons, painted by `Button`, and the table's scroll region, painted by `Table`                     |
+| not available         | neither button is ever greyed; one with nothing to show is absent                                           |
+| before the page loads | §5's skeleton, unchanged; no skeleton for the stock table, since the page cannot know yet that there is one |
+| load failure          | §5's `Callout`, unchanged                                                                                   |
+| nothing known         | the "Unknown" sentences above; a section never disappears without a word                                    |
+| partly known          | each fact stands alone: one participant's or one list's unknown never hides another's value                 |
+| opened and closed     | §11.7: the rows are present or absent, and the glyph turns                                                  |
+| recompute pending     | §3.4: everything stays as it is                                                                             |
+
+**Responsive.** The content and its order are the same at every width.
+
+| Width | Stock table                                                                           | Column                                          |
+| ----- | ------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| 375   | full width; with many players it scrolls sideways in its own frame, the page does not | one card per row; every line wraps, none is cut |
+| 768   | the same                                                                              | two cards side by side for one team (§8)        |
+| 1280  | the same; eight players may still scroll                                              | the same, wider                                 |
+
+The stock table stands above the columns, so the columns start lower on a published page than the
+skeleton did. This is accepted; a column's own size still matches (§8).
+
+**Spacing.**
+
+| Between                                                    | Step      |
+| ---------------------------------------------------------- | --------- |
+| `EngineProvenance` to `ProvenanceNote`                     | `space-1` |
+| `ProvenanceNote` to `StockTotals`, and that to the columns | `space-6` |
+| The stock heading to its note                              | `space-1` |
+| The note to the table, and the table to the button         | `space-3` |
+| `SummaryStats` to `StartingResourcesLine`                  | `space-2` |
+| Each list to the next, the new ones included               | `space-4` |
+| A list's label to its note                                 | `space-1` |
+| A label or note to its rows, sentence or button            | `space-2` |
+| The units button to its rows                               | `space-2` |
+| Rows of a list whose rows have one line                    | `space-1` |
+| Rows of `AgeUpList` and of the two proven lists            | `space-2` |
+| Lines inside one row                                       | `space-1` |
+| Inline-start inset of a row's second and later lines       | `space-4` |
+
+The inset is what ties a proof to its row in a still image.
+
+**Tokens.** No new token and no new colour pair.
+
+| Element                                                                   | Role and size                                   | Ink              |
+| ------------------------------------------------------------------------- | ----------------------------------------------- | ---------------- |
+| Stock heading                                                             | `type-body`, `text-lg`, `semibold`              | `text-primary`   |
+| List labels                                                               | as today: `text-sm`, `semibold`                 | `text-secondary` |
+| Notes, `ProvenanceNote`, proof lines, "Named by" lines                    | `type-supporting`, `text-xs`                    | `text-secondary` |
+| Row first lines, "Reached", "There by", `StartingResourcesLine`           | `type-body`, `text-sm`                          | `text-primary`   |
+| "No arrival announced…", "Unknown…", the empty sentences, "Unknown" cells | `type-supporting`, `text-sm`                    | `text-secondary` |
+| Every clock, total and resource figure                                    | `type-numeric`, at the size and ink of its line | inherited        |
+| Object numbers and unnamed ids                                            | `type-identifier`                               | by the role      |
+| A rule id in the fallbacks                                                | `type-machine`                                  | inherited        |
+
+Radius, border, surface and ring come from `Table` and `Button`. `ParticipantTimelineColumn`'s card is
+unchanged. Opening a list has no motion.
+
+A clock is floored to the second, as in §2.1. It names a second of the game clock, not its first
+instant, so "by 12:00" and an order "at 12:00" name the same second.
+
+### 11.10 Accessibility
+
+- The new lists are `<ol aria-labelledby>` like the others, and `aria-describedby` points at the note
+  when there is one. An empty list renders its sentence as a `<p>` and no `<ol>`.
+- A row's lines are elements of the same `<li>`, in reading order, so a screen reader gives the state
+  and then its proof. Nothing is only in an `aria-label`, a `title` or a tooltip.
+- `StockTotals` is a `<section aria-labelledby>` headed by its `<h4>`. Its order in the outline is
+  before the participants' `<h4>`s. The table's region keeps `Table`'s own role and caption.
+- Both buttons are real `<button>`s with `aria-expanded` and `aria-controls`. The controlled wrapper is
+  always in the DOM, even when closed. The units button has `aria-describedby` on its column's `<h4>`,
+  because the same label repeats in every column.
+- Pressing a button keeps focus on it. The new rows follow it in reading order; for the table, they are
+  just before it. Nothing is announced beyond the state of the button.
+- Keyboard order: `Recompute` when present, the table region, the checkpoints button, then one units
+  button per column. Enter and Space work as on any button. No other new element takes focus.
+- Both buttons clear the 44px touch target through size `lg`.
+- Contrast: `text-primary` and `text-secondary` on `background` and `surface`, both themes, already in
+  the README's measured table.
+
+### 11.11 What the document must give, and the props
+
+The component receives resolved names and never reads the document. `apps/web`'s mapper joins on
+`player_number` where the document says `participant`, and leaves names it cannot resolve as `null`.
+
+| Prop                                        | From                                                                                                                |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `proven`, on the component                  | any `provenance` entry with `"engine": 1`                                                                           |
+| `ageUps[].timeMs`, now nullable             | `age_up_commands`                                                                                                   |
+| `ageUps[].reachedMs`, optional              | `ages_reached`, age 2 to 101, 3 to 102, 4 to 103                                                                    |
+| `ageUps[].proof`, optional                  | `reconstruction.proven_state` with `state: "age"`                                                                   |
+| `provenBuildings[]`, `provenTechnologies[]` | the same datum with `state: "building"` or `"technology"`: id, name, `timeMs` from `value`, `proof`                 |
+| `stockTotals[]`, optional                   | `stock_totals`, as clock and total, ordered by clock                                                                |
+| `buildingsSeen[]`, `unitsSeen[]`            | `producing_buildings_seen` and `units_seen`: object, first and last clock, and for a unit the later alias and clock |
+| `startingResources`, optional               | `starting_resources`                                                                                                |
+
+`proof` holds the state's own `timeMs`, and the order: its `kind` (`unit`, `research`, `placement`), its
+entity id and name, its clock, its `reason` (`needs-age`, `issued-from`, `needs`, or `null`), and its rule id.
+`reason` is mapped from the rule id: `P1`, `P2`, and the prerequisite rules T992 adds; any other id is `null`.
+
+**What T992 and T994 must publish for this.** A settlement's `orders` are stream indices, and the
+document does not carry the stream. So each proven state's settlement must also carry, in `facts`, the
+kind and the entity id of the order that proves it. Without them no reader can name the order, and
+SC-019 is not met.
+
+### 11.12 Stories to add
+
+All are `state="published"` with `proven`, each in both themes at the three review widths. Append them
+at the end of the stories file: earlier lines of that file are cited by number.
+
+| Story                   | What it holds                                                                                                                                                                                                                                                                                                        |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ProvenValues`          | Two participants of opposing teams, a match of about 23 minutes. The first has an announced and proven Feudal Age, an announced Castle Age, one proven building by each of `P2` and a prerequisite, one proven technology, a House only placed, seen buildings, seen units, starting resources. The second has less. |
+| `ProvenAgeStates`       | One participant, three rows: announced and proven; clicked and unannounced; proven with no click.                                                                                                                                                                                                                    |
+| `ProvenNothingKnown`    | One participant with orders, and none of the new data: every "Unknown" and empty sentence in one frame, and no stock table.                                                                                                                                                                                          |
+| `ProvenUnresolvedNames` | A proven building, a proven technology and a proving order whose names are not known, and the other-rule and missing-order fallbacks.                                                                                                                                                                                |
+| `ProvenUnitsOpen`       | The units button pressed; about a dozen units, one seen once, one later named by the other participant.                                                                                                                                                                                                              |
+| `StockEveryCheckpoint`  | The checkpoints button pressed; about 40 checkpoints; one participant with no total from some clock on.                                                                                                                                                                                                              |
+| `StockEightPlayers`     | Four against four with long aliases, at the closed table.                                                                                                                                                                                                                                                            |
+
+The two "open" stories press the button in `play`, then blur it, so that no ring is captured. Fixture
+checkpoints may be wider apart than the game's. A unit test, not a story, covers several hundred
+checkpoints: the closed table shows the rows §11.6 states and the open one shows them all.
+
+The existing stories keep their data and stay without `proven`: they show a document from before engine 1.
+Their build and research rows change wording (§11.5), so their baselines move.
+
+A unit test also asserts, over every new story's data, that the rendered text holds none of "built at",
+"finished", "completed", "not reached", "estimated", "idle", "spent" as a whole word, "lost" outside
+§11.7's note, and that "Reached" appears only with "announced by the game".
+
+`packages/design-system/specs/README.md` calls `Menu`'s trigger the one shipping case of expansion. T996
+corrects that sentence, on its own lines, in the change that ships the second case.
+
+### 11.13 Visual acceptance criteria
+
+- [ ] In `ProvenValues`, the announced age shows three facts in order: "ordered", "Reached — … announced
+      by the game", "There by … at the latest", the last two inset under the first.
+- [ ] In `ProvenAgeStates`, the clicked and unannounced row reads "No arrival announced in this
+      recording". The words "not reached" appear nowhere.
+- [ ] In `ProvenAgeStates`, the row with no click shows the age's name alone on its first line, and no
+      "ordered".
+- [ ] Every "there by" in every story has a visible proof line directly under it, starting "Proof:", with
+      a named order and a time, except the one missing-order fallback in `ProvenUnresolvedNames`.
+- [ ] In `ProvenValues`, the House reads "House placed — …" under "Build order" and is absent from
+      "Buildings certainly there".
+- [ ] In `ProvenNothingKnown`, the stock total, both proven lists and the starting resources each say
+      "Unknown" or "unknown" in words. No label stands over blank space, and no 0 or dash stands for a
+      missing value.
+- [ ] The stock section shows the words "food, wood, stone and gold added together" in the same frame as
+      its figures, at every width, and never one figure per resource.
+- [ ] In the stock table the figures of a column align on the right, and each row starts with a clock. In
+      `ProvenValues` no two rows are less than about five minutes apart, except the last.
+- [ ] In `StockEveryCheckpoint`, a missing total reads "Unknown" and does not repeat the figure above it.
+- [ ] Set side by side, a closed and an open button differ by the direction of the glyph and by the
+      presence of the rows, still clear in greyscale.
+- [ ] In `StockEightPlayers` at 375, the table is cut at its own frame and the page does not scroll
+      sideways. In every other story at 375, no line is cut and none overflows its card.
+- [ ] A row's first line reads as stronger than its proof line, by size and by ink, in both themes. A
+      reader scanning the column sees states first and proofs second.
+- [ ] No `Badge`, icon, or semantic colour (`success`, `warning`, `danger`, `info`) marks any proven,
+      placed or unknown value.
+- [ ] No frame shows a modelled arrival, a spending figure, idle time, a population, a loss or an estimate.

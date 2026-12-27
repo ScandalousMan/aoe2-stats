@@ -743,7 +743,7 @@ total of unspent resources; nothing that rests on a hypothesis.
       `builds[]` has, and the validator's list of seen data follows the new ids (FR-041, FR-047). A validator rule in `packages/core/src/aoe2stats_core/truth/validate.py` refuses a
       published value settled by any deduction rule but D-WIN-1, or an estimate (SC-017). Golden
       documents for the three recordings, and the time bound of SC-008.
-- [ ] T995 [US7] The `product-designer` agent specifies the proven values in
+- [x] T995 [US7] The `product-designer` agent specifies the proven values in
       `packages/design-system/specs/analysis-timeline.md`: reached, "there by", placed but not proven,
       unknown, and the stock total (FR-048). Specs there are cited by line number: keep the line counts
       of existing sections or update the citations.

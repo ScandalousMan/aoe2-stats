@@ -17,6 +17,11 @@ The paused data of the shape below are not published. What engine 1 publishes (F
 | `participant.stock_total` | `participants[].stock_totals.*` | a mapping `{ "8684": 0 }` from the checkpoint's clock to the total |
 | `reconstruction.proven_state` | `reconstructed["reconstruction.proven_state"]` | `{ "participant": 1, "state": "age", "entity": 2, "value": 0, "settled_by": [ "…" ], "effects": [] }`: `state` is `age`, `building` or `technology`, `entity` the age or the knowledge base's id, `value` the clock by which it was there at the latest, and `settled_by` one proof rule with its order |
 
+The one settlement of a proven state names its order in `facts`, since the document does not carry the
+event stream that `orders` indexes: `order_kind` (`unit`, `research` or `placement`), `order_entity`
+(the knowledge base's id of the thing ordered) and `order_clock_ms`, which equals `value`. Without them a
+reader could not reach the order from the document (SC-019). Added 2026-12-27 from T995.
+
 The two mappings follow `participants[].age_up_commands.*`: one integer leaf per key, so that every leaf
 resolves to its one register entry (rule 1), with both paths added to the validator's wildcard values.
 Each of the three, the seen data and `participants[].starting_resources` have their `provenance` entry
