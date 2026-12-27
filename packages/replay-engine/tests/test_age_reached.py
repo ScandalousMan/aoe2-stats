@@ -45,7 +45,7 @@ _SENTINEL = "s3ntinel-do-not-leak"
 
 _Arrival = tuple[int, int, str]  # clock_ms, participant, age
 
-# Measured on the committed recordings (research.md R18).
+# Measured on the committed recordings (docs/data-sources.md §2).
 _EXPECTED: Mapping[str, tuple[_Arrival, ...]] = {
     "AgeIIDE_Replay_500546441": (
         (531661, 1, "feudal"),
@@ -78,7 +78,7 @@ _EXPECTED: Mapping[str, tuple[_Arrival, ...]] = {
     ),
 }
 
-# The message of 511523321 that imitates an announcement: clock, sender (research.md R18).
+# The message of 511523321 that imitates an announcement: clock, sender (docs/data-sources.md §2).
 _IMITATION = (104, 2)
 
 
@@ -205,6 +205,19 @@ def test_the_measured_table_agrees_with_the_raw_operations(recording_path: Path)
 def test_the_table_holds_the_22_announcements() -> None:
     assert sorted(_EXPECTED) == [path.stem for path in _RECORDINGS]
     assert sum(len(arrivals) for arrivals in _EXPECTED.values()) == 22
+
+
+def test_every_age_up_clicked_is_announced(recording_path: Path) -> None:
+    clicked: set[tuple[int, str]] = set()
+    for operation in _operations(_parse(recording_path)):
+        if "Action" in operation:
+            action = cast(Mapping[str, Mapping[str, Mapping[str, int]]], operation["Action"])
+            label, payload = next(iter(action["action_data"].items()))
+            if label == "Research" and payload["technology_type"] in _AGE_OF_TECHNOLOGY:
+                age = _AGE_OF_TECHNOLOGY[payload["technology_type"]]
+                clicked.add((payload["player_id"], age))
+
+    assert clicked == {(player, age) for _, player, age in _EXPECTED[recording_path.stem]}
 
 
 def test_every_announcement_of_a_recording_is_an_arrival_and_nothing_else_is(

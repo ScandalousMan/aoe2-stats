@@ -751,7 +751,7 @@ total of unspent resources; nothing that rests on a hypothesis.
       stories and tests, and read the new data in `apps/web/src/features/analysis/api.ts` and
       `apps/web/src/features/analysis/mappers.ts`. The view computes nothing. The `visual-reviewer`
       agent passes both themes; baselines come from CI's render (FR-048).
-- [ ] T997 [P] [US7] Move R18 into `docs/data-sources.md` §2 under the test that asserts it (T986), as
+- [x] T997 [P] [US7] Move R18 into `docs/data-sources.md` §2 under the test that asserts it (T986), as
       T960 does for the others.
 
 **Checkpoint**: engine 1 is complete. Phase 9 closes the feature.
