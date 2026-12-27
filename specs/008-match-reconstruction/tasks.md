@@ -687,7 +687,10 @@ total of unspent resources; nothing that rests on a hypothesis.
 
 - [ ] T985 [US7] Add to `packages/core/src/aoe2stats_core/truth/register.toml`, as `planned`:
       `participant.age_reached` (`observed`), `participant.stock_total` (`decoded`) and
-      `reconstruction.proven_state` (`reconstructed`), each with its method and what it does not claim;
+      `reconstruction.proven_state` (`reconstructed`), each with its method and what it does not claim.
+      `reconstruction.proven_state` declares `requires_knowledge = []`, and its method says why: rule 8
+      withholds a whole datum for one gap, while here a missing row removes a proof and never a
+      published value (FR-044). Then
       set the entries this pause suspends to `blocked`, with a `blocked_on` naming the owner's pause of
       2026-12-27; regenerate the view.
 - [ ] T986 [US7] Test first, `xfail(strict=True)`, in `packages/replay-engine/tests/`: the
@@ -704,8 +707,9 @@ total of unspent resources; nothing that rests on a hypothesis.
       interface. Tested on the three recordings against the values feature 009 recorded, on a truncated
       block and on a tampered one (FR-045). Regenerates the goldens, so it follows T987.
 - [ ] T989 [P] [US7] Two commits. First, supersede the `age_requirement` of the Sicilian unit research R3
-      names with an open gap on builds 185872 and 188329, and delete its strict expected failure in
-      `packages/knowledge/tests/test_age_proof_consistency.py`: the value in force makes P1 prove an age
+      names with an open gap on builds 185872 and 188329, and in
+      `packages/knowledge/tests/test_age_proof_consistency.py` delete its strict expected failure and
+      let the scan skip that one entity's gap, by name: the value in force makes P1 prove an age
       that 511523321's own announcement contradicts. A gap proves nothing (FR-044), and 006's T851 still
       owns the right value. Then write the prerequisites table through 006's snapshot mechanism, as a superseding
       snapshot under `packages/knowledge/snapshots/`, one build at a time: only rows a source admitted
@@ -715,9 +719,9 @@ total of unspent resources; nothing that rests on a hypothesis.
       `reconstruction.prerequisite_order_check` entry only if its blocking reason is gone.
 - [ ] T990 [US7] Test in `packages/knowledge/tests/` that no committed recording contradicts a row: no
       order comes before the participant's first placement or research of what it requires, and no proven
-      age precedes its announcement. A required building the participant never placed is reported and is
-      not a contradiction: it may have stood from the start, which no source here states (FR-044,
-      SC-018). A contradiction is a wrong row or a wrong reading of the recording; report it, never
+      age precedes its announcement. A required building with no placement before the order is reported
+      and is not a contradiction when it was never placed, or when an earlier order issued from it
+      proves it stood (P2), as the starting Town Center's do (FR-044, SC-018). A contradiction is a wrong row or a wrong reading of the recording; report it, never
       exempt it.
 - [ ] T991 [US7] Test first, `xfail(strict=True)`, in `packages/reconstruction/tests/test_proofs.py`:
       US7's scenarios 2 and 3; the earliest proving order is the one named; a refused duplicate proves
@@ -735,7 +739,8 @@ total of unspent resources; nothing that rests on a hypothesis.
       estimates (FR-026, FR-027, FR-030).
 - [ ] T994 [US7] Publish, one commit: ages reached, stock totals, proven states, seen data and starting
       resources, in the shape contracts/reconstruction-document.md gives under "Engine 1", with their
-      register entries moved to `published` (FR-041, FR-047). A validator rule in `packages/core/src/aoe2stats_core/truth/validate.py` refuses a
+      register entries moved to `published`; the seen data need one register entry per leaf, as
+      `builds[]` has (FR-041, FR-047). A validator rule in `packages/core/src/aoe2stats_core/truth/validate.py` refuses a
       published value settled by any deduction rule but D-WIN-1, or an estimate (SC-017). Golden
       documents for the three recordings, and the time bound of SC-008.
 - [ ] T995 [US7] The `product-designer` agent specifies the proven values in
@@ -756,7 +761,7 @@ total of unspent resources; nothing that rests on a hypothesis.
 ## Dependencies and execution order
 
 - **Phase 11** (2026-12-27) runs next: T985, then T986, T987, T988 in that order (one adapter, one set
-  of goldens); T989 and T990 beside them; T991 and T992 after T989; T993 after T987; T994 after all of
+  of goldens); T989 beside them; T990 after T987 and T989; T991 and T992 after T989; T993 after T987; T994 after all of
   these; T995, then T996; T997 after T987. The lines below about phases 3 to 8 and 10 describe the
   order that applies if the pause is lifted.
 
