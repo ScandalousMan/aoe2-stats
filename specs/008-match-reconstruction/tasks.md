@@ -567,7 +567,7 @@ data, each with a confidence and a non-claim, computed by code the exact path ne
       `packages/reconstruction/tests/test_estimates_policies.py` on synthetic streams. The state
       policy reads the age-up item's modelled completion from the same queue model, never a second
       computation of it. Delete T963's marker.
-- [ ] T966 [P] [US6] Test first, `xfail(strict=True)`, in
+- [x] T966 [P] [US6] Test first, `xfail(strict=True)`, in
       `packages/reconstruction/tests/test_seen.py`, on synthetic streams: US6's scenario 1; an object
       id named in a unit list from which an order is issued is a building and never a unit; every
       building a command names is seen at that order; a unit another participant's commands name
