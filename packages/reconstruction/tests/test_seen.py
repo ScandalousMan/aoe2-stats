@@ -21,9 +21,11 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from dataclasses import asdict
+from pathlib import Path
 from typing import Any
 
 import pytest
+from test_starting_state import _RECORDINGS, _load
 
 from aoe2stats_core.replay.events import (
     BuildingPlacedPayload,
@@ -43,10 +45,6 @@ from aoe2stats_core.replay.events import (
 
 _ONE, _TWO, _THREE = 1, 2, 3
 _UNLISTED = 7
-
-_pending_t967 = pytest.mark.xfail(
-    strict=True, reason="T967 not implemented yet", raises=ModuleNotFoundError
-)
 
 
 def _start(*slots: int) -> CanonicalEvent:
@@ -141,7 +139,6 @@ def _of(
     return {"units_seen": list(units), "producing_buildings_seen": list(buildings)}
 
 
-@_pending_t967
 def test_a_unit_is_seen_from_its_first_naming_to_its_last() -> None:
     """US6 scenario 1: first named at minute 9, last at minute 14."""
     result = _seen(
@@ -157,14 +154,12 @@ def test_a_unit_is_seen_from_its_first_naming_to_its_last() -> None:
     assert _plain(result) == {_ONE: _of([_unit(40, 540_000, 840_000)])}
 
 
-@_pending_t967
 def test_a_unit_named_once_is_first_and_last_seen_at_that_clock() -> None:
     result = _seen([_start(_ONE), _command(1000, _ONE, 40)])
 
     assert _plain(result) == {_ONE: _of([_unit(40, 1000, 1000)])}
 
 
-@_pending_t967
 def test_every_unit_of_a_command_is_seen_once() -> None:
     result = _seen([_start(_ONE), _command(1000, _ONE, 42, 40, 41, 40)])
 
@@ -173,7 +168,6 @@ def test_every_unit_of_a_command_is_seen_once() -> None:
     }
 
 
-@_pending_t967
 def test_both_lists_are_ordered_by_object_id_not_by_clock() -> None:
     result = _seen(
         [
@@ -193,7 +187,6 @@ def test_both_lists_are_ordered_by_object_id_not_by_clock() -> None:
     }
 
 
-@_pending_t967
 @pytest.mark.parametrize("order_first", [True, False])
 def test_an_id_an_order_is_issued_from_is_a_building_and_never_a_unit(order_first: bool) -> None:
     order = _train(2000, _ONE, 500)
@@ -206,7 +199,6 @@ def test_an_id_an_order_is_issued_from_is_a_building_and_never_a_unit(order_firs
     assert _plain(result) == {_ONE: _of([_unit(40, 1000, 1000)], [_building(500, 2000, 2000)])}
 
 
-@_pending_t967
 @pytest.mark.parametrize("order_first", [True, False])
 def test_another_participants_order_makes_the_id_a_building_too(order_first: bool) -> None:
     order = _train(2000, _TWO, 500)
@@ -218,7 +210,6 @@ def test_another_participants_order_makes_the_id_a_building_too(order_first: boo
     assert _plain(result) == {_ONE: _of(), _TWO: _of(buildings=[_building(500, 2000, 2000)])}
 
 
-@_pending_t967
 def test_every_building_a_command_names_is_seen_at_that_order() -> None:
     result = _seen(
         [
@@ -239,7 +230,6 @@ def test_every_building_a_command_names_is_seen_at_that_order() -> None:
     }
 
 
-@_pending_t967
 def test_a_research_order_sees_its_building_as_a_unit_order_does() -> None:
     result = _seen(
         [
@@ -256,7 +246,6 @@ def test_a_research_order_sees_its_building_as_a_unit_order_does() -> None:
     }
 
 
-@_pending_t967
 def test_each_participant_has_its_own_interval_on_a_building() -> None:
     result = _seen(
         [
@@ -273,7 +262,6 @@ def test_each_participant_has_its_own_interval_on_a_building() -> None:
     }
 
 
-@_pending_t967
 def test_commands_with_no_unit_list_and_targets_see_nothing() -> None:
     result = _seen(
         [
@@ -290,7 +278,6 @@ def test_commands_with_no_unit_list_and_targets_see_nothing() -> None:
     assert _plain(result) == {_ONE: _of([_unit(40, 1000, 1000)]), _TWO: _of()}
 
 
-@_pending_t967
 def test_a_deletion_a_placement_and_a_cancellation_name_nothing() -> None:
     result = _seen(
         [
@@ -317,7 +304,6 @@ def test_a_deletion_a_placement_and_a_cancellation_name_nothing() -> None:
     }
 
 
-@_pending_t967
 def test_a_unit_another_participant_names_afterwards_says_who_and_from_when() -> None:
     result = _seen(
         [
@@ -335,7 +321,6 @@ def test_a_unit_another_participant_names_afterwards_says_who_and_from_when() ->
     }
 
 
-@_pending_t967
 def test_the_first_owner_naming_it_again_keeps_both_facts() -> None:
     result = _seen(
         [
@@ -353,7 +338,6 @@ def test_the_first_owner_naming_it_again_keeps_both_facts() -> None:
     }
 
 
-@_pending_t967
 def test_with_three_participants_each_points_to_the_next_to_name_it() -> None:
     result = _seen(
         [
@@ -372,7 +356,6 @@ def test_with_three_participants_each_points_to_the_next_to_name_it() -> None:
     }
 
 
-@_pending_t967
 def test_first_namings_at_one_clock_are_not_later_than_each_other() -> None:
     result = _seen(
         [
@@ -388,7 +371,6 @@ def test_first_namings_at_one_clock_are_not_later_than_each_other() -> None:
     }
 
 
-@_pending_t967
 def test_two_later_namings_at_one_clock_are_settled_by_the_lowest_slot() -> None:
     result = _seen(
         [
@@ -402,7 +384,6 @@ def test_two_later_namings_at_one_clock_are_settled_by_the_lowest_slot() -> None
     assert _plain(result)[_ONE] == _of([_unit(40, 1000, 1000, later=(_TWO, 2000))])
 
 
-@_pending_t967
 def test_nothing_is_seen_after_a_resignation() -> None:
     result = _seen(
         [
@@ -424,7 +405,6 @@ def test_nothing_is_seen_after_a_resignation() -> None:
     }
 
 
-@_pending_t967
 def test_a_resigned_participant_is_not_a_later_namer() -> None:
     result = _seen(
         [
@@ -438,7 +418,6 @@ def test_a_resigned_participant_is_not_a_later_namer() -> None:
     assert _plain(result) == {_ONE: _of([_unit(40, 2000, 2000)]), _TWO: _of()}
 
 
-@_pending_t967
 def test_another_participant_still_names_a_resigned_participants_unit() -> None:
     result = _seen(
         [
@@ -455,7 +434,6 @@ def test_another_participant_still_names_a_resigned_participants_unit() -> None:
     }
 
 
-@_pending_t967
 def test_an_order_after_a_resignation_still_keeps_its_id_out_of_the_units() -> None:
     result = _seen(
         [
@@ -469,7 +447,6 @@ def test_an_order_after_a_resignation_still_keeps_its_id_out_of_the_units() -> N
     assert _plain(result) == {_ONE: _of(), _TWO: _of()}
 
 
-@_pending_t967
 def test_a_slot_the_match_start_does_not_list_has_no_entry_and_counts_for_nobody() -> None:
     result = _seen(
         [
@@ -483,13 +460,11 @@ def test_a_slot_the_match_start_does_not_list_has_no_entry_and_counts_for_nobody
     assert _plain(result) == {_ONE: _of([_unit(40, 1000, 1000)])}
 
 
-@_pending_t967
 def test_every_listed_participant_has_an_entry_and_no_other() -> None:
     assert _plain(_seen([_start(_ONE, _TWO)])) == {_ONE: _of(), _TWO: _of()}
     assert _plain(_seen([_start(), _command(1000, _ONE, 40)])) == {}
 
 
-@_pending_t967
 def test_the_records_are_frozen() -> None:
     result = _seen(
         [
@@ -510,3 +485,65 @@ def test_the_records_are_frozen() -> None:
     ):
         with pytest.raises(AttributeError):
             setattr(target, name, 0)
+
+
+@pytest.mark.parametrize(
+    "events",
+    [
+        [_command(1000, _ONE, 40)],
+        [_train(1000, _ONE, 500), _start(_ONE)],
+        [_research(1000, _ONE, 500)],
+    ],
+)
+def test_an_object_named_before_any_match_start_is_refused(events: list[CanonicalEvent]) -> None:
+    with pytest.raises(ValueError, match="match start"):
+        _seen(events)
+
+
+def test_a_stream_that_names_nothing_needs_no_match_start() -> None:
+    assert _seen([]) == {}
+    assert _seen([_command(1000, _ONE), _resign(2000, _ONE)]) == {}
+
+
+def _golden_event(record: dict[str, Any]) -> CanonicalEvent:
+    """A golden record as an event, with the payloads of the kinds the fold reads."""
+    kind = EventKind(record["kind"])
+    raw = record["payload"]
+    payload: Payload | None = None
+    if kind is EventKind.MATCH_STARTED:
+        entries = tuple(ParticipantEntry(**p) for p in raw["participants"])
+        payload = MatchStartedPayload(**{**raw, "participants": entries})
+    elif kind is EventKind.UNITS_COMMANDED:
+        payload = UnitsCommandedPayload(
+            raw["command_class"], tuple(raw["unit_objects"]), raw["target"]
+        )
+    elif kind is EventKind.UNIT_QUEUED:
+        payload = UnitQueuedPayload(**{**raw, "building_objects": tuple(raw["building_objects"])})
+    elif kind is EventKind.RESEARCH_QUEUED:
+        payload = ResearchQueuedPayload(**raw)
+    return CanonicalEvent(record["clock_ms"], kind, record["participant"], payload)
+
+
+@pytest.mark.parametrize("path", _RECORDINGS, ids=lambda p: p.name)
+def test_the_invariants_hold_on_each_committed_recording(path: Path) -> None:
+    events = [_golden_event(record) for record in _load(path)["events"]]
+    result = _seen(events)
+
+    (started,) = (e.payload for e in events if e.kind is EventKind.MATCH_STARTED)
+    assert isinstance(started, MatchStartedPayload)
+    assert set(result) == {p.slot for p in started.participants}
+
+    units = {u.object for record in result.values() for u in record.units_seen}
+    buildings = {b.object for record in result.values() for b in record.producing_buildings_seen}
+    assert units and buildings
+    assert not units & buildings
+
+    resigned = {
+        e.participant: e.clock_ms for e in events if e.kind is EventKind.PARTICIPANT_RESIGNED
+    }
+    for slot, record in result.items():
+        intervals = [(u.first_named_ms, u.last_named_ms) for u in record.units_seen]
+        intervals += [(b.first_order_ms, b.last_order_ms) for b in record.producing_buildings_seen]
+        for first, last in intervals:
+            assert first <= last
+            assert slot not in resigned or last <= resigned[slot]

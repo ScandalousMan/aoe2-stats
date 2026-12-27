@@ -572,7 +572,7 @@ data, each with a confidence and a non-claim, computed by code the exact path ne
       id named in a unit list from which an order is issued is a building and never a unit; every
       building a command names is seen at that order; a unit another participant's commands name
       afterwards carries who and from when; nothing is seen after a resignation (FR-030).
-- [ ] T967 [US6] Implement `packages/reconstruction/src/aoe2stats_reconstruction/seen.py`, outside
+- [x] T967 [US6] Implement `packages/reconstruction/src/aoe2stats_reconstruction/seen.py`, outside
       `estimates/`, reading commands only, and delete T966's markers.
 - [ ] T968 [P] [US6] Test first, `xfail(strict=True)`, in
       `packages/reconstruction/tests/test_estimates_losses.py`, on synthetic streams: US6's scenarios
