@@ -24,7 +24,7 @@ These data cannot be known from the recording. Each is stated in full: why, what
 - validation: the absence is re-measured against every newly committed current-patch recording, as docs/data-sources.md section 2 requires
 - evidence: docs/data-sources.md §2
 
-## observed (45)
+## observed (46)
 
 Read directly from the recording.
 
@@ -500,7 +500,18 @@ Read directly from the recording.
 - validation: feature 008 golden seen-data fixtures (contracts/estimates.md)
 - evidence: specs/008-match-reconstruction/contracts/estimates.md
 
-## decoded (21)
+### `participant.age_reached`
+
+- status: planned
+- source: the game's own announcement in the recording's chat stream that a participant reached an age
+- method: the clock of a chat operation that carries the mark the game puts on its own messages, names its sender, and follows that participant's click of an age not yet announced; the age is that of the earliest such click; the message text is never read or kept, and the time is never computed (FR-042, FR-046)
+- non-claim: an arrival is stated only where the recording carries an announcement: the absence of one does not show that the age was not reached, since a recording covers only what its recorder saw; that no player can write the mark is not established
+- requires knowledge: none
+- depends on: `participant.age_up_commands`, `event.clock_ms`, `event.participant`
+- validation: feature 008 golden canonical streams, age-reached events (contracts/canonical-events-amendment.md)
+- evidence: specs/008-match-reconstruction/research.md R18
+
+## decoded (22)
 
 Read from the recording after decoding an encoded field.
 
@@ -725,13 +736,25 @@ Read from the recording after decoding an encoded field.
 - validation: packages/replay-engine/tests — golden object table (feature 008)
 - evidence: specs/006-replay-analysis-foundations/research.md D1
 
-## reconstructed (9)
+### `participant.stock_total`
+
+- status: planned
+- source: the game's periodic checkpoints in the recording file
+- method: for each participant at each checkpoint, the four stocks summed, decoded from the raw file; a block that does not fit the layout yields nothing for the rest of that recording (FR-045)
+- non-claim: one total of food, wood, stone and gold, never split; nothing about the stocks between checkpoints, and nothing about the other quantities a checkpoint carries
+- requires knowledge: none
+- depends on: none
+- validation: feature 008 golden canonical streams, stock-checkpoint events (contracts/canonical-events-amendment.md)
+- evidence: specs/008-match-reconstruction/research.md R19
+
+## reconstructed (10)
 
 Rebuilt from several recorded facts.
 
 ### `reconstruction.resources_spent`
 
-- status: planned
+- status: blocked
+- blocked on: the owner's pause of 2026-12-27: engine 1 publishes only what the recording proves, and this datum needs a hypothesis (specs/008-match-reconstruction/spec.md, Two engines)
 - source: queued units, researched technologies and placed buildings, priced by the versioned knowledge base for the participant's civilisation
 - method: sum, per resource, of the knowledge base's cost for each ordered entity, cancellations subtracted; an order is a command, not a completion
 - requires knowledge: `cost`
@@ -741,7 +764,8 @@ Rebuilt from several recorded facts.
 
 ### `reconstruction.ordered_production_ms`
 
-- status: planned
+- status: blocked
+- blocked on: the owner's pause of 2026-12-27: engine 1 publishes only what the recording proves, and this datum needs a hypothesis (specs/008-match-reconstruction/spec.md, Two engines)
 - source: queued units and researched technologies, timed by the versioned knowledge base for the participant's civilisation
 - method: sum of the knowledge base's production time for each order against the producing building, per building; an order is a command, not a completion
 - requires knowledge: `production_time`, `produced_at`
@@ -751,7 +775,8 @@ Rebuilt from several recorded facts.
 
 ### `reconstruction.age_up_modelled_arrival_ms`
 
-- status: planned
+- status: blocked
+- blocked on: the owner's pause of 2026-12-27: engine 1 publishes only what the recording proves, and this datum needs a hypothesis (specs/008-match-reconstruction/spec.md, Two engines)
 - source: the age-up research command and the knowledge base's research time for that age and civilisation
 - method: command time plus the modelled research time; a model of an arrival, kept apart from the observed command time
 - requires knowledge: `production_time`
@@ -805,7 +830,8 @@ Rebuilt from several recorded facts.
 
 ### `reconstruction.population`
 
-- status: planned
+- status: blocked
+- blocked on: the owner's pause of 2026-12-27: engine 1 publishes only what the recording proves, and this datum needs a hypothesis (specs/008-match-reconstruction/spec.md, Two engines); the estimates its method names as published meanwhile are paused too
 - source: the participant's ordered units, the starting state and the knowledge base; the deduction strategy for what the recording does not carry is chosen by FR-012
 - method: the exact population of a participant over the match; the method is chosen by FR-012 and adopted only after the candidate rules are checked against the game's playback (FR-019); until then only the estimates of FR-034 are published, under their own names
 - requires knowledge: `production_time`, `produced_at`
@@ -815,13 +841,25 @@ Rebuilt from several recorded facts.
 
 ### `reconstruction.town_center_idle_ms`
 
-- status: planned
+- status: blocked
+- blocked on: the owner's pause of 2026-12-27: engine 1 publishes only what the recording proves, and this datum needs a hypothesis (specs/008-match-reconstruction/spec.md, Two engines); the estimates its method names as published meanwhile are paused too
 - source: the orders attributed to each Town Center and the knowledge base's production times
 - method: the exact idle time of each Town Center, from an empty queue to its next order; the method is chosen by FR-012 and checked against the game's playback (FR-019); until then only the estimated idle periods of FR-035 are published, under their own name
 - requires knowledge: `production_time`, `produced_at`
 - depends on: `event.unit_queued.unit_id`, `event.unit_queued.count`, `event.unit_queued.building_objects`, `event.unit_unqueued.unit_id`, `event.unit_unqueued.count`, `event.research_queued.technology_id`, `event.research_queued.researching_building`, `event.match_started.participants`
 - validation: feature 008 golden reconstruction fixtures and reconstruction invariants
 - evidence: specs/008-match-reconstruction/spec.md FR-001a, FR-012
+
+### `reconstruction.proven_state`
+
+- status: planned
+- source: the participant's orders and the knowledge base's prerequisites for what each orders
+- method: from each order, what it proves at the latest by then: the age, the producing building named, and the buildings and technologies the ordered thing requires; each proven state keeps the earliest order that proves it and the proof rule (FR-043). requires_knowledge is empty on purpose: rule 8 withholds a whole datum for one gap, while here a missing row removes a proof and never a published value: a state can then be proven later or not at all, and the other proofs stand (FR-044)
+- non-claim: a latest time, there by and never built at; the absence of a proof is not an absence; nothing about whether a proven building still stands afterwards, nor that the proving order was executed or paid for
+- requires knowledge: none
+- depends on: `event.unit_queued.unit_id`, `event.unit_queued.building_type`, `event.unit_queued.building_objects`, `event.research_queued.technology_id`, `event.research_queued.researching_building`, `event.building_placed.building_id`, `event.clock_ms`, `event.participant`, `event.match_started.participants`
+- validation: feature 008 golden reconstruction fixtures and synthetic order streams (US7)
+- evidence: specs/008-match-reconstruction/spec.md FR-043, FR-044
 
 ## derived (6)
 
@@ -884,7 +922,8 @@ Computed from other published data.
 
 ### `reconstruction.ordered_army_cost`
 
-- status: planned
+- status: blocked
+- blocked on: the owner's pause of 2026-12-27: engine 1 publishes only what the recording proves, and this datum needs a hypothesis (specs/008-match-reconstruction/spec.md, Two engines)
 - source: the reconstructed resources spent on military units ordered
 - method: resources spent restricted to units the knowledge base classes as military; a spending figure, not an army value, since losses are unknowable
 - requires knowledge: `cost`
@@ -910,7 +949,8 @@ A signal read from behaviour, not a recorded fact.
 
 ### `participant.estimated_unit_losses`
 
-- status: planned
+- status: blocked
+- blocked on: the owner's pause of 2026-12-27: engine 1 publishes only what the recording proves, and this datum needs a hypothesis (specs/008-match-reconstruction/spec.md, Two engines)
 - source: enemy commands that target a unit object id, and the participant's own commands naming it
 - method: estimated-unit-losses v1: a unit is an identified estimated loss when a command of a participant of another team targets its object id after the last command of its owner naming it and before the owner's resignation, dated at the last such command; a later command of the owner naming it counts no loss; a unit another participant later names as their own is not a loss (FR-032); explicit deletions are not read (FR-036); interim policies of research R17: none applies, since this estimate reads no queue model, so neither execution, distribution, state nor occupancy is in force
 - non-claim: an estimate, never a count of units lost: it finds a minority of the units that died, a unit that was attacked and then silent is counted lost whether or not it died, a deleted unit stays alive in the living population and a deleted object an enemy command had targeted is counted lost
@@ -922,7 +962,8 @@ A signal read from behaviour, not a recorded fact.
 
 ### `participant.estimated_buildings_destroyed`
 
-- status: planned
+- status: blocked
+- blocked on: the owner's pause of 2026-12-27: engine 1 publishes only what the recording proves, and this datum needs a hypothesis (specs/008-match-reconstruction/spec.md, Two engines)
 - source: enemy commands that target a producing-building object id, and the orders issued from it
 - method: estimated-buildings-destroyed v1: the rule of FR-032 with the orders issued from a building in place of the commands naming a unit; a building never ordered from is never seen and has no estimated destruction; explicit deletions are not read (FR-036); interim policies of research R17: none applies, since this estimate reads no queue model, so neither execution, distribution, state nor occupancy is in force
 - non-claim: an estimate, not a count of buildings destroyed: an attacked building that then orders nothing may have been idle, obsolete or captured; it errs toward counting a surviving building destroyed and toward missing a destroyed one that was never targeted
@@ -934,7 +975,8 @@ A signal read from behaviour, not a recorded fact.
 
 ### `participant.estimated_population_excess`
 
-- status: planned
+- status: blocked
+- blocked on: the owner's pause of 2026-12-27: engine 1 publishes only what the recording proves, and this datum needs a hypothesis (specs/008-match-reconstruction/spec.md, Two engines)
 - source: the estimated living population series and the lobby's population limit
 - method: estimated-population-excess v1: where the estimated living population would exceed the lobby's population limit, the excess is published at that clock and removed from the living population; it names no object and no unit type; an identified loss or a change of owner counts for one population (FR-033); interim policies of research R17 in force, all four, because the living population it reads is built by the queue model: execution (research R17: 'every recorded unit order is counted; a research counts once, at its first occurrence (006 FR-018)', until D-EXEC-1); distribution ('each unit of a command goes to the named building whose modelled queue ends soonest', until D-DIST-1); state ('an age is in force from the modelled completion of its age-up item in the same queue model; no other condition changes a production time', until D-AGE-1 and the settled state); occupancy ('an object of no known unit type (an identified loss, a unit that changed owner) occupies one population', until a method that gives an object id a unit type, if one is ever measured)
 - non-claim: an estimate of the population the model counted that the game's limit would not have allowed, not a count of units that died; commands the game refused are counted, so it errs toward a larger excess
@@ -946,7 +988,8 @@ A signal read from behaviour, not a recorded fact.
 
 ### `participant.estimated_living_population`
 
-- status: planned
+- status: blocked
+- blocked on: the owner's pause of 2026-12-27: engine 1 publishes only what the recording proves, and this datum needs a hypothesis (specs/008-match-reconstruction/spec.md, Two engines)
 - source: the starting state, the queue model, the estimated unit losses and the estimated population excess
 - method: estimated-living-population v1: the value after each change of the starting units, each unit ordered at the modelled completion of its queue item less the cancellations shown, and a unit another participant named first at this participant's first command naming it, less the identified losses, the population excess and the units that changed owner; never negative, withheld with the population excess if it would be (FR-031, FR-034); interim policies of research R17 in force, all four: execution (research R17: 'every recorded unit order is counted; a research counts once, at its first occurrence (006 FR-018)', until D-EXEC-1); distribution ('each unit of a command goes to the named building whose modelled queue ends soonest', until D-DIST-1); state ('an age is in force from the modelled completion of its age-up item in the same queue model; no other condition changes a production time', until D-AGE-1 and the settled state); occupancy ('an object of no known unit type (an identified loss, a unit that changed owner) occupies one population', until a method that gives an object id a unit type, if one is ever measured); explicit deletions are not read (FR-036)
 - non-claim: an estimate, not the game's population: commands the game refused are counted, a deleted unit stays in it, a unit no command names enters only through its queue order and leaves only through the population limit, and a pause for want of housing is not modelled
@@ -958,7 +1001,8 @@ A signal read from behaviour, not a recorded fact.
 
 ### `participant.estimated_production_idle`
 
-- status: planned
+- status: blocked
+- blocked on: the owner's pause of 2026-12-27: engine 1 publishes only what the recording proves, and this datum needs a hypothesis (specs/008-match-reconstruction/spec.md, Two engines)
 - source: each producing building's orders and its modelled queue
 - method: estimated-production-idle v1: the stretches between a building's first and last order during which its modelled queue, built by the method of FR-031, is empty; the time from the last order to its estimated destruction, the owner's exit or the match end is published apart as after_last_order and never summed into idle time (FR-035); explicit deletions are not read (FR-036); interim policies of research R17 in force: execution (research R17: 'every recorded unit order is counted; a research counts once, at its first occurrence (006 FR-018)', until D-EXEC-1); distribution ('each unit of a command goes to the named building whose modelled queue ends soonest', until D-DIST-1); state ('an age is in force from the modelled completion of its age-up item in the same queue model; no other condition changes a production time', until D-AGE-1 and the settled state); not in force: occupancy, since no population is counted
 - non-claim: an estimate, not an exact idle time: a pause for want of housing reads as an empty queue, refused commands are counted as production, and the stretch after the last order includes the production of the last items ordered

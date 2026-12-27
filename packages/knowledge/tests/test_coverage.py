@@ -113,6 +113,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from tests.paused_register import before_the_pause
 
 from aoe2stats_core.replay.events import (
     BuildingPlacedPayload,
@@ -419,7 +420,8 @@ def test_each_committed_recording_reports_zero_blocking_gaps(
 
     events = _load_golden_stream(golden_path)
 
-    result = coverage.coverage(events)
+    # Severity is judged against the register before the pause (`tests/paused_register.py`).
+    result = [before_the_pause(gap) for gap in coverage.coverage(events)]
 
     blocking = [gap for gap in result if gap.severity == gaps.BLOCKING]
     observed_blocking = frozenset(
@@ -562,6 +564,10 @@ def test_removing_a_required_field_withholds_only_its_dependent_values() -> None
         rules_overrides={_BUILD: mutated_rules},
     )
 
+    # Severity is judged against the register before the pause (`tests/paused_register.py`): the
+    # claim is the withholding mechanism, and today no planned datum requires `cost`.
+    result = [before_the_pause(g) for g in result]
+
     prerequisites_gaps = [g for g in result if g.field == "prerequisites"]
     other_gaps = [g for g in result if g.field != "prerequisites"]
 
@@ -591,7 +597,7 @@ def test_removing_a_required_field_withholds_only_its_dependent_values() -> None
     assert gap.civilisation == "Saracens"
     assert gap.severity == gaps.BLOCKING, (
         "reconstruction.resources_spent and reconstruction.ordered_army_cost both require "
-        "'cost' and are neither blocked nor non-determinable (register.toml), so this gap must "
+        "'cost' and are planned in the register as it stood before the pause, so this gap must "
         "compute as blocking (research.md D7) — dependent values really are withheld"
     )
 
@@ -932,7 +938,8 @@ def test_an_unmodelled_ally_in_a_committed_recording_gaps_produced_at_and_availa
     expected = _franks_resolved_entities(events)
     assert expected, "Franks must reference entities the pack names, or this proves nothing"
 
-    result = coverage.coverage(events)
+    # The register's severity as it stood before the pause (`tests/paused_register.py`).
+    result = [before_the_pause(g) for g in coverage.coverage(events)]
 
     for field_name, severity in (
         ("produced_at", gaps.BLOCKING),

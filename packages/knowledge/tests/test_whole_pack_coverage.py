@@ -105,6 +105,7 @@ needed here.
 from __future__ import annotations
 
 import pytest
+from tests.paused_register import before_the_pause
 
 from aoe2stats_api.civilizations import KNOWN_CIVILISATION_NAMES
 from aoe2stats_core.truth.register import REGISTER
@@ -265,7 +266,8 @@ def _entities(build: int) -> tuple[tuple[str, str], ...]:
 
 
 def _blocking_gaps(build: int, civilisation: str) -> frozenset[OpenRow]:
-    """The blocking gaps of `civilisation` over every entity and every field, with no context."""
+    """The blocking gaps of `civilisation` over every entity and every field, with no context,
+    severity judged against the register before the pause (`tests/paused_register.py`)."""
     found: set[OpenRow] = set()
     for kind, entity_id in _entities(build):
         entity = query.EntityRef(kind=kind, id=entity_id, build=build)
@@ -277,7 +279,7 @@ def _blocking_gaps(build: int, civilisation: str) -> frozenset[OpenRow]:
                 continue
             if (
                 isinstance(answer_or_gap, gaps.KnowledgeGap)
-                and answer_or_gap.severity == "blocking"
+                and before_the_pause(answer_or_gap).severity == "blocking"
             ):
                 found.add((kind, entity_id, field_name, answer_or_gap.cause))
     return frozenset(found)
@@ -403,7 +405,7 @@ def test_the_open_rows_are_blocking_gaps_by_the_register_not_by_this_module() ->
     register's own classification (research.md D7): the tuple is built into a `KnowledgeGap`, whose
     `severity` the register computes, and that severity must be blocking. A field leaving the
     register's required set turns the row informational, so its tuple fails here instead of going
-    stale unseen."""
+    stale unseen. The register is the one before the pause (`tests/paused_register.py`)."""
     for build, by_civilisation in _OPEN_ROWS.items():
         for civilisation, rows in by_civilisation.items():
             for kind, entity_id, field_name, cause in rows:
@@ -415,7 +417,7 @@ def test_the_open_rows_are_blocking_gaps_by_the_register_not_by_this_module() ->
                     field=field_name,
                     civilisation=civilisation,
                 )
-                assert gap.severity == gaps.BLOCKING, (
+                assert before_the_pause(gap).severity == gaps.BLOCKING, (
                     build,
                     civilisation,
                     kind,
@@ -436,3 +438,4 @@ def test_a_field_only_a_blocked_register_datum_requires_is_informational() -> No
         civilisation="Slavs",
     )
     assert gap.severity == gaps.INFORMATIONAL
+    assert before_the_pause(gap).severity == gaps.INFORMATIONAL

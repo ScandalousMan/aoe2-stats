@@ -685,7 +685,7 @@ total of unspent resources; nothing that rests on a hypothesis.
 
 **Independent test**: US7's six scenarios, on synthetic streams and on the committed recordings.
 
-- [ ] T985 [US7] Add to `packages/core/src/aoe2stats_core/truth/register.toml`, as `planned`:
+- [x] T985 [US7] Add to `packages/core/src/aoe2stats_core/truth/register.toml`, as `planned`:
       `participant.age_reached` (`observed`), `participant.stock_total` (`decoded`) and
       `reconstruction.proven_state` (`reconstructed`), each with its method and what it does not claim.
       `reconstruction.proven_state` declares `requires_knowledge = []`, and its method says why: rule 8

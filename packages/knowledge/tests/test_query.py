@@ -124,6 +124,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from tests.paused_register import before_the_pause
 
 from aoe2stats_knowledge import effects, normalise, query, snapshot
 from aoe2stats_knowledge.gaps import KnowledgeGap
@@ -497,6 +498,7 @@ def test_prerequisites_always_refuses_field_absent_for_a_named_entity() -> None:
     assert result.field == "prerequisites"
     assert result.civilisation == "Franks"
     assert result.severity == "informational"
+    assert before_the_pause(result).severity == "informational"
 
 
 def test_prerequisites_still_answers_entity_absent_for_an_unknown_id() -> None:
