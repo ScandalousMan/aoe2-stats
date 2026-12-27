@@ -319,8 +319,8 @@ takes to support it.
 ## Dependencies
 
 - **008**: engine 1, its proven facts and its checkpoint reader.
-- **009** (pull request #227): the feasibility and reverse-engineering reports this feature rests on,
-  not merged on 2026-12-27.
+- **009**: the feasibility and reverse-engineering reports this feature rests on, in
+  `docs/research/`.
 - **The owner**: the record of FR-001, the private place of FR-006, the cap of
   FR-022 and one decision per gate.
 
