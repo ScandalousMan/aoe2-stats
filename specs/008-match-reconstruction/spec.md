@@ -60,7 +60,7 @@ specification says elsewhere applies as this table narrows it:
 
 | Part | Standing |
 | --- | --- |
-| US3, US5; FR-002, FR-005, FR-006, FR-008, FR-014 to FR-018, FR-021 to FR-024, SC-002, SC-005 to SC-008 | in force, for proven values |
+| US3, US5; FR-002, FR-005, FR-006, FR-008, FR-014, FR-015, FR-017, FR-018, FR-021 to FR-024, SC-002, SC-005 to SC-008 | in force, for proven values |
 | The two observed "seen" data of FR-027, FR-030 and US6 scenario 1; the starting resources the recording decodes (FR-026) | in force |
 | US7, FR-041 to FR-048, SC-016 to SC-019 | added by this ruling |
 | US2, FR-010, FR-010a, FR-016 | **replaced** by FR-042: the recording states each arrival, so nothing is modelled |
@@ -68,9 +68,10 @@ specification says elsewhere applies as this table narrows it:
 | The five estimates of US6; FR-028, FR-029, FR-031 to FR-040, SC-011 to SC-015 | **paused**, for the same reason |
 
 A paused part publishes nothing and is worked on by nobody. Its text and tasks stay, so that lifting
-the pause is a decision and not a rewrite. The code phase 2 delivered stays too: its deduction rules
-are candidates and settle nothing. The one adopted deduction rule, D-WIN-1, stays in force: a team is
-the winner when every member of every other team resigned.
+the pause is a decision and not a rewrite. The code phase 2 delivered stays too. Of its deduction
+rules only D-WIN-1 is in force: a team is the winner when every member of every other team resigned.
+D-TECH-1 is adopted in the registry but paused with FR-007a, and settles nothing published; the others
+are candidates.
 
 ### The owner's rule (amended 2026-11-03)
 

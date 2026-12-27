@@ -151,3 +151,15 @@ uv run scripts/checks/spec_lint.py --feature specs/008-match-reconstruction
 Expected exit code 0. Then the measurements research R13 lists are present in
 `docs/data-sources.md` §2, each asserted by a test, and this feature's research names them as its
 record of origin.
+
+## Phase 11 — engine 1, what is certain
+
+Since 2026-12-27 phases 3 to 8 and 10 above are paused and are not run.
+
+```bash
+PYTEST_DISABLE_NETWORK=1 uv run pytest -q packages/replay-engine packages/knowledge packages/reconstruction packages/core apps/analyzer
+```
+
+Expected, on the three committed recordings: 22 arrivals, each at the game's announcement, and none from
+the imitation in 511523321; a stock total at every checkpoint; every proven state naming its order; no
+proven age before its announcement; and no value settled by a deduction rule other than D-WIN-1.

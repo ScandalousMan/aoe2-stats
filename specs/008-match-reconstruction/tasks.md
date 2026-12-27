@@ -27,8 +27,8 @@ what is certain.
 
 - **Next: phase 11**, once phase 2 is merged. Then phase 9.
 - **Paused, never dispatched until the owner lifts the pause**: T901 to T904, T924, T982, phases 3 to 8
-  whole (T933 to T959, T983 included), and phase 10 except the four tasks phase 11 takes over: T963,
-  T966, T967, and the starting-resources half of T984.
+  whole (T933 to T959, T983 included), and phase 10 except the three tasks phase 11 takes over: T966,
+  T967, and the starting-resources half of T984.
 - A paused task keeps its open box. It is not a debt of this feature: T962 closes the feature with them
   open, and says so.
 
@@ -523,14 +523,15 @@ estimates are published meanwhile and are not this phase's draft.
       not edited to match.
 - [ ] T961 [P] Record the reconstruction's rule risk and the estimates' reading risk in
       `docs/risks.md`, cross-referenced to the registry and to the register.
-- [ ] T962 Run [quickstart.md](./quickstart.md) end to end and
+- [ ] T962 Run phases 1, 2 and 11 and the closing of [quickstart.md](./quickstart.md), record that the
+      paused tasks stay open by the owner's decision of 2026-12-27, and run
       `uv run scripts/checks/spec_lint.py` over every feature, checked by exit code.
 
 ---
 
 ## Phase 10: Seen data and estimates (plan phase 10 — US6)
 
-**PAUSED since 2026-12-27**, except T963, T966, T967 and the starting-resources half of T984, which
+**PAUSED since 2026-12-27**, except T966, T967 and the starting-resources half of T984, which
 phase 11 schedules. What follows describes the phase as it stood.
 
 **Starts when phase 2 is merged. Waits on neither gate.** Needs T906, T908 and T912a from phase 1,
@@ -687,8 +688,8 @@ total of unspent resources; nothing that rests on a hypothesis.
 - [ ] T985 [US7] Add to `packages/core/src/aoe2stats_core/truth/register.toml`, as `planned`:
       `participant.age_reached` (`observed`), `participant.stock_total` (`decoded`) and
       `reconstruction.proven_state` (`reconstructed`), each with its method and what it does not claim;
-      mark the entries this pause suspends as not scheduled, in the wording the register already
-      allows; regenerate the view.
+      set the entries this pause suspends to `blocked`, with a `blocked_on` naming the owner's pause of
+      2026-12-27; regenerate the view.
 - [ ] T986 [US7] Test first, `xfail(strict=True)`, in `packages/replay-engine/tests/`: the
       `age-reached` event of contracts/canonical-events-amendment.md. The 22 announcements of the
       committed recordings, the imitation in 511523321 giving none, a marked message with no click
@@ -702,14 +703,20 @@ total of unspent resources; nothing that rests on a hypothesis.
       `packages/replay-engine/src/aoe2stats_replay_engine/checkpoints.py`, behind the engine's
       interface. Tested on the three recordings against the values feature 009 recorded, on a truncated
       block and on a tampered one (FR-045). Regenerates the goldens, so it follows T987.
-- [ ] T989 [P] [US7] Write the prerequisites table through 006's snapshot mechanism, as a superseding
+- [ ] T989 [P] [US7] Two commits. First, supersede the `age_requirement` of the Sicilian unit research R3
+      names with an open gap on builds 185872 and 188329, and delete its strict expected failure in
+      `packages/knowledge/tests/test_age_proof_consistency.py`: the value in force makes P1 prove an age
+      that 511523321's own announcement contradicts. A gap proves nothing (FR-044), and 006's T851 still
+      owns the right value. Then write the prerequisites table through 006's snapshot mechanism, as a superseding
       snapshot under `packages/knowledge/snapshots/`, one build at a time: only rows a source admitted
       by `docs/data-sources.md` §6 states, each with its provenance, and every other row open. State in
       the hand-back which rows are open. `prerequisites` in
       `packages/knowledge/src/aoe2stats_knowledge/query.py` then answers from it (FR-044). Update 006's
       `reconstruction.prerequisite_order_check` entry only if its blocking reason is gone.
 - [ ] T990 [US7] Test in `packages/knowledge/tests/` that no committed recording contradicts a row: no
-      order comes before the placement or research of what it requires, starting objects apart (FR-044,
+      order comes before the participant's first placement or research of what it requires, and no proven
+      age precedes its announcement. A required building the participant never placed is reported and is
+      not a contradiction: it may have stood from the start, which no source here states (FR-044,
       SC-018). A contradiction is a wrong row or a wrong reading of the recording; report it, never
       exempt it.
 - [ ] T991 [US7] Test first, `xfail(strict=True)`, in `packages/reconstruction/tests/test_proofs.py`:
@@ -718,13 +725,17 @@ total of unspent resources; nothing that rests on a hypothesis.
       order (FR-005, FR-006, FR-043, SC-019).
 - [ ] T992 [US7] Implement `packages/reconstruction/src/aoe2stats_reconstruction/proofs.py`, each rule a
       P-family rule in `packages/reconstruction/src/aoe2stats_reconstruction/rules.toml` with its
-      evidence; bump the reconstruction version; delete T991's markers.
-- [ ] T993 [US7] Run T966 and T967 (the two seen data) and T963 as they are written; T963's marker stays
-      until `estimates/` exists. Run the starting-resources half of T984, handing nothing to the
+      evidence. The loader refuses two adopted rules on one condition kind without differing `applies`,
+      and D-TECH-1 is adopted on `researched`; no kind says that a building of some type exists. State
+      the kinds and the `applies` values this needs in
+      `packages/reconstruction/src/aoe2stats_reconstruction/rules.py` and in contracts/rules.md first.
+      D-TECH-1 stays in the registry and settles nothing published. Bump the reconstruction version;
+      delete T991's markers.
+- [ ] T993 [US7] Run T966 and T967 (the two seen data) as they are written. Run the starting-resources half of T984, handing nothing to the
       estimates (FR-026, FR-027, FR-030).
 - [ ] T994 [US7] Publish, one commit: ages reached, stock totals, proven states, seen data and starting
-      resources, with their register entries moved to `published`, each naming its engine (FR-041,
-      FR-047). A validator rule in `packages/core/src/aoe2stats_core/truth/validate.py` refuses a
+      resources, in the shape contracts/reconstruction-document.md gives under "Engine 1", with their
+      register entries moved to `published` (FR-041, FR-047). A validator rule in `packages/core/src/aoe2stats_core/truth/validate.py` refuses a
       published value settled by any deduction rule but D-WIN-1, or an estimate (SC-017). Golden
       documents for the three recordings, and the time bound of SC-008.
 - [ ] T995 [US7] The `product-designer` agent specifies the proven values in

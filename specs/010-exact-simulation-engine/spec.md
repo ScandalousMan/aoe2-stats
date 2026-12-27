@@ -247,7 +247,8 @@ takes to support it.
   no sound, MAY be downloaded, kept or committed.
 - **FR-022**: The recordings of the examination set are third parties' matches. They MUST be fetched
   from the publisher only, one deliberate choice at a time, never by following a player
-  automatically; MUST be capped at a number the owner approves; MUST be kept out of this repository;
+  automatically; MUST be capped at a number the owner approves; MUST be kept whole and out of this
+  repository;
   and MUST be in the processing register before the set grows beyond the five of 2026-12-27.
 - **FR-023**: A quantity the checkpoints only sum MUST be checked against broadcast readings before
   it is published: at least each separate stock and the population.

@@ -263,7 +263,7 @@ in the registry, and what follows them does not start until that decision is mad
 | 10 | Estimates | US6 | Numbered last so no existing phase number moves; **runs right after phase 2 and waits on neither gate**. Needs from phase 1 the widened vocabulary, the population limit and the planned register entries, from phase 8 only the population field, which is transcribed first if phase 8 has not started, and T984's wiring of the starting state. Its population estimate is withheld until the starting units are known (O8.1, T982). Builds the two seen data, the interim policies, the queue mechanics if phase 3 has not, the losses, the population excess and living series, the idle periods, validator rules 15 and 16, the isolation tests, the goldens, the errors against O6, and its own view step (designer spec, component, baselines). When a rule that replaces an interim policy is adopted, a task swaps it in. |
 | 11 | Engine 1: what is certain | US7 | Added 2026-12-27; **the next phase to run after phase 2**. The announcement event and the checkpoint decoder, the prerequisites table, the proofs, the two seen data and the decoded starting resources, then the view. |
 
-**Paused since 2026-12-27**: phases 3 to 8, and phase 10 except T963, T966, T967 and the decoded
+**Paused since 2026-12-27**: phases 3 to 8, and phase 10 except T966, T967 and the decoded
 resources of T984, which phase 11 takes over. Phase 9 runs after phase 11.
 
 **What can run in parallel.** Phase 1's tasks are independent of each other. Phase 2 does not wait
