@@ -76,6 +76,9 @@ therefore cut into gates, each cheap enough to lose, and engine 1 never depends 
 - Q: Who takes the readings the engines are calibrated on? → A: The assistant may, on its own, from
   matches that players such as Hera broadcast, by pairing the video with the publisher's recording of
   the same match (FR-021, FR-022). The owner is no longer the only source of readings.
+- Q: How large may the examination set be, and where does the private work live? → A: At most 40
+  recordings, on the owner's machine only and never deleted, even on an objection (FR-022); and a
+  private repository of its own (FR-006).
 
 ## User Scenarios & Testing _(mandatory)_
 
@@ -247,9 +250,8 @@ takes to support it.
   no sound, MAY be downloaded, kept or committed.
 - **FR-022**: The recordings of the examination set are third parties' matches. They MUST be fetched
   from the publisher only, one deliberate choice at a time, never by following a player
-  automatically; MUST be capped at a number the owner approves; MUST be kept whole and out of this
-  repository;
-  and MUST be in the processing register before the set grows beyond the five of 2026-12-27.
+  automatically; MUST NOT exceed the 40 the owner approved on 2026-12-27; MUST be kept whole and out of
+  this repository; and MUST be in the processing register.
 - **FR-023**: A quantity the checkpoints only sum MUST be checked against broadcast readings before
   it is published: at least each separate stock and the population.
 
@@ -321,8 +323,7 @@ takes to support it.
 - **008**: engine 1, its proven facts and its checkpoint reader.
 - **009**: the feasibility and reverse-engineering reports this feature rests on, in
   `docs/research/`.
-- **The owner**: the record of FR-001, the private place of FR-006, the cap of
-  FR-022 and one decision per gate.
+- **The owner**: the record of FR-001 and one decision per gate.
 
 ## Risks
 
