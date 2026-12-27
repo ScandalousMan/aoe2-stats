@@ -243,7 +243,9 @@ def test_an_uninflatable_header_yields_the_stream_without_starting_events() -> N
     full = _events(parsed, raw)
     broken = _events(parsed, struct.pack("<II", 16, 0) + b"\xff" * 8)
     assert not _starting_slots(broken)
-    assert broken == [e for e in full if e.kind.value != "starting-attributes"]
+    # Bytes this broken hold no checkpoint either (008 T988): both kinds read from them are absent.
+    read_from_the_bytes = ("starting-attributes", "stock-checkpoint")
+    assert broken == [e for e in full if e.kind.value not in read_from_the_bytes]
 
 
 def test_a_one_character_name_colliding_with_a_framed_string_is_a_gap() -> None:

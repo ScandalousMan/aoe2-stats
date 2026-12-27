@@ -559,7 +559,9 @@ def test_placement_decodes_position_and_building_from_the_raw_bytes() -> None:
 # --- no silent drop (T626, FR-019) -------------------------------------------------------------
 
 
-def test_conservation_every_operation_is_an_event_or_a_counted_category(parsed: _Parsed) -> None:
+def test_conservation_every_operation_is_an_event_or_a_counted_category(
+    recording_path: Path, parsed: _Parsed
+) -> None:
     """events + syncs + viewlocks + pregames + collapsed + after_exit + unseated +
     unknown_operation == operations.
 
@@ -567,6 +569,9 @@ def test_conservation_every_operation_is_an_event_or_a_counted_category(parsed: 
     the generator's own `Accounting`, so a new way to lose an operation has to be named to pass.
     `match-started` (T629a) comes from the header and corresponds to no operation: it is
     subtracted from the event count by name, never folded in by widening the equation's tolerance.
+    The recording's bytes are given, so that the events decoded from them are there to be named the
+    same way: `starting-attributes` (008) and `stock-checkpoint` (008 T988) correspond to no
+    operation either.
     Both committed recordings carry no operation kind the adapter lacks a case for, so
     `unknown_operation` is 0 here and is exercised on a fabricated stream instead (T652d).
 
@@ -576,8 +581,12 @@ def test_conservation_every_operation_is_an_event_or_a_counted_category(parsed: 
     instead without losing the thing it asserts on.
     """
     accounting = Accounting()
-    events = list(canonical_events(parsed, accounting))
+    _, recording = _read_member_bytes(recording_path.read_bytes())
+    events = list(canonical_events(parsed, accounting, recording=recording))
     match_started = sum(1 for e in events if e.kind is EventKind.MATCH_STARTED)
+    outside = sum(
+        1 for e in events if e.kind in (EventKind.STARTING_ATTRIBUTES, EventKind.STOCK_CHECKPOINT)
+    )
     operations = _operations(parsed)
     syncs = sum(1 for op in operations if "Sync" in op)
     viewlocks = sum(1 for op in operations if "Viewlock" in op)
@@ -589,6 +598,7 @@ def test_conservation_every_operation_is_an_event_or_a_counted_category(parsed: 
     assert (
         len(events)
         - match_started
+        - outside
         + syncs
         + viewlocks
         + pregames

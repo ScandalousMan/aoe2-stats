@@ -594,6 +594,16 @@ depends_on = ["event.research_queued.technology_id"]
 validation = "packages/replay-engine/tests/test_age_reached.py"
 evidence = "specs/008-match-reconstruction/research.md R18"
 
+[datum."event.stock_checkpoint.total"]
+classification = "decoded"
+status = "planned"
+source = "the game's periodic checkpoints in the recording file, one lane per lobby slot"
+method = "decoded from the raw file by the adapter: the four stocks summed, for each participant still playing at each checkpoint; the block's world time must be the match clock at its sync, and a block that does not fit the layout yields nothing for the rest of that recording (FR-045)"
+requires_knowledge = []
+depends_on = []
+validation = "packages/replay-engine/tests/test_stock_checkpoints.py"
+evidence = "specs/008-match-reconstruction/research.md R19"
+
 [datum."participant.units_lost"]
 classification = "non-determinable"
 status = "blocked"
@@ -996,7 +1006,7 @@ source = "the game's periodic checkpoints in the recording file"
 method = "for each participant at each checkpoint, the four stocks summed, decoded from the raw file; a block that does not fit the layout yields nothing for the rest of that recording (FR-045)"
 non_claim = "one total of food, wood, stone and gold, never split; nothing about the stocks between checkpoints, and nothing about the other quantities a checkpoint carries"
 requires_knowledge = []
-depends_on = []
+depends_on = ["event.stock_checkpoint.total"]
 validation = "feature 008 golden canonical streams, stock-checkpoint events (contracts/canonical-events-amendment.md)"
 evidence = "specs/008-match-reconstruction/research.md R19"
 

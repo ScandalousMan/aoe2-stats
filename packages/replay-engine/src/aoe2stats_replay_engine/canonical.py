@@ -3,9 +3,9 @@
 `canonical_events` is a generator over the `operations` the wheel has already materialised. That
 materialisation is where R3's resident memory comes from and nothing here can remove it (FR-021);
 what this module guarantees is that it adds no second copy: each operation is read where it sits,
-turned into at most one `CanonicalEvent`, and yielded. The only state carried across operations is
-the clock, the two small sets that implement the first-occurrence rules below, and each
-participant's clicked ages not yet announced — never events.
+turned into at most one `CanonicalEvent`, and yielded (a sync carrying a checkpoint excepted,
+below). The only state carried across operations is the clock, the two small sets that implement the
+first-occurrence rules below, and each participant's clicked ages not yet announced — never events.
 
 The clock
 ---------
@@ -63,6 +63,15 @@ participant has an age-up click before it that is not yet announced. A click is 
 that of the earliest such click, in click order; the message text is not read for it. Any other chat
 operation stays `chat`, a marked one with no click before it included.
 
+Stock checkpoints (008 FR-045)
+------------------------------
+When the recording's bytes are given, `checkpoints.CheckpointReader` walks them in step with the
+`Sync` operations, and a sync that carries a checkpoint is followed by one `stock-checkpoint` event
+per participant still playing, in slot order, at the clock right after that sync. These correspond
+to no operation of their own and sit outside the equation above. Where the reading stops, the
+clock is recorded as `Accounting.checkpoints_stopped_at_ms` and the rest of the stream is
+unchanged.
+
 Chat and the message text
 -------------------------
 A chat operation is one JSON string holding the sender, the channel and the message. The text
@@ -104,12 +113,14 @@ from aoe2stats_core.replay.events import (
     Position,
     ResearchQueuedPayload,
     StartingAttributesPayload,
+    StockCheckpointPayload,
     UndecodedPayload,
     UnitQueuedPayload,
     UnitsCommandedPayload,
     UnitUnqueuedPayload,
 )
 from aoe2stats_core.replay.validation import EngineParseError
+from aoe2stats_replay_engine.checkpoints import CheckpointReader
 from aoe2stats_replay_engine.starting import decode_starting_attributes, inflate_header
 
 # `Build.data[4:12]` is the placement position, two little-endian 32-bit floats in tiles. Found
@@ -199,6 +210,9 @@ class Accounting:
     # It is a measurement, not a drop reason, so it is left out of equality and of the equation.
     # The timeline's published `actions` figure is this count, which no event stream can supply.
     raw_actions: dict[int, int] = field(default_factory=dict, compare=False)
+    # The clock from which the recording's stock checkpoints could not be read, or `None` when
+    # they all were, or none was asked for. It drops no operation, so it too stays out.
+    checkpoints_stopped_at_ms: int | None = field(default=None, compare=False)
 
 
 class _Exits:
@@ -614,8 +628,8 @@ def canonical_events(
     `match-started` (T629a) is always first, at clock zero: it comes from the header and
     corresponds to no operation, so it is never counted in `tally`. When the `recording`'s bytes
     are given, the `starting-attributes` events follow it (contracts/canonical-events-amendment.md);
-    they correspond to no operation either. Without them none are emitted: the header is not in
-    `parsed`.
+    they correspond to no operation either, and neither do the `stock-checkpoint` events that
+    follow their sync. Without them none of either is emitted: `parsed` holds neither.
     """
     yield _match_started(parsed)
     if recording is not None:
@@ -624,12 +638,23 @@ def canonical_events(
     seated = _seated(parsed)
     state = _Exits()
     clock = 0
+    checkpoints = None if recording is None else CheckpointReader(recording, seated)
     operations = cast(Sequence[Mapping[str, object]], parsed["operations"])
     for position, operation in enumerate(operations):
         kind = next(iter(operation))
         body = cast(_Payload, operation[kind])
         if kind == "Sync":
             clock += cast(int, body["time_increment"])
+            if checkpoints is None:
+                continue
+            for participant, total in checkpoints.at_sync(clock, state.has_exited):
+                yield CanonicalEvent(
+                    clock_ms=clock,
+                    kind=EventKind.STOCK_CHECKPOINT,
+                    participant=participant,
+                    payload=StockCheckpointPayload(total=total),
+                )
+            tally.checkpoints_stopped_at_ms = checkpoints.stopped_at_ms
         elif kind == "Viewlock":
             continue
         elif kind == "Pregame":

@@ -129,6 +129,7 @@ from aoe2stats_core.replay.events import (
     Position,
     ResearchQueuedPayload,
     StartingAttributesPayload,
+    StockCheckpointPayload,
     UndecodedPayload,
     UnitQueuedPayload,
     UnitsCommandedPayload,
@@ -214,6 +215,8 @@ def _payload_from_json(kind: EventKind, raw: Mapping[str, Any] | None) -> Any:
         return ChatPayload(**raw)
     if kind is EventKind.AGE_REACHED:
         return AgeReachedPayload(**raw)
+    if kind is EventKind.STOCK_CHECKPOINT:
+        return StockCheckpointPayload(**raw)
     if kind is EventKind.MATCH_ENDED:
         return MatchEndedPayload(**raw)
     if kind is EventKind.UNDECODED:

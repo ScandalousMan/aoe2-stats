@@ -702,7 +702,7 @@ total of unspent resources; nothing that rests on a hypothesis.
       `packages/replay-engine/src/aoe2stats_replay_engine/canonical.py`, regenerate the canonical
       goldens, delete T986's markers. The chat counts of the goldens fall by 22; check every consumer
       of `chat` events.
-- [ ] T988 [US7] Test first then implement, one commit: the `stock-checkpoint` decoder in
+- [x] T988 [US7] Test first then implement, one commit: the `stock-checkpoint` decoder in
       `packages/replay-engine/src/aoe2stats_replay_engine/checkpoints.py`, behind the engine's
       interface. Tested on the three recordings against the values feature 009 recorded, on a truncated
       block and on a tampered one (FR-045). Regenerates the goldens, so it follows T987.

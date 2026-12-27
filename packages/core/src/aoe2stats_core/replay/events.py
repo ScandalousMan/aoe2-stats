@@ -29,6 +29,7 @@ class EventKind(Enum):
     OBJECT_DELETED = "object-deleted"
     CHAT = "chat"
     AGE_REACHED = "age-reached"
+    STOCK_CHECKPOINT = "stock-checkpoint"
     PARTICIPANT_RESIGNED = "participant-resigned"
     MATCH_ENDED = "match-ended"
     UNDECODED = "undecoded"
@@ -49,6 +50,7 @@ KIND_TIER: Mapping[EventKind, Tier] = {
     EventKind.OBJECT_DELETED: Tier.DECODED,
     EventKind.CHAT: Tier.DECODED,
     EventKind.AGE_REACHED: Tier.OBSERVED,
+    EventKind.STOCK_CHECKPOINT: Tier.DECODED,
     EventKind.PARTICIPANT_RESIGNED: Tier.OBSERVED,
     EventKind.MATCH_ENDED: Tier.OBSERVED,
     EventKind.UNDECODED: Tier.OBSERVED,
@@ -172,6 +174,13 @@ class AgeReachedPayload:
 
 
 @dataclass(frozen=True, slots=True)
+class StockCheckpointPayload:
+    """The participant's four stocks, summed, as one of the game's own checkpoints holds them."""
+
+    total: int
+
+
+@dataclass(frozen=True, slots=True)
 class MatchEndedPayload:
     final_clock_ms: int
 
@@ -213,6 +222,7 @@ Payload = (
     | ObjectDeletedPayload
     | ChatPayload
     | AgeReachedPayload
+    | StockCheckpointPayload
     | MatchEndedPayload
     | UndecodedPayload
     | StartingAttributesPayload

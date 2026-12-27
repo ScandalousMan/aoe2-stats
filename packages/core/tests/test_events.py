@@ -29,6 +29,7 @@ CONTRACT_TIERS = {
     "object-deleted": "DECODED",
     "chat": "DECODED",
     "age-reached": "OBSERVED",
+    "stock-checkpoint": "DECODED",
     "participant-resigned": "OBSERVED",
     "match-ended": "OBSERVED",
     "undecoded": "OBSERVED",
@@ -43,7 +44,7 @@ def test_vocabulary_is_closed_and_matches_the_contract() -> None:
     from aoe2stats_core.replay.events import EventKind
 
     assert {k.value for k in EventKind} == set(CONTRACT_TIERS)
-    assert len(EventKind) == 15
+    assert len(EventKind) == 16
 
 
 def test_every_kind_has_the_contract_tier() -> None:
@@ -129,6 +130,14 @@ def test_age_reached_payload_carries_the_age_and_nothing_else() -> None:
     from aoe2stats_core.replay.events import AgeReachedPayload
 
     assert [f.name for f in fields(AgeReachedPayload)] == ["age"]
+
+
+def test_stock_checkpoint_payload_carries_the_total_and_nothing_else() -> None:
+    from dataclasses import fields
+
+    from aoe2stats_core.replay.events import StockCheckpointPayload
+
+    assert [f.name for f in fields(StockCheckpointPayload)] == ["total"]
 
 
 def test_unit_queued_carries_every_producing_building_in_the_engines_order() -> None:

@@ -521,7 +521,7 @@ Read directly from the recording.
 - validation: feature 008 golden canonical streams, age-reached events (contracts/canonical-events-amendment.md)
 - evidence: specs/008-match-reconstruction/research.md R18
 
-## decoded (22)
+## decoded (23)
 
 Read from the recording after decoding an encoded field.
 
@@ -598,6 +598,16 @@ Read from the recording after decoding an encoded field.
 - depends on: none
 - validation: packages/replay-engine/tests — golden canonical stream (feature 006 phase 3)
 - evidence: specs/006-replay-analysis-foundations/research.md D10
+
+### `event.stock_checkpoint.total`
+
+- status: planned
+- source: the game's periodic checkpoints in the recording file, one lane per lobby slot
+- method: decoded from the raw file by the adapter: the four stocks summed, for each participant still playing at each checkpoint; the block's world time must be the match clock at its sync, and a block that does not fit the layout yields nothing for the rest of that recording (FR-045)
+- requires knowledge: none
+- depends on: none
+- validation: packages/replay-engine/tests/test_stock_checkpoints.py
+- evidence: specs/008-match-reconstruction/research.md R19
 
 ### `event.object_deleted.object_id`
 
@@ -753,7 +763,7 @@ Read from the recording after decoding an encoded field.
 - method: for each participant at each checkpoint, the four stocks summed, decoded from the raw file; a block that does not fit the layout yields nothing for the rest of that recording (FR-045)
 - non-claim: one total of food, wood, stone and gold, never split; nothing about the stocks between checkpoints, and nothing about the other quantities a checkpoint carries
 - requires knowledge: none
-- depends on: none
+- depends on: `event.stock_checkpoint.total`
 - validation: feature 008 golden canonical streams, stock-checkpoint events (contracts/canonical-events-amendment.md)
 - evidence: specs/008-match-reconstruction/research.md R19
 
