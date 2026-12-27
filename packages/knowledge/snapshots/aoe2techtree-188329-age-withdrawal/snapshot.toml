@@ -1,0 +1,31 @@
+# The age-withdrawal snapshot for game build 188329 (008 T989, 2026-12-27). It supersedes
+# `aoe2techtree-188329-starting-objects` and adds one file, `withdrawals.toml`: the
+# `age_requirement` of the Sicilian unit 1658 is no longer answered. Every other file is the
+# superseded snapshot's, byte for byte. That snapshot stays installed, promoted and loadable by
+# identity (SC-005).
+[snapshot]
+source = "aoe2techtree"
+source_version = "e56728e76b7d08301fba7b18d5f16bc8554c109a"
+describes_build = 188329
+digest = "sha256:f567e85b7f6626168ce117dcdc6e44076ac1d56af14f8a64644570ad51f60850"
+supersedes = "sha256:af782883922f18c6dbe8e68a5f39c9e3d791f2a2887a17f17b3763087655a16f"
+promoted = true
+normaliser_version = 2
+civilisations_modelled = ["Franks", "Teutons", "Persians", "Saracens", "Malians", "Tatars", "Slavs", "Sicilians", "Britons", "Goths", "Japanese", "Chinese", "Byzantines", "Turks", "Vikings", "Mongols", "Celts", "Spanish", "Aztecs", "Mayans", "Huns", "Koreans", "Italians", "Hindustanis", "Incas", "Magyars", "Portuguese", "Ethiopians", "Berbers", "Khmer", "Malay", "Burmese", "Vietnamese", "Bulgarians", "Cumans", "Lithuanians", "Burgundians", "Poles", "Bohemians", "Dravidians", "Bengalis", "Gurjaras", "Romans", "Armenians", "Georgians", "Shu", "Wu", "Wei", "Jurchens", "Khitans", "Muisca", "Mapuche", "Tupi", "Saxons", "Varangians", "Danes"]
+
+[validation]
+method = "carried-byte-for-byte-with-one-withdrawal"
+checked_against = """\
+aoe2techtree-188329-starting-objects (digest sha256:af782883922f18c6dbe8e68a5f39c9e3d791f2a2887a17f17b3763087655a16f): `rules.json`, `effects.toml`, `aliases.toml`, `disagreements.toml`, `starting_objects.toml` are copied byte for byte, so each value is validated \
+as that snapshot's own [validation] record says and no further. The one addition, \
+withdrawals.toml, states no value; its reason was checked against the committed test \
+packages/knowledge/tests/test_age_proof_consistency.py and the recording it reads.\
+"""
+performed_by = "the 008 T989 implementer (an AI agent working for the repository owner); no person has reviewed it yet"
+performed_at = "2026-12-27"
+not_checked = """\
+No carried value was read again, and none was compared with the game or with a source. No \
+source was consulted for unit 1658's right age, which is 006's task T851. Whether the other \
+Serjeant entries (1659, 1660, 1661) state the right age was not established; they are carried \
+unchanged. `starting_objects.toml` is what the superseded record says it is: a reading of the pack's help strings, with the baseline and the lobby presets open.\
+"""

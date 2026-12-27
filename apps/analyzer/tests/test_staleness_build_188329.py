@@ -11,6 +11,7 @@ writes for an absence.
 
 T925: `aoe2techtree-188329-starting-objects` supersedes that snapshot, so an analysis published
 under the superseded snapshot's knowledge record is stale too, and recomputes under the current one.
+008 T989's `aoe2techtree-188329-age-withdrawal` supersedes it in turn and is the current one.
 
 The contrasts keep the test honest: an absence record for a build still without a snapshot stays
 fresh, and a row published under the snapshot itself is fresh.
@@ -29,7 +30,7 @@ from aoe2stats_reconstruction.document import reconstruction_engine
 from aoe2stats_storage.models import MatchAnalysis, MatchAnalysisState, RetainedRecording
 
 _BUILD = 188329
-_CURRENT = "aoe2techtree-188329-starting-objects"
+_CURRENT = "aoe2techtree-188329-age-withdrawal"
 _SUPERSEDED = "aoe2techtree-188329-civilisations-56"
 _BUILD_WITHOUT_A_SNAPSHOT = 999_999
 _NOW = datetime(2026, 11, 2, 12, 0, tzinfo=UTC)

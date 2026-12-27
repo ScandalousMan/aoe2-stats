@@ -451,7 +451,7 @@ def test_recording_3_resolves_to_the_snapshot_that_closed_its_last_blocker() -> 
 
     resolved = snapshot.snapshot_for(185872)
     assert isinstance(resolved, snapshot.Snapshot)
-    assert resolved.directory == "aoe2techtree-185872-owner-readings"
+    assert resolved.directory == "aoe2techtree-185872-age-withdrawal"
     assert not _RECORDING_3_ENUMERATED_BLOCKING_GAPS
 
 

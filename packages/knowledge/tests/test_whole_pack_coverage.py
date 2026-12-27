@@ -332,7 +332,7 @@ def test_build_185872_keeps_no_fr_022b_entry() -> None:
     assert not _OPEN_ROWS[185872]
     assert not _NOT_YET_MODELLED[185872]
     current = _current_snapshot(185872)
-    assert current.directory == "aoe2techtree-185872-owner-readings"
+    assert current.directory == "aoe2techtree-185872-age-withdrawal"
     for civilisation in _civilisations(185872):
         assert not _blocking_gaps(185872, civilisation), civilisation
 
@@ -345,8 +345,8 @@ def test_build_188329_keeps_no_open_row() -> None:
     assert not _OPEN_ROWS[188329]
     assert not _NOT_YET_MODELLED[188329]
     current = _current_snapshot(188329)
-    # T925: the starting-objects snapshot supersedes it and carries its files byte for byte.
-    assert current.directory == "aoe2techtree-188329-starting-objects"
+    # T925 then 008 T989 superseded it, each carrying its files byte for byte.
+    assert current.directory == "aoe2techtree-188329-age-withdrawal"
     assert len(_civilisations(188329)) == 56
     for civilisation in _civilisations(188329):
         assert not _blocking_gaps(188329, civilisation), civilisation

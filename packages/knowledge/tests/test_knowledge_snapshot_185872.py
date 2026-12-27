@@ -209,13 +209,16 @@ def _snapshot_by_digest(digest: str) -> snapshot.Snapshot:
     return found
 
 
-def test_the_build_resolves_to_the_seventh_snapshot_of_its_chain() -> None:
+def test_the_build_resolves_to_the_newest_snapshot_of_its_chain() -> None:
     resolved = snapshot.snapshot_for(_BUILD)
 
     assert isinstance(resolved, snapshot.Snapshot)
     assert resolved.promoted
-    assert resolved.directory == "aoe2techtree-185872-owner-readings"
-    assert resolved.supersedes == _SIXTH_DIGEST
+    assert resolved.directory == "aoe2techtree-185872-age-withdrawal"
+    # 008 T989: it supersedes the seventh, which supersedes the sixth.
+    seventh = snapshot.load_snapshot("aoe2techtree-185872-owner-readings")
+    assert resolved.supersedes == seventh.identity.digest
+    assert seventh.supersedes == _SIXTH_DIGEST
     assert resolved.identity.digest not in (
         _FIRST_DIGEST,
         _SECOND_DIGEST,

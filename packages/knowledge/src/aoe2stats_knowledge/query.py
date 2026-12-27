@@ -459,6 +459,19 @@ def _civilisation_qualified(
             field=field_name,
             civilisation=civilisation,
         )
+    withdrawal = snap.withdrawal_for(
+        entity.kind, alias.target if alias is not None else entity.id, field_name
+    )
+    if withdrawal is not None:
+        return KnowledgeGap(
+            cause="field-absent",
+            build=entity.build,
+            entity_kind=entity.kind,
+            entity_id=entity.id,
+            field=field_name,
+            civilisation=civilisation,
+            detail=f"withdrawn, {withdrawal.owner_task}: {withdrawal.reason}",
+        )
     baseline = _raw_value_for_field(record, field_name)
     if field_name == "available_to":
         member = _tree_membership(
@@ -558,6 +571,9 @@ def age_requirement(
     conditional effect without the input that decides it raises `effects.ContextRequired`, as
     `cost` does. An unmodelled civilisation in `context.team` refuses the query, naming the
     teammate (step 1 of "Civilisation qualification"). See `cost`'s own docstring.
+
+    A value the snapshot withdraws (`withdrawals.toml`) answers a `field-absent` gap whose `detail`
+    states why.
     """
     return _civilisation_qualified(
         entity, civilisation=civilisation, field_name="age_requirement", context=context
