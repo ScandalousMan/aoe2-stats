@@ -565,6 +565,43 @@ dependency FR-028 forbids, by another road.
 written beside the reading with the difference (spec FR-037). The test fails when a reading has no
 recorded difference, never when the difference is large.
 
+## R18 — The recording announces each age reached (2026-12-27)
+
+**Finding.** When a player reaches an age, the game writes a message into the recording's chat stream.
+Prompted by reading `aoe.jisaksson.com`, whose viewer uses it, then measured here on the three
+committed recordings: every one of the 22 age-ups clicked is followed by its announcement.
+
+| Recording | Age-ups clicked | Announced after the click |
+| --- | --- | --- |
+| 500546441 | 6 | 6 |
+| 504695319 | 12 | 12 |
+| 511523321 | 4 | 4 |
+
+For 11 of the 22, the announcement comes the unmodified research time (130, 160 or 190 seconds) after
+the click, to the tenth of a second. The others come later, as a queue ahead of the research would
+make them, or earlier, as a research-speed bonus would; neither cause was checked.
+
+**How to tell it from a player's message.** The text is in the recorder's language (504695319 is in
+German), so it is not read. The operation's JSON carries a second text field, `messageAGP`. In all 22
+announcements it begins `@#N<player_id,N`, where N is the participant. One message imitates an
+announcement: in 511523321, at 0.1 s, the visible text names the Imperial Age, `messageAGP` is empty
+and no click precedes it. Its origin is not known.
+
+**What it replaces.** R2's and D-AGE-1's reason to model arrivals, and the arrival half of the O1
+readings. It does not tell which queued items the game executed, so gate G1's question stands for
+spending.
+
+**Also found.** The adapter emits these 22 messages, and the imitation, as chat sent by the
+participant.
+
+## R19 — The total of the four stocks, confirmed on screen (2026-12-27)
+
+Feature 009 corroborated the checkpoints' stock total only at the first checkpoint. A broadcast match
+of build 188329 was paired with its recording and read at sixteen moments; the result and its limits
+are in `docs/data-sources.md` §6 ("A broadcast match, paired with its recording"). It supports
+publishing the total (FR-045). At 07:18 the screen shows a population of 19 where the object count of
+the nearest checkpoint is 34, so that count is not the population.
+
 ## R13 — Where the new measurements live
 
 The measurements in R1 (queue commands naming several buildings), R2 (refused commands kept in the

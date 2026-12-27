@@ -20,10 +20,22 @@ are gates that end in a decision, and the plan's order is forced by them. **Phas
 estimates) is numbered last and scheduled early: it starts as soon as phase 2 is merged and waits
 on neither gate.** Story labels ride on each task.
 
+## Paused and active work since 2026-12-27
+
+The owner split the reconstruction into two engines (spec, "Two engines"). This feature publishes only
+what is certain.
+
+- **Next: phase 11**, once phase 2 is merged. Then phase 9.
+- **Paused, never dispatched until the owner lifts the pause**: T901 to T904, T924, T982, phases 3 to 8
+  whole (T933 to T959, T983 included), and phase 10 except the four tasks phase 11 takes over: T963,
+  T966, T967, and the starting-resources half of T984.
+- A paused task keeps its open box. It is not a debt of this feature: T962 closes the feature with them
+  open, and says so.
+
 ## Format: `[ID] [P?] [Story] Description`
 
 - **[P]**: can run in parallel — different files, no dependency on an incomplete task
-- **[Story]**: US1..US6, mapping to the user stories in [spec.md](./spec.md); evidence, gate and
+- **[Story]**: US1..US7, mapping to the user stories in [spec.md](./spec.md); evidence, gate and
   closing tasks serve no single story and carry none
 - **Owner task** marks a task only the owner can do: a reading in the game, a ruling. An agent
   prepares everything around it and never answers it. Each says whether it asks for
@@ -287,6 +299,8 @@ document with an empty `reconstructed` block.
 
 ## Phase 3: Gate G1 — executed or refused, and distribution (plan phase 3)
 
+**PAUSED since 2026-12-27.** See "Paused and active work" above.
+
 **Goal**: a rule that tells an executed command from a refused one, and a rule that places a
 command naming several buildings, each checked against the owner's readings. The phase ends
 adopted, or in an arbitration.
@@ -320,6 +334,8 @@ adopted, or in an arbitration.
 
 ## Phase 4: Age-up arrivals (plan phase 4 — US2)
 
+**PAUSED since 2026-12-27.** See "Paused and active work" above.
+
 **Goal**: the modelled arrival of every age-up, one exact time, with what settled it.
 
 **Independent test**: quickstart, Phase 4.
@@ -347,6 +363,8 @@ adopted, or in an arbitration.
 ---
 
 ## Phase 5: Spending, military share, production per building (plan phase 5 — US1)
+
+**PAUSED since 2026-12-27.** See "Paused and active work" above.
 
 **Goal**: what each participant paid, by resource; the part spent on military units; the
 production each building was ordered.
@@ -403,6 +421,8 @@ production each building was ordered.
 
 ## Phase 6: Correctness at scale (plan phase 6 — US3, US5)
 
+**PAUSED since 2026-12-27.** See "Paused and active work" above.
+
 **Goal**: every golden agrees with every reading, every civilisation is exercised, and the cost
 and the reproducibility are measured.
 
@@ -434,6 +454,8 @@ and the reproducibility are measured.
 
 ## Phase 7: The view (plan phase 7 — US4)
 
+**PAUSED since 2026-12-27.** See "Paused and active work" above.
+
 **Goal**: each reconstructed value shown as modelled, apart from the observed ones.
 
 **Independent test**: quickstart, Phase 7.
@@ -455,6 +477,8 @@ and the reproducibility are measured.
 ---
 
 ## Phase 8: Gate G2 — population and idle time, exact (plan phase 8)
+
+**PAUSED since 2026-12-27.** See "Paused and active work" above.
 
 **Goal**: FR-001a's two exact figures, if a candidate rule survives the readings. Phase 10's
 estimates are published meanwhile and are not this phase's draft.
@@ -505,6 +529,9 @@ estimates are published meanwhile and are not this phase's draft.
 ---
 
 ## Phase 10: Seen data and estimates (plan phase 10 — US6)
+
+**PAUSED since 2026-12-27**, except T963, T966, T967 and the starting-resources half of T984, which
+phase 11 schedules. What follows describes the phase as it stood.
 
 **Starts when phase 2 is merged. Waits on neither gate.** Needs T906, T908 and T912a from phase 1,
 and T954, T955 and T984 before T972.
@@ -648,7 +675,79 @@ data, each with a confidence and a non-claim, computed by code the exact path ne
 
 ---
 
+## Phase 11: Engine 1 — what is certain (plan phase 11 — US7)
+
+**Starts when phase 2 is merged. Needs no owner reading.**
+
+**Goal**: the arrivals the game announced, what each order proves, when things were seen, and the
+total of unspent resources; nothing that rests on a hypothesis.
+
+**Independent test**: US7's six scenarios, on synthetic streams and on the committed recordings.
+
+- [ ] T985 [US7] Add to `packages/core/src/aoe2stats_core/truth/register.toml`, as `planned`:
+      `participant.age_reached` (`observed`), `participant.stock_total` (`decoded`) and
+      `reconstruction.proven_state` (`reconstructed`), each with its method and what it does not claim;
+      mark the entries this pause suspends as not scheduled, in the wording the register already
+      allows; regenerate the view.
+- [ ] T986 [US7] Test first, `xfail(strict=True)`, in `packages/replay-engine/tests/`: the
+      `age-reached` event of contracts/canonical-events-amendment.md. The 22 announcements of the
+      committed recordings, the imitation in 511523321 giving none, a marked message with no click
+      giving none, the German recording needing no translation, conservation unchanged, and no message
+      text in any event, exception or log (FR-042, FR-046, SC-016).
+- [ ] T987 [US7] Implement it in `packages/core/src/aoe2stats_core/replay/events.py` and
+      `packages/replay-engine/src/aoe2stats_replay_engine/canonical.py`, regenerate the canonical
+      goldens, delete T986's markers. The chat counts of the goldens fall by 22; check every consumer
+      of `chat` events.
+- [ ] T988 [US7] Test first then implement, one commit: the `stock-checkpoint` decoder in
+      `packages/replay-engine/src/aoe2stats_replay_engine/checkpoints.py`, behind the engine's
+      interface. Tested on the three recordings against the values feature 009 recorded, on a truncated
+      block and on a tampered one (FR-045). Regenerates the goldens, so it follows T987.
+- [ ] T989 [P] [US7] Write the prerequisites table through 006's snapshot mechanism, as a superseding
+      snapshot under `packages/knowledge/snapshots/`, one build at a time: only rows a source admitted
+      by `docs/data-sources.md` §6 states, each with its provenance, and every other row open. State in
+      the hand-back which rows are open. `prerequisites` in
+      `packages/knowledge/src/aoe2stats_knowledge/query.py` then answers from it (FR-044). Update 006's
+      `reconstruction.prerequisite_order_check` entry only if its blocking reason is gone.
+- [ ] T990 [US7] Test in `packages/knowledge/tests/` that no committed recording contradicts a row: no
+      order comes before the placement or research of what it requires, starting objects apart (FR-044,
+      SC-018). A contradiction is a wrong row or a wrong reading of the recording; report it, never
+      exempt it.
+- [ ] T991 [US7] Test first, `xfail(strict=True)`, in `packages/reconstruction/tests/test_proofs.py`:
+      US7's scenarios 2 and 3; the earliest proving order is the one named; a refused duplicate proves
+      its prerequisites and no spending; a missing row proves nothing; a proof says nothing after its
+      order (FR-005, FR-006, FR-043, SC-019).
+- [ ] T992 [US7] Implement `packages/reconstruction/src/aoe2stats_reconstruction/proofs.py`, each rule a
+      P-family rule in `packages/reconstruction/src/aoe2stats_reconstruction/rules.toml` with its
+      evidence; bump the reconstruction version; delete T991's markers.
+- [ ] T993 [US7] Run T966 and T967 (the two seen data) and T963 as they are written; T963's marker stays
+      until `estimates/` exists. Run the starting-resources half of T984, handing nothing to the
+      estimates (FR-026, FR-027, FR-030).
+- [ ] T994 [US7] Publish, one commit: ages reached, stock totals, proven states, seen data and starting
+      resources, with their register entries moved to `published`, each naming its engine (FR-041,
+      FR-047). A validator rule in `packages/core/src/aoe2stats_core/truth/validate.py` refuses a
+      published value settled by any deduction rule but D-WIN-1, or an estimate (SC-017). Golden
+      documents for the three recordings, and the time bound of SC-008.
+- [ ] T995 [US7] The `product-designer` agent specifies the proven values in
+      `packages/design-system/specs/analysis-timeline.md`: reached, "there by", placed but not proven,
+      unknown, and the stock total (FR-048). Specs there are cited by line number: keep the line counts
+      of existing sections or update the citations.
+- [ ] T996 [US7] Build it in `packages/design-system/src/composites/AnalysisTimeline/index.tsx` with its
+      stories and tests, and read the new data in `apps/web/src/features/analysis/api.ts` and
+      `apps/web/src/features/analysis/mappers.ts`. The view computes nothing. The `visual-reviewer`
+      agent passes both themes; baselines come from CI's render (FR-048).
+- [ ] T997 [P] [US7] Move R18 into `docs/data-sources.md` §2 under the test that asserts it (T986), as
+      T960 does for the others.
+
+**Checkpoint**: engine 1 is complete. Phase 9 closes the feature.
+
+---
+
 ## Dependencies and execution order
+
+- **Phase 11** (2026-12-27) runs next: T985, then T986, T987, T988 in that order (one adapter, one set
+  of goldens); T989 and T990 beside them; T991 and T992 after T989; T993 after T987; T994 after all of
+  these; T995, then T996; T997 after T987. The lines below about phases 3 to 8 and 10 describe the
+  order that applies if the pause is lifted.
 
 - **Phase 1** tasks are independent of each other, except T912a first on the register, then T906
   after T905, then T907, then T908 (one test file, one adapter, one set of goldens, and the
@@ -681,6 +780,8 @@ then T974 and T975 as one commit
 ```
 
 ## Implementation strategy
+
+**Since 2026-12-27: phase 11, then phase 9.** The list below applies if the pause is lifted.
 
 1. **Request the readings first** (T901 to T903): they cost a person's time and gate the exact
    values.

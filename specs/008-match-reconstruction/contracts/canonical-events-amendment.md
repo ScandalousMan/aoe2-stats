@@ -41,7 +41,32 @@ engine's output, so it lives in `packages/replay-engine` beside the placement de
 golden-tested over every committed recording, including the planted absences
 `tests/test_starting_state_anchor.py` already exercises.
 
+## `age-reached` reads the game's announcement
+
+Added 2026-12-27 (FR-042, FR-046; research R18). A new kind, one event per announcement:
+
+| Field | Value |
+| --- | --- |
+| `clock_ms` | the announcement's clock |
+| `participant` | the slot the engine's mark names, which must equal the message's sender |
+| `payload.age` | `feudal`, `castle` or `imperial`: the age of that participant's earliest click not yet announced |
+
+A chat operation is an announcement when its `messageAGP` begins `@#N<player_id,N`, N being the
+sender, and that participant has an unannounced age-up click before it. It then yields `age-reached`
+and no `chat` event. Any other chat operation yields what it yields today, the marked one with no
+click before it included. The message text is never read for the age, and no text leaves the decoder.
+
+## `stock-checkpoint` reads the game's checkpoints
+
+Added 2026-12-27 (FR-045; feature 009's report, §6). One event per participant and checkpoint, with
+`clock_ms` and `payload.total`, the four stocks summed. It is decoded from the raw file, as
+`starting-attributes` is, behind the engine's interface (constitution V). The other quantities are not
+emitted. A block that does not fit the layout yields no event for the rest of that recording, and the
+analysis records that the checkpoints stopped.
+
 ## Accounting
 
 006's conservation test is unchanged: no operation is added or lost, because `starting-attributes`
+and `stock-checkpoint` correspond to no operation of their own, an `age-reached` takes the place of the
+`chat` its operation yielded, and `starting-attributes`
 corresponds to no operation and sits outside the count, as `match-started` does.
