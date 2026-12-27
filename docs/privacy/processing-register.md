@@ -420,7 +420,9 @@ Added by feature 010 (`specs/010-exact-simulation-engine/spec.md`, FR-021 and FR
   source and the broadcast was published by the participant; the opponent did not choose the
   broadcast. The files stay on one machine and are neither displayed nor published. The chat they
   contain is not read.
-- **Safeguards**: matches are chosen one at a time, never collected by following a player; the number is
+- **Safeguards**: the matches are a fixed list, 32 of the 37 drawn once by a script from
+  the recent public histories of ten players for variety of map and civilisation; no player is followed
+  and nothing is collected on a schedule; the number is
   capped at 40 by the owner; no image or sound of a broadcast
   is kept; results name the match, never the participants. An objection removes the match from the set
   and ends its use, but does not delete the file: figures published here rest on it, and constitution

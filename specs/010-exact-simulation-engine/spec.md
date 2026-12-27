@@ -249,8 +249,8 @@ takes to support it.
   pairing with a disagreement is dropped, never adjusted. Nothing of the video itself, no image and
   no sound, MAY be downloaded, kept or committed.
 - **FR-022**: The recordings of the examination set are third parties' matches. They MUST be fetched
-  from the publisher only, one deliberate choice at a time, never by following a player
-  automatically; MUST NOT exceed the 40 the owner approved on 2026-12-27; MUST be kept whole and out of
+  from the publisher only, as a fixed list chosen for a stated reason, never by following a player or
+  on a schedule; MUST NOT exceed the 40 the owner approved on 2026-12-27; MUST be kept whole and out of
   this repository; and MUST be in the processing register.
 - **FR-023**: A quantity the checkpoints only sum MUST be checked against broadcast readings before
   it is published: at least each separate stock and the population.
