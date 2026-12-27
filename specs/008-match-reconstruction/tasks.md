@@ -693,7 +693,7 @@ total of unspent resources; nothing that rests on a hypothesis.
       published value (FR-044). Then
       set the entries this pause suspends to `blocked`, with a `blocked_on` naming the owner's pause of
       2026-12-27; regenerate the view.
-- [ ] T986 [US7] Test first, `xfail(strict=True)`, in `packages/replay-engine/tests/`: the
+- [x] T986 [US7] Test first, `xfail(strict=True)`, in `packages/replay-engine/tests/`: the
       `age-reached` event of contracts/canonical-events-amendment.md. The 22 announcements of the
       committed recordings, the imitation in 511523321 giving none, a marked message with no click
       giving none, the German recording needing no translation, conservation unchanged, and no message
