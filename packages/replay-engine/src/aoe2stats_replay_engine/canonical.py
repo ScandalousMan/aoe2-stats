@@ -4,7 +4,8 @@
 materialisation is where R3's resident memory comes from and nothing here can remove it (FR-021);
 what this module guarantees is that it adds no second copy: each operation is read where it sits,
 turned into at most one `CanonicalEvent`, and yielded. The only state carried across operations is
-the clock and two small sets that implement the first-occurrence rules below — never events.
+the clock, the two small sets that implement the first-occurrence rules below, and each
+participant's clicked ages not yet announced — never events.
 
 The clock
 ---------
@@ -49,14 +50,25 @@ is an equation a test can check rather than an assurance:
   carries no established shape to read one from. This is the FR-019 outcome for a kind, not a
   command: never an abort, and never a guess at a participant.
 
-Chat (T626b) is an operation like any other: it yields one `chat` event, or is counted as
-`after_exit` / `unseated` by the participant its JSON names, exactly as an action would be.
+Chat (T626b) is an operation like any other: it yields one `chat` event, or one `age-reached`
+event in its place (below), or is counted as `after_exit` / `unseated` by the participant its JSON
+names, exactly as an action would be.
+
+Age announcements (008 FR-042)
+------------------------------
+The game announces an age in the chat stream. A chat operation is an announcement when its
+`messageAGP` field begins `@#N<player_id,N`, N being the sender and no digit following, and that
+participant has an age-up click before it that is not yet announced. A click is an age-up
+`research-queued` event this module emitted, so a repeated click of one age counts once. The age is
+that of the earliest such click, in click order; the message text is not read for it. Any other chat
+operation stays `chat`, a marked one with no click before it included.
 
 Chat and the message text
 -------------------------
 A chat operation is one JSON string holding the sender, the channel and the message. The text
-cannot be avoided on the way to the other two, so it is parsed and then discarded here: it is bound
-to no name that outlives `_decode_chat`, appears in no event, no exception message and no log line
+cannot be avoided on the way to the other two, so it is parsed and then discarded here: neither it
+nor `messageAGP`, of which only whether it carries the sender's mark is kept, is bound to a name
+that outlives `_decode_chat`, and neither appears in an event, an exception message or a log line
 (this module logs nothing). A string that is not the expected JSON object is counted as
 `unseated` (it names no seated participant, and `undecoded` requires one), never quoted. The
 channel is the game's integer, carried as its decimal string; the first two recordings only show
@@ -79,6 +91,7 @@ from dataclasses import dataclass, field
 from typing import Final, cast
 
 from aoe2stats_core.replay.events import (
+    AgeReachedPayload,
     BuildingPlacedPayload,
     CanonicalEvent,
     ChatPayload,
@@ -149,6 +162,9 @@ _ORDER = "order"
 
 _Payload = Mapping[str, object]
 
+# The research that is a click for an age, by technology identifier.
+_AGE_OF_TECHNOLOGY: Mapping[int, str] = {101: "feudal", 102: "castle", 103: "imperial"}
+
 # Command kinds that command units but whose unit ids the adapter does not decode. Each becomes
 # `units-commanded` with an empty id list and no target. Deliberately absent: `Transform` (not
 # established to be a unit command), `Sell`/`Buy`/`Delete` (decoded, T626a), `Flare`, `TownBell`,
@@ -186,11 +202,21 @@ class Accounting:
 
 
 class _Exits:
-    """The two first-occurrence rules and the exit rule, as the only cross-operation state."""
+    """What is carried across operations besides the clock: the two first-occurrence rules, the
+    exit rule, and the clicked ages awaiting their announcement."""
 
     def __init__(self) -> None:
         self._researched: set[tuple[int, int]] = set()
         self._resigned: set[int] = set()
+        self._unannounced: dict[int, list[str]] = {}
+
+    def clicked_age(self, participant: int, age: str) -> None:
+        self._unannounced.setdefault(participant, []).append(age)
+
+    def announce_age(self, participant: int) -> str | None:
+        """The age of the participant's earliest click not yet announced, now announced."""
+        ages = self._unannounced.get(participant)
+        return ages.pop(0) if ages else None
 
     def has_exited(self, participant: int) -> bool:
         return participant in self._resigned
@@ -271,6 +297,9 @@ def _research_queued(
     technology_id = cast(int, payload["technology_type"])
     if not state.first_research(player, technology_id):
         return None
+    age = _AGE_OF_TECHNOLOGY.get(technology_id)
+    if age is not None:
+        state.clicked_age(player, age)
     return CanonicalEvent(
         clock_ms=clock,
         kind=EventKind.RESEARCH_QUEUED,
@@ -395,8 +424,18 @@ def _unmapped_action(clock: int, player: int, label: str, payload: _Payload) -> 
     return _undecoded(label, clock, player, payload)
 
 
-def _decode_chat(body: _Payload) -> tuple[int, str] | None:
-    """Parse a chat operation into `(sender, channel)`, discarding the message text.
+def _carries_mark(value: object, sender: int) -> bool:
+    """Whether `messageAGP` begins with the game's mark naming `sender` (module docstring)."""
+    mark = f"@#{sender}<player_id,{sender}"
+    return (
+        isinstance(value, str)
+        and value.startswith(mark)
+        and not value[len(mark) : len(mark) + 1].isdigit()
+    )
+
+
+def _decode_chat(body: _Payload) -> tuple[int, str, bool] | None:
+    """Parse a chat operation into `(sender, channel, marked)`, discarding both text fields.
 
     Returns None when the string is not the expected object. No exception raised here quotes the
     text: `json` errors are swallowed and nothing is logged.
@@ -411,7 +450,11 @@ def _decode_chat(body: _Payload) -> tuple[int, str] | None:
     for value in (sender, channel):
         if not isinstance(value, int) or isinstance(value, bool):
             return None
-    return cast(int, sender), str(channel)
+    return (
+        cast(int, sender),
+        str(channel),
+        _carries_mark(fields.get("messageAGP"), cast(int, sender)),
+    )
 
 
 def _match_ended(clock: int, operation: _Payload) -> CanonicalEvent:
@@ -615,11 +658,18 @@ def canonical_events(
                 # No sender can be read, so the chat names no seated participant.
                 tally.unseated += 1
                 continue
-            sender, channel = decoded
+            sender, channel, marked = decoded
             if sender not in seated:
                 tally.unseated += 1
             elif state.has_exited(sender):
                 tally.after_exit += 1
+            elif marked and (age := state.announce_age(sender)) is not None:
+                yield CanonicalEvent(
+                    clock_ms=clock,
+                    kind=EventKind.AGE_REACHED,
+                    participant=sender,
+                    payload=AgeReachedPayload(age=age),
+                )
             else:
                 yield CanonicalEvent(
                     clock_ms=clock,

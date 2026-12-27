@@ -38,8 +38,6 @@ from aoe2stats_core.replay.events import CanonicalEvent, EventKind
 from aoe2stats_core.truth.tiers import Tier
 from aoe2stats_replay_engine.canonical import Accounting, canonical_events
 
-_PENDING = pytest.mark.xfail(strict=True, reason="T987 not implemented yet", raises=AssertionError)
-
 _AGE_REACHED = "age-reached"
 _AGE_OF_TECHNOLOGY = {101: "feudal", 102: "castle", 103: "imperial"}
 _MARK = re.compile(r"@#(\d+)<player_id,(\d+)(?!\d)")
@@ -188,7 +186,6 @@ def _derive(path: Path) -> tuple[list[_Arrival], int]:
 # --- the vocabulary -----------------------------------------------------------------------------
 
 
-@pytest.mark.xfail(strict=True, reason="T987 not implemented yet", raises=KeyError)
 def test_age_reached_is_an_observed_event_kind() -> None:
     kind = EventKind["AGE_REACHED"]
 
@@ -210,7 +207,6 @@ def test_the_table_holds_the_22_announcements() -> None:
     assert sum(len(arrivals) for arrivals in _EXPECTED.values()) == 22
 
 
-@_PENDING
 def test_every_announcement_of_a_recording_is_an_arrival_and_nothing_else_is(
     recording_path: Path,
 ) -> None:
@@ -224,7 +220,6 @@ def test_every_announcement_of_a_recording_is_an_arrival_and_nothing_else_is(
     )
 
 
-@_PENDING
 def test_an_arrival_takes_the_place_of_one_chat_event(recording_path: Path) -> None:
     derived, chats_before = _derive(recording_path)
     kinds = [e.kind.value for e in _canonical_stream(recording_path)]
@@ -235,7 +230,6 @@ def test_an_arrival_takes_the_place_of_one_chat_event(recording_path: Path) -> N
     )
 
 
-@_PENDING
 def test_conservation_holds_with_an_arrival_counted_in_place_of_a_chat(
     recording_path: Path,
 ) -> None:
@@ -293,7 +287,6 @@ def test_no_message_text_of_a_recording_reaches_an_event(recording_path: Path) -
 # --- synthetic streams: what is an announcement -------------------------------------------------
 
 
-@_PENDING
 def test_a_marked_message_after_the_click_is_an_arrival_and_not_a_chat() -> None:
     accounting = Accounting()
 
@@ -304,7 +297,6 @@ def test_a_marked_message_after_the_click_is_an_arrival_and_not_a_chat() -> None
     assert accounting == Accounting()
 
 
-@_PENDING
 def test_two_clicks_then_two_announcements_give_the_two_ages_in_order() -> None:
     events = _run(
         _research(1, 101),
@@ -321,35 +313,30 @@ def test_two_clicks_then_two_announcements_give_the_two_ages_in_order() -> None:
     ]
 
 
-@_PENDING
 def test_the_earliest_unannounced_click_gives_the_age_not_the_lowest_age() -> None:
     events = _run(_research(1, 102), _research(1, 101), _announce(1), _announce(1))
 
     assert [age for _, _, _, age in _summary(events)] == ["castle", "feudal"]
 
 
-@_PENDING
 def test_a_repeated_click_of_the_same_age_is_announced_once() -> None:
     events = _run(_research(1, 101), _research(1, 101), _announce(1), _announce(1))
 
     assert _summary(events) == [(_AGE_REACHED, 1, 0, "feudal"), ("chat", 1, 0, None)]
 
 
-@_PENDING
 def test_a_click_repeated_after_the_announcement_is_not_announced_again() -> None:
     events = _run(_research(1, 101), _announce(1), _research(1, 101), _announce(1))
 
     assert _summary(events) == [(_AGE_REACHED, 1, 0, "feudal"), ("chat", 1, 0, None)]
 
 
-@_PENDING
 def test_a_second_marked_message_after_the_only_click_stays_a_chat() -> None:
     events = _run(_research(1, 101), _announce(1), _announce(1))
 
     assert _summary(events) == [(_AGE_REACHED, 1, 0, "feudal"), ("chat", 1, 0, None)]
 
 
-@_PENDING
 @pytest.mark.parametrize(
     "text",
     ["", "advanced to the Imperial Age", "ist in die Ritterzeit vorgerückt", "帝王の時代"],
@@ -490,7 +477,6 @@ def test_no_text_of_a_message_that_is_no_announcement_leaks(
     _assert_no_sentinel((_research(1, 101), operation), caplog, capsys)
 
 
-@_PENDING
 def test_no_text_of_an_announcement_leaks(
     caplog: pytest.LogCaptureFixture, capsys: pytest.CaptureFixture[str]
 ) -> None:

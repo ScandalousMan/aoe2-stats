@@ -1050,8 +1050,10 @@ def test_no_chat_text_reaches_any_event_or_log_line_of_either_recording(
         events = list(extractor.events(recording_path.read_bytes()))
     assert not any(_leaks(event, texts) for event in events)
     assert caplog.records == []
+    # Chat operations reached the stream, as `chat` or as the arrival that replaces one (008 T987):
+    # every message of 504695319 is an announcement, so it holds no `chat` event.
+    assert any(e.kind in (EventKind.CHAT, EventKind.AGE_REACHED) for e in events)
     chats = [e for e in events if e.kind is EventKind.CHAT]
-    assert chats
     # The channel is the game's integer as a decimal string: the first two recordings only show
     # channel 0, the third (build 185872) has one message on channel 1.
     assert all(cast(ChatPayload, e.payload).channel in {"0", "1"} for e in chats)

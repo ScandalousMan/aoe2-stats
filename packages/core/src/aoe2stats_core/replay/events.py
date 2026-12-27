@@ -28,6 +28,7 @@ class EventKind(Enum):
     MARKET_TRANSACTION = "market-transaction"
     OBJECT_DELETED = "object-deleted"
     CHAT = "chat"
+    AGE_REACHED = "age-reached"
     PARTICIPANT_RESIGNED = "participant-resigned"
     MATCH_ENDED = "match-ended"
     UNDECODED = "undecoded"
@@ -47,6 +48,7 @@ KIND_TIER: Mapping[EventKind, Tier] = {
     EventKind.MARKET_TRANSACTION: Tier.DECODED,
     EventKind.OBJECT_DELETED: Tier.DECODED,
     EventKind.CHAT: Tier.DECODED,
+    EventKind.AGE_REACHED: Tier.OBSERVED,
     EventKind.PARTICIPANT_RESIGNED: Tier.OBSERVED,
     EventKind.MATCH_ENDED: Tier.OBSERVED,
     EventKind.UNDECODED: Tier.OBSERVED,
@@ -163,6 +165,13 @@ class ChatPayload:
 
 
 @dataclass(frozen=True, slots=True)
+class AgeReachedPayload:
+    """The game's own announcement that the participant reached an age."""
+
+    age: str  # "feudal", "castle" or "imperial"
+
+
+@dataclass(frozen=True, slots=True)
 class MatchEndedPayload:
     final_clock_ms: int
 
@@ -203,6 +212,7 @@ Payload = (
     | MarketTransactionPayload
     | ObjectDeletedPayload
     | ChatPayload
+    | AgeReachedPayload
     | MatchEndedPayload
     | UndecodedPayload
     | StartingAttributesPayload

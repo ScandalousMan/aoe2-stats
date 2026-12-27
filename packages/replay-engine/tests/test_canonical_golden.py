@@ -100,6 +100,9 @@ def _other_events_digest(serialisation: str) -> str:
         if '"kind":"unit-queued"' in line:
             continue
         record = json.loads(line.rstrip(","))
+        if record["kind"] == "age-reached":
+            # T987: the chat line this arrival replaced, on channel 0 in every committed recording.
+            record["kind"], record["payload"] = "chat", {"channel": "0"}
         if record["kind"] not in _KINDS_BEFORE_T906:
             continue
         if record["kind"] == "match-started":
@@ -114,7 +117,8 @@ def test_every_other_event_equals_the_stream_before_t906(zip_path: Path) -> None
 
     Only lines whose kind existed before T906 are compared (`_KINDS_BEFORE_T906`); lines of any
     kind a later task adds are excluded, so adding an event kind never turns this red. Only
-    `population_limit` (T908) is stripped from the match-started line.
+    `population_limit` (T908) is stripped from the match-started line, and an `age-reached` line
+    (T987) is compared as the `chat` line it replaced.
     """
     committed = golden_path(zip_path).read_text()
     expected = _UNIT_QUEUED_DIGESTS[zip_path.stem]["other_events_sha256"]

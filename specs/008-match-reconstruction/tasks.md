@@ -698,7 +698,7 @@ total of unspent resources; nothing that rests on a hypothesis.
       committed recordings, the imitation in 511523321 giving none, a marked message with no click
       giving none, the German recording needing no translation, conservation unchanged, and no message
       text in any event, exception or log (FR-042, FR-046, SC-016).
-- [ ] T987 [US7] Implement it in `packages/core/src/aoe2stats_core/replay/events.py` and
+- [x] T987 [US7] Implement it in `packages/core/src/aoe2stats_core/replay/events.py` and
       `packages/replay-engine/src/aoe2stats_replay_engine/canonical.py`, regenerate the canonical
       goldens, delete T986's markers. The chat counts of the goldens fall by 22; check every consumer
       of `chat` events.

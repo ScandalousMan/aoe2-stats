@@ -584,6 +584,16 @@ evidence = "specs/006-replay-analysis-foundations/research.md D10"
 # T614 — the entries the spec names individually.
 # ---------------------------------------------------------------------------------------------
 
+[datum."event.age_reached.age"]
+classification = "observed"
+status = "planned"
+source = "the age of the participant's earliest click not yet announced, stated when the game's own announcement is met in the chat stream"
+method = "emitted by the adapter in place of the announcement's chat event; the age is the technology named by that click, and the message text is never read for it or kept (FR-042, FR-046)"
+requires_knowledge = []
+depends_on = ["event.research_queued.technology_id"]
+validation = "packages/replay-engine/tests/test_age_reached.py"
+evidence = "specs/008-match-reconstruction/research.md R18"
+
 [datum."participant.units_lost"]
 classification = "non-determinable"
 status = "blocked"
@@ -975,7 +985,7 @@ source = "the game's own announcement in the recording's chat stream that a part
 method = "the clock of a chat operation that carries the mark the game puts on its own messages, names its sender, and follows that participant's click of an age not yet announced; the age is that of the earliest such click; the message text is never read or kept, and the time is never computed (FR-042, FR-046)"
 non_claim = "an arrival is stated only where the recording carries an announcement: the absence of one does not show that the age was not reached, since a recording covers only what its recorder saw; that no player can write the mark is not established"
 requires_knowledge = []
-depends_on = ["participant.age_up_commands", "event.clock_ms", "event.participant"]
+depends_on = ["participant.age_up_commands", "event.clock_ms", "event.participant", "event.age_reached.age"]
 validation = "feature 008 golden canonical streams, age-reached events (contracts/canonical-events-amendment.md)"
 evidence = "specs/008-match-reconstruction/research.md R18"
 

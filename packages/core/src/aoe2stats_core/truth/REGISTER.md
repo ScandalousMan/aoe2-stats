@@ -24,7 +24,7 @@ These data cannot be known from the recording. Each is stated in full: why, what
 - validation: the absence is re-measured against every newly committed current-patch recording, as docs/data-sources.md section 2 requires
 - evidence: docs/data-sources.md §2
 
-## observed (46)
+## observed (47)
 
 Read directly from the recording.
 
@@ -470,6 +470,16 @@ Read directly from the recording.
 - validation: packages/replay-engine/tests — golden canonical stream (feature 006 phase 3)
 - evidence: specs/006-replay-analysis-foundations/research.md D10
 
+### `event.age_reached.age`
+
+- status: planned
+- source: the age of the participant's earliest click not yet announced, stated when the game's own announcement is met in the chat stream
+- method: emitted by the adapter in place of the announcement's chat event; the age is the technology named by that click, and the message text is never read for it or kept (FR-042, FR-046)
+- requires knowledge: none
+- depends on: `event.research_queued.technology_id`
+- validation: packages/replay-engine/tests/test_age_reached.py
+- evidence: specs/008-match-reconstruction/research.md R18
+
 ### `event.unit_queued.building_objects`
 
 - status: planned
@@ -507,7 +517,7 @@ Read directly from the recording.
 - method: the clock of a chat operation that carries the mark the game puts on its own messages, names its sender, and follows that participant's click of an age not yet announced; the age is that of the earliest such click; the message text is never read or kept, and the time is never computed (FR-042, FR-046)
 - non-claim: an arrival is stated only where the recording carries an announcement: the absence of one does not show that the age was not reached, since a recording covers only what its recorder saw; that no player can write the mark is not established
 - requires knowledge: none
-- depends on: `participant.age_up_commands`, `event.clock_ms`, `event.participant`
+- depends on: `participant.age_up_commands`, `event.clock_ms`, `event.participant`, `event.age_reached.age`
 - validation: feature 008 golden canonical streams, age-reached events (contracts/canonical-events-amendment.md)
 - evidence: specs/008-match-reconstruction/research.md R18
 
