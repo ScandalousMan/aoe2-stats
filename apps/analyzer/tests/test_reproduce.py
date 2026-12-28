@@ -527,8 +527,8 @@ class _ExtractorWritingAStrayField:
         )
         return dataclasses.replace(timeline, participants=(stray_type(**fields), *rest))
 
-    def events(self, zip_bytes: bytes) -> Any:
-        return self._inner.events(zip_bytes)
+    def events(self, zip_bytes: bytes, report: Any = None) -> Any:
+        return self._inner.events(zip_bytes, report)
 
 
 async def test_a_document_the_validator_refuses_is_a_refusal_naming_its_reason(

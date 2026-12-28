@@ -7,6 +7,10 @@ One pass over the canonical stream. An order proves, for the participant who gav
 - P5 and P6: each building and technology the ordered thing requires;
 - P7: the building a research was ordered from.
 
+P1 is read only from a snapshot that carries a prerequisites table. Those without one are older
+ones, whose age requirements no recording check covers; one states a requirement that a
+recording contradicts.
+
 A proof holds at its order's clock and says nothing later. A question the knowledge base cannot
 answer without the match state, or answers with a gap, proves nothing. One state is published
 once per participant, with its earliest order.
@@ -41,6 +45,7 @@ class _Match:
 
     def __init__(self, started: MatchStartedPayload | None) -> None:
         self.build = None if started is None else started.build
+        self._states_ages = False
         self._civilisation: dict[int, str | None] = {}
         self._team: dict[int, frozenset[str] | None] = {}
         self._ids: dict[tuple[str, int], int] = {}
@@ -50,6 +55,7 @@ class _Match:
         resolved = snapshot.snapshot_for(self.build)
         if not isinstance(resolved, snapshot.Snapshot):
             return
+        self._states_ages = bool(resolved.prerequisites)
         names = effects.civilisation_id_names(resolved.directory)
         for entry in started.participants:
             self._civilisation[entry.slot] = names.get(entry.civilisation)
@@ -93,7 +99,7 @@ class _Match:
     def _age(
         self, entity: query.EntityRef, civilisation: str, team: frozenset[str] | None
     ) -> tuple[_Proof, ...]:
-        if team is None:
+        if team is None or not self._states_ages:
             return ()
         try:
             answer = query.age_requirement(

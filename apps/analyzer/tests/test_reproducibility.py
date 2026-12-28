@@ -309,8 +309,8 @@ class _RelabelledExtractor:
         timeline = self._inner.extract(zip_bytes)
         return dataclasses.replace(timeline, engine_version=self.engine_version)
 
-    def events(self, zip_bytes: bytes) -> Any:
-        return self._inner.events(zip_bytes)
+    def events(self, zip_bytes: bytes, report: Any = None) -> Any:
+        return self._inner.events(zip_bytes, report)
 
 
 async def _seed_match_and_user(
@@ -650,7 +650,9 @@ def test_two_analyses_with_the_reconstruction_engine_are_byte_identical_outside_
 
     body = json.loads(first.body)
     assert body["schema_version"] == 3
-    assert body["reconstructed"] == {}
+    assert body["reconstructed"]["reconstruction.proven_state"]
+    for datum in ("ages_reached", "stock_totals", "units_seen", "producing_buildings_seen"):
+        assert any(p.get(datum) for p in body["participants"]), datum
     assert body["identity"]["reconstruction_engine"].startswith("aoe2stats-reconstruction@")
     assert first.body == second.body
     assert first.document != second.document, "the wall-clock set must differ, or this is vacuous"

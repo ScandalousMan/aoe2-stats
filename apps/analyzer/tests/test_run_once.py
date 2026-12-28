@@ -258,7 +258,7 @@ class _FakeExtractor:
         self._max_calls = max_calls
         self.calls: list[bytes] = []
 
-    def events(self, zip_bytes: bytes) -> Iterator[CanonicalEvent]:
+    def events(self, zip_bytes: bytes, report: Any = None) -> Iterator[CanonicalEvent]:
         """An empty stream: this file asserts what `run_once` does with a row, not what the
         document says, so the coverage pass finds no build and reports its one whole-build gap."""
         return iter(())
@@ -1463,7 +1463,7 @@ class _BuildNamingExtractor(_FakeExtractor):
         self._build = build
         self._queued_unit_id = queued_unit_id
 
-    def events(self, zip_bytes: bytes) -> Iterator[CanonicalEvent]:
+    def events(self, zip_bytes: bytes, report: Any = None) -> Iterator[CanonicalEvent]:
         if self._build is None:
             return iter(())
         participants = (

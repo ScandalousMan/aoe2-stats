@@ -737,7 +737,7 @@ total of unspent resources; nothing that rests on a hypothesis.
       delete T991's markers.
 - [x] T993 [US7] Run T966 and T967 (the two seen data) as they are written. Run the starting-resources half of T984, handing nothing to the
       estimates (FR-026, FR-027, FR-030).
-- [ ] T994 [US7] Publish, one commit: ages reached, stock totals, proven states, seen data and starting
+- [x] T994 [US7] Publish, one commit: ages reached, stock totals, proven states, seen data and starting
       resources, in the shape contracts/reconstruction-document.md gives under "Engine 1", with their
       register entries moved to `published`; the seen data need one register entry per leaf, as
       `builds[]` has, and the validator's list of seen data follows the new ids (FR-041, FR-047). A validator rule in `packages/core/src/aoe2stats_core/truth/validate.py` refuses a

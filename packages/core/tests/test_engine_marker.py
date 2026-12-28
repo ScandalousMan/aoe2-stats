@@ -73,11 +73,27 @@ def test_a_marker_that_differs_from_the_register_is_refused(markers: dict[str, A
     assert raised.value.rules == {3}
 
 
-def test_the_packaged_register_names_engine_1_for_the_starting_resources_only() -> None:
+_ENGINE_1_DATA = {
+    "participant.starting_resources",
+    "participant.age_reached",
+    "participant.stock_total",
+    "reconstruction.proven_state",
+    "participant.units_seen.object",
+    "participant.units_seen.first_named_ms",
+    "participant.units_seen.last_named_ms",
+    "participant.units_seen.later_named_by.participant",
+    "participant.units_seen.later_named_by.from_ms",
+    "participant.producing_buildings_seen.object",
+    "participant.producing_buildings_seen.first_order_ms",
+    "participant.producing_buildings_seen.last_order_ms",
+}
+
+
+def test_the_packaged_register_names_engine_1_for_its_published_data_only() -> None:
     marked = {entry.id for entry in REGISTER if entry.engine is not None}
-    assert marked == {"participant.starting_resources"}
-    assert REGISTER["participant.starting_resources"].engine == 1
-    assert REGISTER["participant.starting_resources"].status == "published"
+    assert marked == _ENGINE_1_DATA
+    assert all(REGISTER[datum].engine == 1 for datum in _ENGINE_1_DATA)
+    assert all(REGISTER[datum].status == "published" for datum in _ENGINE_1_DATA)
     assert REGISTER["participant.starting_attributes"].status == "planned"
 
 

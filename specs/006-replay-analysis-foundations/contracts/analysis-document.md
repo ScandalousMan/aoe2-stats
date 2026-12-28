@@ -78,6 +78,9 @@ analysis fails with the validator's message, through 003's existing failure path
 | 9 | `identity.parser_dependencies` is non-empty. | FR-044, SC-011 |
 | 10 | `identity.digest` recomputes from the other identity fields. | FR-040 |
 
+**Added 2026-12-28 (008 T994):** rule 1 also exempts `stock_checkpoints_stopped_at_ms`, a report
+like `knowledge_gaps` (`specs/008-match-reconstruction/contracts/reconstruction-document.md`).
+
 Rule 6 is tested the way SC-003 words it: a document is built with a coaching-style conclusion
 placed at an observed path, and validation must reject it — once per tier boundary, not once.
 
@@ -145,13 +148,16 @@ closing brace. A reader that ignores unknown keys, as the web reader does, is un
   "provenance": {
     "names.snapshot.describes_build": { "tier": "derived", "method": "knowledge-snapshot.name@2", "inputs": [] },
     "names.snapshot.digest": { "tier": "derived", "method": "knowledge-snapshot.name@2", "inputs": [] },
-    "names.technology": { "tier": "derived", "method": "knowledge-snapshot.name@2", "inputs": ["participant.researches.technology_id", "participant.age_up_commands"] },
-    "names.unit": { "tier": "derived", "method": "knowledge-snapshot.name@2", "inputs": ["participant.trainings.unit_id"] },
-    "names.building": { "tier": "derived", "method": "knowledge-snapshot.name@2", "inputs": ["participant.builds.building_id"] }
+    "names.technology": { "tier": "derived", "method": "knowledge-snapshot.name@2", "inputs": ["participant.researches.technology_id", "participant.age_up_commands", "participant.age_reached", "reconstruction.proven_state"] },
+    "names.unit": { "tier": "derived", "method": "knowledge-snapshot.name@2", "inputs": ["participant.trainings.unit_id", "reconstruction.proven_state"] },
+    "names.building": { "tier": "derived", "method": "knowledge-snapshot.name@2", "inputs": ["participant.builds.building_id", "reconstruction.proven_state"] }
   }
 }
 ```
 
+- **Engine 1's ids are named too** (added 2026-12-28, 008 T994): each proven state's entity, the
+  ordered entity of its proving order, and the age technology (101 to 103) of each age reached or
+  proven, whether or not anything clicked or ordered it.
 - **The snapshot is the one the document's own identity names**, matched on `source`,
   `source_version`, `describes_build` and `digest` among the packaged snapshots, a demoted one
   included. Never the snapshot promoted for the build now, never the nearest build's (FR-027,

@@ -153,7 +153,9 @@ The closed set of FR-017, held in `packages/reconstruction` as an enumeration wi
 | `nothing-after-exit` | no order is attributed after its participant resigned |
 | `military-within-total` | the military share never exceeds the total, per resource |
 | `starting-resources-agree` | the decoded starting resources equal the lobby-and-civilisation derivation |
-| `proof-not-contradicted` | no adopted rule settles a condition that a proof contradicts (an age counted not reached at an order that proves it) |
+| `proof-not-contradicted` | no adopted rule settles a condition that a proof contradicts (an age counted not reached at an order that proves it; an age proven before the game announced it) |
+| `interval-ordered` | no seen interval ends before it starts (added 2026-12-28) |
+| `one-instance-per-key` | no published mapping key, seen object or proven state has two instances for a participant (added 2026-12-28) |
 
 A **breach** records the invariant, the participant, the datum and the offending value. A document
 with a breach is not published; the analysis fails through 003's failure path with the breach as

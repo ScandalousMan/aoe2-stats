@@ -23,6 +23,7 @@ from aoe2stats_core.replay.events import (
     MatchStartedPayload,
     StartingAttributesPayload,
 )
+from aoe2stats_core.truth.register import REGISTER
 from aoe2stats_core.truth.validate import DocumentInvalid
 from aoe2stats_reconstruction.invariants import Invariant, InvariantBreach
 from aoe2stats_replay_engine.aoe2rec import Aoe2RecExtractor
@@ -48,8 +49,8 @@ class _Changed:
     def extract(self, zip_bytes: bytes) -> Any:
         return self._inner.extract(zip_bytes)
 
-    def events(self, zip_bytes: bytes) -> Iterator[CanonicalEvent]:
-        for event in self._inner.events(zip_bytes):
+    def events(self, zip_bytes: bytes, report: Any = None) -> Iterator[CanonicalEvent]:
+        for event in self._inner.events(zip_bytes, report):
             changed = self._change(event)
             if changed is not None:
                 yield changed
@@ -113,8 +114,10 @@ def test_each_participant_publishes_the_resources_of_the_golden(
 
 
 def test_only_engine_1_data_carry_the_engine_marker(document: dict[str, Any]) -> None:
-    marked = {datum for datum, entry in document["provenance"].items() if "engine" in entry}
-    assert marked == {_DATUM}
+    provenance = document["provenance"]
+    marked = {datum for datum, entry in provenance.items() if "engine" in entry}
+    assert _DATUM in marked
+    assert marked == {datum for datum in provenance if REGISTER[datum].engine == 1}
 
 
 @pytest.mark.parametrize("marker", [None, 2, True, "1"])

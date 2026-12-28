@@ -32,6 +32,8 @@ class Invariant(StrEnum):
     MILITARY_WITHIN_TOTAL = "military-within-total"
     STARTING_RESOURCES_AGREE = "starting-resources-agree"
     PROOF_NOT_CONTRADICTED = "proof-not-contradicted"
+    INTERVAL_ORDERED = "interval-ordered"
+    ONE_INSTANCE_PER_KEY = "one-instance-per-key"
 
 
 class InvariantBreach(Exception):
@@ -104,6 +106,13 @@ def _nothing_after_exit(stream: Stream) -> None:
     # An order is any record of an `OrderKind` (data-model section 1); it carries `clock_ms`.
     order_kinds = {kind.value for kind in OrderKind}
     resigned: set[object] = set()
+    # An `exit` record states a resignation's clock, and a `commanded` record a clock at which a
+    # published value says the participant still acted; neither relies on stream order.
+    exits = {
+        record["participant"]: _number(record, "clock_ms")
+        for record in stream
+        if record.get("kind") == "exit"
+    }
     for record in stream:
         kind = record.get("kind")
         participant = record["participant"]
@@ -112,6 +121,17 @@ def _nothing_after_exit(stream: Stream) -> None:
         elif kind in order_kinds and participant in resigned:
             raise InvariantBreach(
                 Invariant.NOTHING_AFTER_EXIT, participant, "order", record["clock_ms"]
+            )
+        elif (
+            kind == "commanded"
+            and participant in exits
+            and _number(record, "clock_ms") > exits[participant]
+        ):
+            raise InvariantBreach(
+                Invariant.NOTHING_AFTER_EXIT,
+                participant,
+                str(record["datum"]),
+                record["clock_ms"],
             )
 
 
@@ -138,7 +158,21 @@ def _starting_resources_agree(stream: Stream) -> None:
 
 
 def _proof_not_contradicted(stream: Stream) -> None:
+    announced = {
+        (record["participant"], record["age"]): _number(record, "clock_ms")
+        for record in stream
+        if record.get("kind") == "announced"
+    }
     for record in stream:
+        if record.get("kind") == "age-proof":
+            at = announced.get((record["participant"], record["age"]))
+            if at is not None and _number(record, "clock_ms") < at:
+                raise InvariantBreach(
+                    Invariant.PROOF_NOT_CONTRADICTED,
+                    record["participant"],
+                    f"proven age {record['age']}",
+                    record["clock_ms"],
+                )
         if record.get("kind") == "contradiction":
             raise InvariantBreach(
                 Invariant.PROOF_NOT_CONTRADICTED,
@@ -146,6 +180,33 @@ def _proof_not_contradicted(stream: Stream) -> None:
                 str(record["condition"]),
                 record["at"],
             )
+
+
+def _interval_ordered(stream: Stream) -> None:
+    for record in stream:
+        if record.get("kind") == "interval" and _number(record, "last") < _number(record, "first"):
+            raise InvariantBreach(
+                Invariant.INTERVAL_ORDERED,
+                record["participant"],
+                str(record["datum"]),
+                record["last"],
+            )
+
+
+def _one_instance_per_key(stream: Stream) -> None:
+    stated: set[tuple[object, object, object]] = set()
+    for record in stream:
+        if record.get("kind") != "stated":
+            continue
+        instance = (record["participant"], record["datum"], record["key"])
+        if instance in stated:
+            raise InvariantBreach(
+                Invariant.ONE_INSTANCE_PER_KEY,
+                record["participant"],
+                str(record["datum"]),
+                record["key"],
+            )
+        stated.add(instance)
 
 
 CHECKS: Mapping[Invariant, Callable[[Stream], None] | None] = {
@@ -158,6 +219,8 @@ CHECKS: Mapping[Invariant, Callable[[Stream], None] | None] = {
     Invariant.MILITARY_WITHIN_TOTAL: _military_within_total,
     Invariant.STARTING_RESOURCES_AGREE: _starting_resources_agree,
     Invariant.PROOF_NOT_CONTRADICTED: _proof_not_contradicted,
+    Invariant.INTERVAL_ORDERED: _interval_ordered,
+    Invariant.ONE_INSTANCE_PER_KEY: _one_instance_per_key,
 }
 
 

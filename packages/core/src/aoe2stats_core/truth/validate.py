@@ -1,5 +1,5 @@
-"""The document validator: the ten rules of ``contracts/analysis-document.md`` and the four of
-``specs/008-match-reconstruction/contracts/reconstruction-document.md`` (rules 11 to 14).
+"""The document validator: the ten rules of ``contracts/analysis-document.md`` and the five of
+``specs/008-match-reconstruction/contracts/reconstruction-document.md`` (rules 11 to 14 and 17).
 
 Run by the analyzer before an analysis is written. It takes the register as a mapping of datum id
 to a duck-typed entry (``path``, ``tier``, ``status``, ``non_claim``, ``requires_knowledge``,
@@ -22,7 +22,10 @@ LEVELS = frozenset({"low", "medium", "high"})
 # ``schema_version`` is deliberately not here: the register publishes it as
 # ``document.schema_version``, so it resolves like any other datum and carries a provenance entry
 # (FR-007).
-_EXEMPT = frozenset({"envelope", "extracted_at", "identity", "provenance", "knowledge_gaps"})
+_CHECKPOINTS_STOPPED = "stock_checkpoints_stopped_at_ms"
+_EXEMPT = frozenset(
+    {"envelope", "extracted_at", "identity", "provenance", "knowledge_gaps", _CHECKPOINTS_STOPPED}
+)
 _INFERRED = "inferred"
 _RECONSTRUCTED = "reconstructed"
 
@@ -42,15 +45,39 @@ _DECLARED_KEYS: dict[str, frozenset[str]] = {
     "reconstruction.untied_deletions": frozenset(
         {"participant", "order", "could_change", "candidates"}
     ),
+    "reconstruction.proven_state": frozenset(
+        {"participant", "state", "entity", "value", "settled_by", "effects"}
+    ),
 }
+_PROVEN_STATE = "reconstruction.proven_state"
+# A proven state's one proof names its order in these facts, since the document carries no stream.
+_ORDER_FACTS = frozenset({"order_kind", "order_entity", "order_clock_ms"})
+_ORDER_KINDS = frozenset({"unit", "research", "placement"})
 
 # A settlement's ``by`` and the rules-registry family it must name (data-model section 5).
 _FAMILY_OF_BY = {"proof": "proof", "rule": "deduction"}
 
 # The data of ``contracts/estimates.md``: the estimates (every id with this prefix, under
-# ``inferred``) and the two seen data. Their presence names the reconstruction engine (rule 14).
+# ``inferred``) and the leaves of the two seen data. Their presence names the reconstruction engine
+# (rule 14).
 _ESTIMATE_PREFIX = "participant.estimated_"
-_SEEN_DATA = frozenset({"participant.units_seen", "participant.producing_buildings_seen"})
+_SEEN_DATA = frozenset(
+    {
+        "participant.units_seen.object",
+        "participant.units_seen.first_named_ms",
+        "participant.units_seen.last_named_ms",
+        "participant.units_seen.later_named_by.participant",
+        "participant.units_seen.later_named_by.from_ms",
+        "participant.producing_buildings_seen.object",
+        "participant.producing_buildings_seen.first_order_ms",
+        "participant.producing_buildings_seen.last_order_ms",
+    }
+)
+
+# Rule 17 (SC-017): the one deduction rule a published value may name, and the one inferred datum
+# that is not an estimate of this feature (006's own).
+_ADMITTED_DEDUCTION = "D-WIN-1"
+_ADMITTED_INFERRED = "participant.group_silence_episodes"
 
 
 class Entry(Protocol):
@@ -101,6 +128,9 @@ _WILDCARD_VALUES: dict[str, type] = {
     "participants[].age_up_commands.*": int,
     # A resource name to the stockpile the recording states at the start.
     "participants[].starting_resources.*": int,
+    # An age ("2" to "4") to its announcement's clock, and a checkpoint's clock to its total.
+    "participants[].ages_reached.*": int,
+    "participants[].stock_totals.*": int,
     # The display names served beside a stored document (T709a): an id to the snapshot's name for
     # it, one block per entity kind.
     "knowledge_names.technology.*": str,
@@ -263,7 +293,30 @@ def _check_reconstructed(
                 continue
             for settlement in settlements:
                 _check_settlement(settlement, rules, f"{where} settlement", fail)
+            if datum == _PROVEN_STATE:
+                _check_proof_order(instance.get("value"), settlements, where, fail)
     return carried
+
+
+def _check_proof_order(
+    value: object,
+    settlements: list[object],
+    where: str,
+    fail: Callable[[int, str], None],
+) -> None:
+    """Rule 13 on a proven state: one settlement, naming its order at the published clock."""
+    settlement = settlements[0] if len(settlements) == 1 else None
+    facts = settlement.get("facts") if isinstance(settlement, Mapping) else None
+    if not isinstance(facts, Mapping) or set(facts) != _ORDER_FACTS:
+        fail(13, f"{where} needs one settlement whose facts are {sorted(_ORDER_FACTS)}")
+        return
+    kind, entity, clock = facts["order_kind"], facts["order_entity"], facts["order_clock_ms"]
+    if not isinstance(kind, str) or kind not in _ORDER_KINDS:
+        fail(13, f"{where} names an order kind outside {sorted(_ORDER_KINDS)}")
+    if not _scalar_of_kind(entity, int):
+        fail(13, f"{where} names an ordered entity that is not an integer")
+    if not _scalar_of_kind(clock, int) or clock != value:
+        fail(13, f"{where} names an order clock that is not its value")
 
 
 def _check_settlement(
@@ -278,6 +331,10 @@ def _check_settlement(
         return
     by = settlement.get("by")
     rule_id = settlement.get("rule")
+    known = rules.get(rule_id) if rules is not None and isinstance(rule_id, str) else None
+    deduction = by == "rule" or (known is not None and known.family == "deduction")
+    if deduction and rule_id != _ADMITTED_DEDUCTION:
+        fail(17, f"{where} rests on {rule_id!r}; {_ADMITTED_DEDUCTION} is the only deduction")
     family = _FAMILY_OF_BY.get(by) if isinstance(by, str) else None
     if family is None:
         fail(12, f"{where} has a `by` outside {sorted(_FAMILY_OF_BY)}")
@@ -356,6 +413,16 @@ def validate(
             fail(6, f"{datum!r} is {register[datum].tier.value} and appears outside inferred")
 
     everything = present | inferred_present | reconstructed
+
+    # Rule 17, the estimates.
+    for datum in sorted({*map(str, inferred), *everything}):
+        estimated = datum.startswith(_ESTIMATE_PREFIX)
+        if estimated or (datum in inferred and datum != _ADMITTED_INFERRED):
+            fail(17, f"{datum!r} is an estimate, and none is published")
+
+    stopped = document.get(_CHECKPOINTS_STOPPED, 0)
+    if not _scalar_of_kind(stopped, int):
+        fail(1, f"{_CHECKPOINTS_STOPPED!r} must be a clock in milliseconds")
 
     # Rules 2 to 4 on provenance.
     provenance = document.get("provenance", {})

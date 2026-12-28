@@ -110,10 +110,10 @@ class _Extractor:
     def extract(self, zip_bytes: bytes) -> Any:
         return self._inner.extract(zip_bytes)
 
-    def events(self, zip_bytes: bytes) -> Iterator[CanonicalEvent]:
+    def events(self, zip_bytes: bytes, report: Any = None) -> Iterator[CanonicalEvent]:
         if self._drop_stream:
             return
-        for event in self._inner.events(zip_bytes):
+        for event in self._inner.events(zip_bytes, report):
             if self._build is not None and event.kind is EventKind.MATCH_STARTED:
                 assert isinstance(event.payload, MatchStartedPayload)
                 event = dataclasses.replace(

@@ -9,17 +9,19 @@ any byte of the registry moves it, and with it the identity digest, so the stale
 recomputes and the old document stays at its own key (006 FR-042). `__version__` is embedded
 verbatim.
 
-**The block** is empty in this phase: no rule is wired to a datum yet, so nothing is reconstructed.
-An empty block is still present, because the engine ran and found nothing to value (rule 14).
+**The block** holds the proven states (engine 1, FR-043), under their datum's id. With none it is
+empty but still present, because the engine ran and found nothing to value (rule 14).
 """
 
 from __future__ import annotations
 
 import hashlib
+from collections.abc import Sequence
 from importlib import resources
 from typing import Any
 
 from aoe2stats_reconstruction import __version__
+from aoe2stats_reconstruction.state import ProvenState
 
 __all__ = ["PACKAGE_NAME", "SCHEMA_VERSION", "reconstructed_block", "reconstruction_engine"]
 
@@ -40,6 +42,8 @@ def reconstruction_engine() -> str:
     return f"{PACKAGE_NAME}@{__version__}+rules:sha256:{rules_digest()}"
 
 
-def reconstructed_block() -> dict[str, Any]:
-    """The document's `reconstructed` block: empty until a rule is wired to a datum."""
-    return {}
+def reconstructed_block(proven: Sequence[ProvenState] = ()) -> dict[str, Any]:
+    """The document's `reconstructed` block. A datum with no instance has no key."""
+    if not proven:
+        return {}
+    return {"reconstruction.proven_state": [state.model_dump(mode="json") for state in proven]}

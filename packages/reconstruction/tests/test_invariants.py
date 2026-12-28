@@ -3,7 +3,7 @@ breaks exactly that invariant, the breach names it, and nothing is published (SC
 
 Assumed API of `aoe2stats_reconstruction.invariants` (T921 must provide it):
 
-- `Invariant`: a `StrEnum` with the nine members of data-model section 8.
+- `Invariant`: a `StrEnum` with the eleven members of data-model section 8.
 - `CHECKS`: `Mapping[Invariant, Callable[[Sequence[Mapping[str, object]]], None] | None]`, one entry
   per invariant; `None` means declared with no check (the two population-owned ones).
 - `InvariantBreach(Exception)`: attributes `invariant`, `participant`, `datum`, `value`; its
@@ -32,6 +32,8 @@ _ENABLED = [
     "military-within-total",
     "starting-resources-agree",
     "proof-not-contradicted",
+    "interval-ordered",
+    "one-instance-per-key",
 ]
 _POPULATION_OWNED = ["population-non-negative", "idle-bounded"]
 
@@ -116,10 +118,25 @@ _BREACHES: dict[str, tuple[_Stream, int, str, object]] = {
         "age-not-reached",
         450,
     ),
+    "interval-ordered": (
+        [{"kind": "interval", "participant": 1, "datum": "units_seen 7", "first": 20, "last": 10}],
+        1,
+        "units_seen 7",
+        10,
+    ),
+    "one-instance-per-key": (
+        [
+            {"kind": "stated", "participant": 1, "datum": "ages_reached", "key": 2},
+            {"kind": "stated", "participant": 1, "datum": "ages_reached", "key": 2},
+        ],
+        1,
+        "ages_reached",
+        2,
+    ),
 }
 
 
-def test_the_closed_set_has_exactly_the_nine_invariants() -> None:
+def test_the_closed_set_has_exactly_the_eleven_invariants() -> None:
     from aoe2stats_reconstruction.invariants import CHECKS, Invariant
 
     expected = set(_ENABLED) | set(_POPULATION_OWNED)

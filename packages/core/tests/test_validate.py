@@ -31,7 +31,7 @@ API chosen here, which T619 must implement in ``aoe2stats_core.truth.validate``:
 from __future__ import annotations
 
 import copy
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 import pytest
@@ -59,7 +59,7 @@ def _register() -> dict[str, Entry]:
         "participant.build_count": Entry("participants[].build_count", Tier.RECONSTRUCTED),
         "participant.pace": Entry("participants[].pace", Tier.DERIVED),
         "participant.coaching_note": Entry("participants[].coaching_note", Tier.INFERRED),
-        "participant.group_control_lost": Entry(
+        "participant.group_silence_episodes": Entry(
             None, Tier.INFERRED, non_claim="not a casualty count"
         ),
         "participant.army_cost": Entry(
@@ -107,14 +107,14 @@ def _good() -> dict[str, Any]:
             "participant.age_up_commands": _prov("observed"),
             "participant.villagers_ordered": _prov("decoded"),
             "participant.pace": _prov("derived", ["participant.civ_id"]),
-            "participant.group_control_lost": {
+            "participant.group_silence_episodes": {
                 "tier": "inferred",
                 "method": "group-silence@1",
                 "inputs": ["participant.villagers_ordered"],
             },
         },
         "inferred": {
-            "participant.group_control_lost": [
+            "participant.group_silence_episodes": [
                 {
                     "participant": 1,
                     "from_ms": 0,
@@ -212,7 +212,7 @@ def test_a_tier_that_differs_from_the_register_is_rejected() -> None:
 
 def test_a_tier_stronger_than_the_weakest_input_is_rejected() -> None:
     doc = _good()
-    doc["provenance"]["participant.pace"]["inputs"] = ["participant.group_control_lost"]
+    doc["provenance"]["participant.pace"]["inputs"] = ["participant.group_silence_episodes"]
     _rejected(doc, 3)
 
 
@@ -231,35 +231,35 @@ def test_an_entry_with_no_method_key_is_rejected() -> None:
 
 def test_an_inferred_instance_missing_its_confidence_is_rejected() -> None:
     doc = _good()
-    del doc["inferred"]["participant.group_control_lost"][0]["confidence"]
+    del doc["inferred"]["participant.group_silence_episodes"][0]["confidence"]
     _rejected(doc, 5)
 
 
 @pytest.mark.parametrize("basis", ["", "   ", None])
 def test_an_inferred_instance_with_an_empty_basis_is_rejected(basis: str | None) -> None:
     doc = _good()
-    doc["inferred"]["participant.group_control_lost"][0]["confidence"]["basis"] = basis
+    doc["inferred"]["participant.group_silence_episodes"][0]["confidence"]["basis"] = basis
     _rejected(doc, 5)
 
 
 def test_an_inferred_instance_missing_its_basis_key_is_rejected() -> None:
     doc = _good()
-    del doc["inferred"]["participant.group_control_lost"][0]["confidence"]["basis"]
+    del doc["inferred"]["participant.group_silence_episodes"][0]["confidence"]["basis"]
     _rejected(doc, 5)
 
 
 @pytest.mark.parametrize("level", ["certain", "", 0.9, 2, "0.9", None])
 def test_a_confidence_level_outside_the_closed_set_is_rejected(level: object) -> None:
     doc = _good()
-    doc["inferred"]["participant.group_control_lost"][0]["confidence"]["level"] = level
+    doc["inferred"]["participant.group_silence_episodes"][0]["confidence"]["level"] = level
     _rejected(doc, 5)
 
 
 def test_a_second_instance_is_checked_as_well_as_the_first() -> None:
     doc = _good()
-    second = copy.deepcopy(doc["inferred"]["participant.group_control_lost"][0])
+    second = copy.deepcopy(doc["inferred"]["participant.group_silence_episodes"][0])
     del second["confidence"]
-    doc["inferred"]["participant.group_control_lost"].append(second)
+    doc["inferred"]["participant.group_silence_episodes"].append(second)
     _rejected(doc, 5)
 
 
@@ -321,15 +321,15 @@ def test_an_inferred_datum_is_accepted_only_under_inferred() -> None:
 
 def test_an_instance_missing_a_declared_non_claim_is_rejected() -> None:
     doc = _good()
-    del doc["inferred"]["participant.group_control_lost"][0]["non_claim"]
+    del doc["inferred"]["participant.group_silence_episodes"][0]["non_claim"]
     _rejected(doc, 7)
 
 
 def test_a_non_claim_is_required_on_every_instance() -> None:
     doc = _good()
-    second = copy.deepcopy(doc["inferred"]["participant.group_control_lost"][0])
+    second = copy.deepcopy(doc["inferred"]["participant.group_silence_episodes"][0])
     second["non_claim"] = ""
-    doc["inferred"]["participant.group_control_lost"].append(second)
+    doc["inferred"]["participant.group_silence_episodes"].append(second)
     _rejected(doc, 7)
 
 
@@ -536,11 +536,11 @@ def test_a_datum_with_no_declared_non_claim_needs_none() -> None:
     from aoe2stats_core.truth.validate import validate
 
     register = _register()
+    datum = "participant.group_silence_episodes"
+    register[datum] = replace(register[datum], non_claim=None)
     doc = _good()
-    doc["provenance"]["participant.coaching_note"] = _prov("inferred", ["participant.civ_id"])
-    doc["inferred"]["participant.coaching_note"] = [
-        {"confidence": {"level": "high", "basis": "b"}, "value": "x"}
-    ]
+    for instance in doc["inferred"][datum]:
+        del instance["non_claim"]
     validate(doc, register)
 
 
@@ -771,7 +771,7 @@ def test_present_data_agrees_with_validate_about_rule_2() -> None:
     present = _present(doc)
     validate(doc, _wild_register())  # every present datum has its entry, and no other has one
     # The provenance block also names the one inferred datum, which lives under `inferred`.
-    assert set(doc["provenance"]) - present == {"participant.group_control_lost"}
+    assert set(doc["provenance"]) - present == {"participant.group_silence_episodes"}
 
 
 # T928: rules 11 to 14 of specs/008-match-reconstruction/contracts/reconstruction-document.md.
@@ -797,6 +797,8 @@ def _rules() -> dict[str, _RuleEntry]:
     return {
         "P1": _RuleEntry("adopted", "proof"),
         "D-AGE-1": _RuleEntry("adopted", "deduction"),
+        "D-TECH-1": _RuleEntry("adopted", "deduction"),
+        "D-WIN-1": _RuleEntry("adopted", "deduction"),
         "D-OLD-1": _RuleEntry("retired", "deduction"),
         "D-CAND-1": _RuleEntry("candidate", "deduction"),
     }
@@ -813,7 +815,7 @@ def _register3() -> dict[str, Entry]:
     return register
 
 
-def _settlement(by: str = "rule", rule: str = "D-AGE-1") -> dict[str, Any]:
+def _settlement(by: str = "rule", rule: str = "D-WIN-1") -> dict[str, Any]:
     return {
         "condition": "age",
         "at_ms": 0,
@@ -1026,3 +1028,117 @@ def test_rule_14_an_engine_named_with_no_reconstruction_and_no_estimate_is_rejec
     doc = _good()
     _with_identity(doc, _ENGINE)
     _rejected3(doc, 14)
+
+
+# Rule 17 (SC-017): no published value rests on a deduction but D-WIN-1, nor is an estimate.
+
+
+@pytest.mark.parametrize("rule", ["D-TECH-1", "D-AGE-1", "D-CAND-1"])
+def test_rule_17_a_value_settled_by_another_deduction_is_rejected(rule: str) -> None:
+    doc = _v3({"reconstruction.resources_spent": [_spent(settled_by=[_settlement(rule=rule)])]})
+    _rejected3(doc, 17)
+
+
+def test_rule_17_a_deduction_claiming_to_be_a_proof_is_rejected() -> None:
+    settlement = _settlement(by="proof", rule="D-TECH-1")
+    doc = _v3({"reconstruction.resources_spent": [_spent(settled_by=[settlement])]})
+    _rejected3(doc, 12, 17)
+
+
+def test_rule_17_a_proof_and_d_win_1_are_accepted() -> None:
+    settlements = [_settlement(by="proof", rule="P1"), _settlement()]
+    _accepted3(_v3({"reconstruction.resources_spent": [_spent(settled_by=settlements)]}))
+
+
+def test_rule_17_an_estimate_under_inferred_is_rejected() -> None:
+    doc = _v3()
+    doc["provenance"]["participant.estimated_unit_losses"] = _prov("inferred")
+    doc["inferred"]["participant.estimated_unit_losses"] = [
+        {
+            "participant": 1,
+            "confidence": {"level": "low", "basis": "silence"},
+            "non_claim": "not a casualty count",
+        }
+    ]
+    _rejected3(doc, 17)
+
+
+def test_rule_17_any_other_inferred_datum_is_rejected() -> None:
+    doc = _v3()
+    doc["inferred"]["participant.other_signal"] = []
+    _rejected3(doc, 17)
+
+
+# Rule 13 on a proven state: its settlement names one order a reader can find.
+
+
+def _proven_document(**facts: Any) -> dict[str, Any]:
+    settlement = {
+        "condition": "age",
+        "at_ms": 7,
+        "by": "proof",
+        "rule": "P1",
+        "orders": [0],
+        "facts": {"order_kind": "unit", "order_entity": 4, "order_clock_ms": 7, **facts},
+    }
+    instance = {
+        "participant": 1,
+        "state": "age",
+        "entity": 2,
+        "value": 7,
+        "settled_by": [settlement],
+        "effects": [],
+    }
+    return _v3({"reconstruction.proven_state": [instance]})
+
+
+def _proven_register() -> dict[str, Entry]:
+    register = _register3()
+    register["reconstruction.proven_state"] = Entry(None, Tier.RECONSTRUCTED)
+    return register
+
+
+def _validate_proven(doc: dict[str, Any]) -> None:
+    from aoe2stats_core.truth.validate import validate
+
+    validate(doc, _proven_register(), rules=_rules())
+
+
+def test_a_proven_state_of_the_contract_shape_is_accepted() -> None:
+    _validate_proven(_proven_document())
+
+
+@pytest.mark.parametrize(
+    "facts",
+    [
+        {"order_kind": "cancellation"},
+        {"order_entity": "Archer"},
+        {"order_clock_ms": 8},
+        {"order_clock_ms": True},
+        {"extra": 1},
+    ],
+)
+def test_rule_13_a_proven_state_that_does_not_name_its_order_is_rejected(
+    facts: dict[str, Any],
+) -> None:
+    from aoe2stats_core.truth.validate import DocumentInvalid
+
+    with pytest.raises(DocumentInvalid) as raised:
+        _validate_proven(_proven_document(**facts))
+    assert raised.value.rules == {13}
+
+
+# The report that the stock checkpoints stopped is a key outside the register.
+
+
+def test_the_stopped_checkpoints_report_is_accepted_without_a_datum() -> None:
+    doc = _v3()
+    doc["stock_checkpoints_stopped_at_ms"] = 90_000
+    _accepted3(doc)
+
+
+@pytest.mark.parametrize("value", [None, True, "90000", {"at_ms": 1}])
+def test_the_stopped_checkpoints_report_holds_a_clock_and_nothing_else(value: Any) -> None:
+    doc = _v3()
+    doc["stock_checkpoints_stopped_at_ms"] = value
+    _rejected3(doc, 1)

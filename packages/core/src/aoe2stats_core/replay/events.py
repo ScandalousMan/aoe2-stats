@@ -251,6 +251,15 @@ class CanonicalEvent:
         return KIND_TIER[self.kind]
 
 
+@dataclass(slots=True)
+class StreamReport:
+    """What a source found about a recording that no event says. Filled as the stream is read, so
+    it is complete once the stream is exhausted."""
+
+    # The clock from which the stock checkpoints could not be read, or `None` when none failed.
+    checkpoints_stopped_at_ms: int | None = None
+
+
 @runtime_checkable
 class CanonicalEventSource(Protocol):
     """What everything above the adapter depends on."""
@@ -259,4 +268,6 @@ class CanonicalEventSource(Protocol):
     engine_version: str
     engine_dependencies: Mapping[str, str]  # non-empty (FR-044)
 
-    def events(self, zip_bytes: bytes) -> Iterator[CanonicalEvent]: ...
+    def events(
+        self, zip_bytes: bytes, report: StreamReport | None = None
+    ) -> Iterator[CanonicalEvent]: ...

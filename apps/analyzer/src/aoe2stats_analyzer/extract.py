@@ -34,6 +34,13 @@ reconstruction package from the canonical events; a participant with no `startin
 event has no such field. A provenance entry repeats the `engine` its register entry states
 (FR-047).
 
+**Engine 1** (008, FR-041 to FR-047): `participants[].ages_reached`, `.stock_totals`, `.units_seen`
+and `.producing_buildings_seen`, and the proven states under `reconstructed`, all from the one
+materialised stream. An age or checkpoint mapping with no entry is absent; the two seen lists are
+present, empty if need be, for each participant the match start lists.
+`stock_checkpoints_stopped_at_ms` is a report outside the register, present only when the
+checkpoints could not be read to the end.
+
 **Where a value may be written is structural, not checked afterwards (FR-011, T656).** A datum at
 an ordinary document path passes `aoe2stats_core.truth.placement.require_outside_inferred` when
 its provenance entry is written, which refuses inferred and predicted; the `inferred` block is
@@ -60,6 +67,7 @@ from aoe2stats_core.replay.events import (
     EventKind,
     MatchStartedPayload,
     StartingAttributesPayload,
+    StreamReport,
 )
 from aoe2stats_core.truth.identity import NOT_APPLICABLE, AnalysisIdentity
 from aoe2stats_core.truth.placement import (
@@ -85,9 +93,11 @@ from aoe2stats_reconstruction.document import (
     SCHEMA_VERSION as RECONSTRUCTION_SCHEMA_VERSION,
 )
 from aoe2stats_reconstruction.document import reconstructed_block, reconstruction_engine
+from aoe2stats_reconstruction.engine1 import engine1
 from aoe2stats_reconstruction.invariants import check_invariants
 from aoe2stats_reconstruction.rules import RULES
 from aoe2stats_reconstruction.starting import starting_resource_records, starting_states
+from aoe2stats_reconstruction.state import ProvenState
 from aoe2stats_replay_engine.dependencies import EngineDependencyError
 from aoe2stats_replay_engine.silence import GroupSilenceEpisode, compute_group_silence_episodes
 
@@ -124,6 +134,11 @@ ANALYTICS_VERSION = (
 _METHODS: tuple[tuple[str, Method], ...] = (
     # Listed before `participant.`, whose method it is not: the first prefix that matches wins.
     ("participant.starting_resources", Method("starting-state.read", "1")),
+    ("participant.age_reached", Method("announcement.read", "1")),
+    ("participant.stock_total", Method("stock-checkpoint.read", "1")),
+    ("participant.units_seen.", Method("seen-objects.fold", "1")),
+    ("participant.producing_buildings_seen.", Method("seen-objects.fold", "1")),
+    ("reconstruction.proven_state", Method("order-proofs.fold", "1")),
     ("document.", Method("analyzer-constant.write", "1")),
     ("match.", Method("request.copy", "1")),
     ("source_recording.", Method("retention-record.copy", "1")),
@@ -255,7 +270,8 @@ def build_document(
     does not validate (T656) and does not serialise (T659).
     """
     timeline = extract_timeline(extractor, zip_bytes)
-    events = list(extractor.events(zip_bytes))
+    report = StreamReport()
+    events = list(extractor.events(zip_bytes, report))
 
     document = published_document(
         timeline,
@@ -266,6 +282,7 @@ def build_document(
         engine_dependencies=extractor.engine_dependencies,
     )
     _add_starting_resources(document, events)
+    proven = _add_engine1(document, events)
 
     gaps = tuple(coverage(events))
     episodes = compute_group_silence_episodes(events)
@@ -281,7 +298,9 @@ def build_document(
     )
 
     document["identity"] = identity.to_block()
-    document["reconstructed"] = reconstructed_block()
+    document["reconstructed"] = reconstructed_block(proven)
+    if report.checkpoints_stopped_at_ms is not None:
+        document["stock_checkpoints_stopped_at_ms"] = report.checkpoints_stopped_at_ms
     document["inferred"] = _inferred_block(episodes)
     document["provenance"] = _provenance(document, episodes)
     document["knowledge_gaps"] = [_gap_record(gap) for gap in gaps]
@@ -315,6 +334,34 @@ def _add_starting_resources(document: dict[str, Any], events: Sequence[Canonical
         state = states.get(participant["player_number"])
         if state is not None and state.resources is not None:
             participant["starting_resources"] = dict(state.resources)
+
+
+def _add_engine1(
+    document: dict[str, Any], events: Sequence[CanonicalEvent]
+) -> tuple[ProvenState, ...]:
+    """Set engine 1's participant data and return the proven states, which go in their own block.
+
+    A broken invariant raises before anything is set (FR-017).
+    """
+    result = engine1(events)
+    for participant in document["participants"]:
+        slot = participant["player_number"]
+        if slot in result.ages_reached:
+            participant["ages_reached"] = result.ages_reached[slot]
+        if slot in result.stock_totals:
+            participant["stock_totals"] = result.stock_totals[slot]
+        seen = result.seen.get(slot)
+        if seen is None:
+            continue
+        units = [dataclasses.asdict(unit) for unit in seen.units_seen]
+        for unit in units:
+            if unit["later_named_by"] is None:
+                del unit["later_named_by"]
+        participant["units_seen"] = units
+        participant["producing_buildings_seen"] = [
+            dataclasses.asdict(building) for building in seen.producing_buildings_seen
+        ]
+    return result.proven
 
 
 def validate_document(
@@ -613,9 +660,12 @@ def _provenance(
     # Presence is the validator's own reading (`present_data`), never a second one kept here: the
     # block written below has to name exactly the data rule 2 will find in the document.
     present = present_data(document, cast("Mapping[str, ValidatorEntry]", published))
+    # A datum inside `reconstructed` has no path: it is present by being a key of the block.
+    block = document.get("reconstructed", {})
+    inside = [entry for entry in register if entry.path is None and entry.id in block]
     provenance: dict[str, Any] = {}
-    for entry in published.values():
-        if entry.id in present and entry.tier is not None:
+    for entry in [*(e for e in published.values() if e.id in present), *inside]:
+        if entry.tier is not None:
             provenance[entry.id] = {
                 "tier": entry.tier.value,
                 "method": _method_for(entry.id),
