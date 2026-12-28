@@ -6,12 +6,12 @@ Computed from `units-commanded` events only ([contracts/canonical-events.md](
 accumulator below never reads either kind.
 
 The blind spot, stated here because the datum's method names it (register
-`participant.group_silence_episodes`). Only `move`, `interact` and `order` carry decoded unit ids
-(`UnitsCommandedPayload.command_class`); `formation`, `stance`, `patrol`, `stop` and the rest arrive
-with an **empty** id list (T626), so exactly the commands that park a military group — hold
-position, patrol a perimeter, garrison and wait — are invisible to this accumulator. A group parked
-by one of those commands reads as silent, identically to a group that was genuinely never commanded
-again. This is a structural limit of the input, not a per-instance judgement, so it is expressed as
+`participant.group_silence_episodes`). The accumulator reads `move`, `interact` and `order` only.
+`formation`, `stance`, `patrol`, `stop` and the rest carry unit ids too (008 FR-030) but are not
+read, so exactly the commands that park a military group — hold position, patrol a perimeter,
+garrison and wait — are invisible to it. A group parked by one of those commands reads as silent,
+identically to a group that was genuinely never commanded again. This is a limit of the method,
+not a per-instance judgement, so it is expressed as
 a hard cap on the banding: `ConfidenceLevel.HIGH` is never assigned by `_band`, and
 `GroupSilenceEpisode.__post_init__` refuses to construct one that carries it.
 
@@ -67,9 +67,9 @@ _DATUM_ID = "participant.group_silence_episodes"
 _METHOD_ID = "group-silence.banding"
 _METHOD_VERSION = "1"
 
-# Only these three command classes carry decoded unit ids (T626, T625's `_UNIT_COMMANDS` is the
-# empty-id-list complement of this set). See the module docstring's "blind spot" paragraph.
-_DECODED_COMMAND_CLASSES = frozenset({"move", "interact", "order"})
+# The command classes the method reads. Others carry unit ids since 008; reading them would change
+# what this published datum means, which is its own change. See the docstring's "blind spot".
+_READ_COMMAND_CLASSES = frozenset({"move", "interact", "order"})
 
 # A group is two or more unit ids; a lone id commanded alone is one unit, not "a group".
 _MIN_GROUP_SIZE = 2
@@ -202,7 +202,7 @@ def compute_group_silence_episodes(
         if event.kind is not EventKind.UNITS_COMMANDED:
             continue
         payload = cast(UnitsCommandedPayload, event.payload)
-        if payload.command_class not in _DECODED_COMMAND_CLASSES:
+        if payload.command_class not in _READ_COMMAND_CLASSES:
             continue
         group = frozenset(payload.unit_objects)
         if len(group) < _MIN_GROUP_SIZE:

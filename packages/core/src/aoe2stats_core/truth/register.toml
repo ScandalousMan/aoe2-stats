@@ -503,7 +503,7 @@ evidence = "specs/006-replay-analysis-foundations/research.md D10"
 classification = "observed"
 status = "planned"
 source = "a named field of the research command"
-method = "read unchanged; first occurrence collapse"
+method = "read unchanged; first occurrence collapse, a later research order of the same technology being a research-repeated event"
 requires_knowledge = []
 depends_on = []
 validation = "packages/replay-engine/tests — golden canonical stream (feature 006 phase 3)"
@@ -522,12 +522,52 @@ evidence = "specs/006-replay-analysis-foundations/research.md D10"
 [datum."event.units_commanded.unit_object_ids"]
 classification = "observed"
 status = "planned"
-source = "the unit identifier list of a move, interact or order command"
-method = "read unchanged; other command kinds carry no ids and yield an empty list, never a guess"
+source = "the unit identifier list of a command given to units"
+method = "read from the engine's field for move, interact and order and from the repository's own payload decoder for the others; a command that lists no unit, or a payload that does not fit its layout, yields an empty list, never a guess"
 requires_knowledge = []
 depends_on = []
 validation = "packages/replay-engine/tests — golden canonical stream (feature 006 phase 3)"
 evidence = "specs/006-replay-analysis-foundations/research.md D10"
+
+[datum."event.building_placed.builder_object_ids"]
+classification = "decoded"
+status = "planned"
+source = "the raw payload of a build command"
+method = "the repository's own payload decoder, which reads a list only when the payload's length is the header plus four bytes per counted id"
+requires_knowledge = []
+depends_on = []
+validation = "packages/replay-engine/tests — golden canonical stream and hand-built payloads (feature 008)"
+evidence = "specs/008-match-reconstruction/spec.md FR-030"
+
+[datum."event.research_queued.building_objects"]
+classification = "observed"
+status = "planned"
+source = "the research command's full list of building object ids"
+method = "every id in the list is kept, in order; also carried by a research-repeated event, a later research order of a technology the participant already ordered"
+requires_knowledge = []
+depends_on = []
+validation = "packages/replay-engine/tests — golden canonical stream and hand-built payloads (feature 008)"
+evidence = "specs/008-match-reconstruction/spec.md FR-030"
+
+[datum."event.units_commanded.building_object_ids"]
+classification = "decoded"
+status = "planned"
+source = "the raw payload of a gather point or back to work command"
+method = "the repository's own payload decoder, which reads a list only when the payload's length is the header plus four bytes per counted id"
+requires_knowledge = []
+depends_on = []
+validation = "packages/replay-engine/tests — golden canonical stream and hand-built payloads (feature 008)"
+evidence = "specs/008-match-reconstruction/spec.md FR-030"
+
+[datum."event.units_commanded.container_object_ids"]
+classification = "decoded"
+status = "planned"
+source = "the raw payload of an ungarrison command, whose objects may be buildings or units"
+method = "the repository's own payload decoder, which reads a list only when the payload's length is the header plus four bytes per counted id"
+requires_knowledge = []
+depends_on = []
+validation = "packages/replay-engine/tests — golden canonical stream and hand-built payloads (feature 008)"
+evidence = "specs/008-match-reconstruction/spec.md FR-030"
 
 [datum."event.units_commanded.target"]
 classification = "observed"
@@ -664,7 +704,7 @@ evidence = "specs/006-replay-analysis-foundations/research.md D10"
 classification = "inferred"
 status = "published"
 source = "unit object identifiers named by move, interact and order commands, the match clock, participant-resigned and match-ended"
-method = "group-silence.banding v1 (T633): a group is two or more unit object ids named together by one participant's move, interact or order command (the only classes carrying decoded ids), seen together on at least REPEAT_MIN=2 separate occasions, then never named together again before that participant's exit or the match's end. An episode publishes only when the resulting silence lasts at least MIN_SILENCE_MS=180000 ms. Confidence basis: intensity is the occurrence count above; duration_ratio is the observed silence length divided by the time remaining in the match after the group's last command, measured to the true match end even when the participant resigned first — an observed silence cut short by resignation is therefore a weaker signal than one that ran to the match's own end. Confidence bands: medium when intensity>=MEDIUM_INTENSITY=4 and duration_ratio>=MEDIUM_DURATION_RATIO=0.5, low otherwise. High is never assigned: this method sees only three command kinds — move, interact and order carry decoded unit ids; formation, stance, patrol and stop do not — so a group parked by one of those commands is indistinguishable here from one truly abandoned, and that blind spot caps the level this banding may assign at medium, structurally, not as a per-instance judgement. These four thresholds are read by the implementation from this sentence, not from a Python constant: changing one is a register edit and a regenerated view (packages/replay-engine/src/aoe2stats_replay_engine/silence.py)"
+method = "group-silence.banding v1 (T633): a group is two or more unit object ids named together by one participant's move, interact or order command (the only classes this method reads), seen together on at least REPEAT_MIN=2 separate occasions, then never named together again before that participant's exit or the match's end. An episode publishes only when the resulting silence lasts at least MIN_SILENCE_MS=180000 ms. Confidence basis: intensity is the occurrence count above; duration_ratio is the observed silence length divided by the time remaining in the match after the group's last command, measured to the true match end even when the participant resigned first — an observed silence cut short by resignation is therefore a weaker signal than one that ran to the match's own end. Confidence bands: medium when intensity>=MEDIUM_INTENSITY=4 and duration_ratio>=MEDIUM_DURATION_RATIO=0.5, low otherwise. High is never assigned: this method reads only three command kinds — move, interact and order, and not formation, stance, patrol, stop or the rest, although their unit ids are decoded — so a group parked by one of those commands is indistinguishable here from one truly abandoned, and that blind spot caps the level this banding may assign at medium, structurally, not as a per-instance judgement. These four thresholds are read by the implementation from this sentence, not from a Python constant: changing one is a register edit and a regenerated view (packages/replay-engine/src/aoe2stats_replay_engine/silence.py)"
 requires_knowledge = []
 depends_on = ["event.units_commanded.unit_object_ids", "event.clock_ms", "event.participant", "event.match_ended.final_clock_ms"]
 validation = "packages/replay-engine/tests/test_silence.py — synthetic silence streams and both committed recordings (feature 006 phase 3, T633)"
@@ -904,62 +944,62 @@ validation = "packages/replay-engine/tests — golden canonical stream (feature 
 evidence = "specs/008-match-reconstruction/spec.md FR-030"
 
 [datum."participant.units_seen.object"]
-classification = "observed"
+classification = "decoded"
 status = "published"
 path = "participants[].units_seen[].object"
 engine = 1
-source = "the object ids a participant's commands name in a unit list"
-method = "for each object id named in a unit list from which no order is issued as a building, the id itself"
+source = "the object ids of the units a participant's commands are given to"
+method = "each object id listed by one of these commands of the participant: move, interact, order, formation, stance, patrol, attack move, attack ground, stop, wall, repair, auto scout, follow, the command the engine calls Unknown44, and the builders of a build command. A delete or ungarrison command widens a listed unit's interval and lists none. A command that repeats the previous selection without listing it, and a command's target, name none. Transform and every undecoded command are not read. An id that a unit or research order is issued from, or that a gather point or back to work command names, is a building and is left out; a building that only ever takes commands a unit can also take is listed here"
 requires_knowledge = []
-depends_on = ["event.units_commanded.unit_object_ids", "event.unit_queued.building_objects", "event.clock_ms", "event.participant"]
+depends_on = ["event.units_commanded.unit_object_ids", "event.building_placed.builder_object_ids", "event.units_commanded.building_object_ids", "event.units_commanded.container_object_ids", "event.object_deleted.object_id", "event.unit_queued.building_objects", "event.research_queued.building_objects", "event.clock_ms", "event.participant"]
 validation = "apps/analyzer/tests/test_engine1_document.py and the engine 1 goldens"
 evidence = "specs/008-match-reconstruction/contracts/estimates.md"
 
 [datum."participant.units_seen.first_named_ms"]
-classification = "observed"
+classification = "decoded"
 status = "published"
 path = "participants[].units_seen[].first_named_ms"
 engine = 1
 source = "the match clock of those commands"
-method = "for each object id named in a unit list from which no order is issued as a building, the first clock at which the participant's commands name it; neither a birth, a completion nor a death"
+method = "the first clock at which a command of the participant lists the id, or deletes or ungarrisons it: move, interact, order, formation, stance, patrol, attack move, attack ground, stop, wall, repair, auto scout, follow, the command the engine calls Unknown44, and the builders of a build command. A delete or ungarrison command widens a listed unit's interval and lists none. A command that repeats the previous selection without listing it, and a command's target, name none. Transform and every undecoded command are not read. An id that a unit or research order is issued from, or that a gather point or back to work command names, is a building and is left out; a building that only ever takes commands a unit can also take is listed here. Neither a birth, a completion nor a death"
 requires_knowledge = []
-depends_on = ["event.units_commanded.unit_object_ids", "event.unit_queued.building_objects", "event.clock_ms", "event.participant"]
+depends_on = ["event.units_commanded.unit_object_ids", "event.building_placed.builder_object_ids", "event.units_commanded.building_object_ids", "event.units_commanded.container_object_ids", "event.object_deleted.object_id", "event.unit_queued.building_objects", "event.research_queued.building_objects", "event.clock_ms", "event.participant"]
 validation = "apps/analyzer/tests/test_engine1_document.py and the engine 1 goldens"
 evidence = "specs/008-match-reconstruction/contracts/estimates.md"
 
 [datum."participant.units_seen.last_named_ms"]
-classification = "observed"
+classification = "decoded"
 status = "published"
 path = "participants[].units_seen[].last_named_ms"
 engine = 1
 source = "the match clock of those commands"
-method = "for each object id named in a unit list from which no order is issued as a building, the last clock at which the participant's commands name it; neither a birth, a completion nor a death"
+method = "the last clock at which a command of the participant lists the id, or deletes or ungarrisons it: move, interact, order, formation, stance, patrol, attack move, attack ground, stop, wall, repair, auto scout, follow, the command the engine calls Unknown44, and the builders of a build command. A delete or ungarrison command widens a listed unit's interval and lists none. A command that repeats the previous selection without listing it, and a command's target, name none. Transform and every undecoded command are not read. An id that a unit or research order is issued from, or that a gather point or back to work command names, is a building and is left out; a building that only ever takes commands a unit can also take is listed here. Neither a birth, a completion nor a death"
 requires_knowledge = []
-depends_on = ["event.units_commanded.unit_object_ids", "event.unit_queued.building_objects", "event.clock_ms", "event.participant"]
+depends_on = ["event.units_commanded.unit_object_ids", "event.building_placed.builder_object_ids", "event.units_commanded.building_object_ids", "event.units_commanded.container_object_ids", "event.object_deleted.object_id", "event.unit_queued.building_objects", "event.research_queued.building_objects", "event.clock_ms", "event.participant"]
 validation = "apps/analyzer/tests/test_engine1_document.py and the engine 1 goldens"
 evidence = "specs/008-match-reconstruction/contracts/estimates.md"
 
 [datum."participant.units_seen.later_named_by.participant"]
-classification = "observed"
+classification = "decoded"
 status = "published"
 path = "participants[].units_seen[].later_named_by.participant"
 engine = 1
 source = "the unit lists of the other participants' commands"
 method = "for a seen unit, the other participant whose commands first name it after the participant's first naming, when one does; not a change of owner"
 requires_knowledge = []
-depends_on = ["event.units_commanded.unit_object_ids", "event.unit_queued.building_objects", "event.clock_ms", "event.participant"]
+depends_on = ["event.units_commanded.unit_object_ids", "event.building_placed.builder_object_ids", "event.units_commanded.building_object_ids", "event.units_commanded.container_object_ids", "event.object_deleted.object_id", "event.unit_queued.building_objects", "event.research_queued.building_objects", "event.clock_ms", "event.participant"]
 validation = "apps/analyzer/tests/test_engine1_document.py and the engine 1 goldens"
 evidence = "specs/008-match-reconstruction/contracts/estimates.md"
 
 [datum."participant.units_seen.later_named_by.from_ms"]
-classification = "observed"
+classification = "decoded"
 status = "published"
 path = "participants[].units_seen[].later_named_by.from_ms"
 engine = 1
 source = "the unit lists of the other participants' commands"
 method = "for a seen unit, the clock from which that other participant's commands name it; not the time of a change of owner"
 requires_knowledge = []
-depends_on = ["event.units_commanded.unit_object_ids", "event.unit_queued.building_objects", "event.clock_ms", "event.participant"]
+depends_on = ["event.units_commanded.unit_object_ids", "event.building_placed.builder_object_ids", "event.units_commanded.building_object_ids", "event.units_commanded.container_object_ids", "event.object_deleted.object_id", "event.unit_queued.building_objects", "event.research_queued.building_objects", "event.clock_ms", "event.participant"]
 validation = "apps/analyzer/tests/test_engine1_document.py and the engine 1 goldens"
 evidence = "specs/008-match-reconstruction/contracts/estimates.md"
 
@@ -969,9 +1009,9 @@ status = "published"
 path = "participants[].producing_buildings_seen[].object"
 engine = 1
 source = "the producing-building object ids a participant's orders name"
-method = "for each building a participant issues an order from, every building of a command included, the id itself"
+method = "for each building a participant issues a unit or research order from, every building of a command and every repeated research order included, the id itself"
 requires_knowledge = []
-depends_on = ["event.unit_queued.building_objects", "event.research_queued.researching_building", "event.clock_ms", "event.participant"]
+depends_on = ["event.unit_queued.building_objects", "event.research_queued.building_objects", "event.clock_ms", "event.participant"]
 validation = "apps/analyzer/tests/test_engine1_document.py and the engine 1 goldens"
 evidence = "specs/008-match-reconstruction/contracts/estimates.md"
 
@@ -983,7 +1023,7 @@ engine = 1
 source = "the match clock of those orders"
 method = "for each building a participant issues an order from, every building of a command included, the first clock of those orders; neither a completion nor a destruction"
 requires_knowledge = []
-depends_on = ["event.unit_queued.building_objects", "event.research_queued.researching_building", "event.clock_ms", "event.participant"]
+depends_on = ["event.unit_queued.building_objects", "event.research_queued.building_objects", "event.clock_ms", "event.participant"]
 validation = "apps/analyzer/tests/test_engine1_document.py and the engine 1 goldens"
 evidence = "specs/008-match-reconstruction/contracts/estimates.md"
 
@@ -995,7 +1035,7 @@ engine = 1
 source = "the match clock of those orders"
 method = "for each building a participant issues an order from, every building of a command included, the last clock of those orders; neither a completion nor a destruction"
 requires_knowledge = []
-depends_on = ["event.unit_queued.building_objects", "event.research_queued.researching_building", "event.clock_ms", "event.participant"]
+depends_on = ["event.unit_queued.building_objects", "event.research_queued.building_objects", "event.clock_ms", "event.participant"]
 validation = "apps/analyzer/tests/test_engine1_document.py and the engine 1 goldens"
 evidence = "specs/008-match-reconstruction/contracts/estimates.md"
 

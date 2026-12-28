@@ -638,6 +638,17 @@ announced, every proven state names the order that proves it, and no value carri
   another participant's commands later name the same unit, the datum MUST say who and from when.
   These are exact facts about commands, published at the `observed` tier, as 006 classes its own
   first-occurrence reading of commands, under names that say what was measured (006, FR-012). Neither is a birth, a completion or a death.
+  **Amended 2026-12-28.** A unit list is read from every command that carries one: move, interact,
+  order, formation, stance, patrol, attack move, attack ground, stop, wall, repair, auto scout,
+  follow, the command the engine calls Unknown44, and the builders of a build command. A command
+  that lists no object names none, whatever selection it applied to, and a command's target is
+  not in its unit list. A delete or ungarrison command names an object that may be a building or a
+  unit: it widens a listed unit's interval and lists none. An id that a gather point or back to work
+  command names is a building and is never listed as a unit; a building that only takes commands a
+  unit also takes cannot be told apart and is listed. Transform and the commands left undecoded are
+  not read. A repeated research order is an order from each building it names. Because builders and
+  several unit lists are decoded from raw payloads by this repository, the unit data are published at
+  006's `decoded` tier, not `observed`; the building data stay `observed`.
 - **FR-031**: The units that enter a participant's estimated living population MUST be: the
   starting units of FR-026; each unit ordered, at the modelled completion of its queue item, less
   the cancellations the recording shows; and a unit another participant's commands named first, at

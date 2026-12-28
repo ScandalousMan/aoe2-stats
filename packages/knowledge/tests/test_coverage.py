@@ -128,6 +128,7 @@ from aoe2stats_core.replay.events import (
     ParticipantEntry,
     Position,
     ResearchQueuedPayload,
+    ResearchRepeatedPayload,
     StartingAttributesPayload,
     StockCheckpointPayload,
     UndecodedPayload,
@@ -193,14 +194,20 @@ def _payload_from_json(kind: EventKind, raw: Mapping[str, Any] | None) -> Any:
         )
     if kind is EventKind.BUILDING_PLACED:
         return BuildingPlacedPayload(
-            building_id=raw["building_id"], position=Position(**raw["position"])
+            building_id=raw["building_id"],
+            position=Position(**raw["position"]),
+            builder_objects=tuple(raw["builder_objects"]),
         )
     if kind is EventKind.UNIT_QUEUED:
         return UnitQueuedPayload(**{**raw, "building_objects": tuple(raw["building_objects"])})
     if kind is EventKind.UNIT_UNQUEUED:
         return UnitUnqueuedPayload(**raw)
     if kind is EventKind.RESEARCH_QUEUED:
-        return ResearchQueuedPayload(**raw)
+        return ResearchQueuedPayload(**{**raw, "building_objects": tuple(raw["building_objects"])})
+    if kind is EventKind.RESEARCH_REPEATED:
+        return ResearchRepeatedPayload(
+            **{**raw, "building_objects": tuple(raw["building_objects"])}
+        )
     if kind is EventKind.UNITS_COMMANDED:
         return UnitsCommandedPayload(
             command_class=raw["command_class"],

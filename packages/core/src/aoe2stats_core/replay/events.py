@@ -24,6 +24,7 @@ class EventKind(Enum):
     UNIT_QUEUED = "unit-queued"
     UNIT_UNQUEUED = "unit-unqueued"
     RESEARCH_QUEUED = "research-queued"
+    RESEARCH_REPEATED = "research-repeated"
     UNITS_COMMANDED = "units-commanded"
     MARKET_TRANSACTION = "market-transaction"
     OBJECT_DELETED = "object-deleted"
@@ -45,6 +46,7 @@ KIND_TIER: Mapping[EventKind, Tier] = {
     EventKind.UNIT_QUEUED: Tier.OBSERVED,
     EventKind.UNIT_UNQUEUED: Tier.OBSERVED,
     EventKind.RESEARCH_QUEUED: Tier.OBSERVED,
+    EventKind.RESEARCH_REPEATED: Tier.OBSERVED,
     EventKind.UNITS_COMMANDED: Tier.OBSERVED,
     EventKind.MARKET_TRANSACTION: Tier.DECODED,
     EventKind.OBJECT_DELETED: Tier.DECODED,
@@ -106,6 +108,8 @@ class MatchStartedPayload:
 class BuildingPlacedPayload:
     building_id: int
     position: Position
+    # The units the command orders to build; empty when its list could not be read.
+    builder_objects: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -133,14 +137,31 @@ class UnitUnqueuedPayload:
 class ResearchQueuedPayload:
     technology_id: int
     building_object: int
+    # Every building the command names, in the engine's order; ``building_object`` is one of them.
+    building_objects: tuple[int, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class ResearchRepeatedPayload:
+    """A later research order of a technology the same participant already ordered. Its own type,
+    so that no reader of researches takes it for one."""
+
+    technology_id: int
+    building_object: int
+    building_objects: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
 class UnitsCommandedPayload:
     command_class: str
-    # Empty for command classes whose unit ids are not decoded: never a guessed list.
+    # The units the command is given to. Empty when the command lists none, or when its payload
+    # does not fit its layout: never a guessed list.
     unit_objects: tuple[int, ...] = ()
     target: int | Position | None = None
+    # Objects named by a command only a building takes (gather point, back to work).
+    building_objects: tuple[int, ...] = ()
+    # Objects an ungarrison command names: a building or a unit, the command cannot tell.
+    container_objects: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -217,6 +238,7 @@ Payload = (
     | UnitQueuedPayload
     | UnitUnqueuedPayload
     | ResearchQueuedPayload
+    | ResearchRepeatedPayload
     | UnitsCommandedPayload
     | MarketTransactionPayload
     | ObjectDeletedPayload

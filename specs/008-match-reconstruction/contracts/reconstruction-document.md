@@ -45,6 +45,11 @@ carry `"engine": 1`.
 - **P1 is read only from a snapshot that carries a prerequisites table.** The older snapshots have no
   recording check over their age requirements, and one states a requirement a recording contradicts.
 
+**Amended 2026-12-28.** The `participant.units_seen.*` leaves are at the `decoded` tier, and
+`participant.producing_buildings_seen.*` at `observed`. The commands they read are listed in FR-030.
+The `orders` positions of a proven state index the canonical stream, which
+now holds `research-repeated` events: the positions move, the values do not.
+
 ## Shape
 
 `schema_version` becomes 3. One block is added, `reconstructed`, and the identity's

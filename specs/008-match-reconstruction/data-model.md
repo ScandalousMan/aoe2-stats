@@ -201,13 +201,14 @@ period of section 14 is another datum, at another tier, and is not its draft.
 
 ## 12. Seen interval
 
-Per participant and object id (FR-030). Exact, at `observed`: computed from observed commands and
-nothing else, outside the estimates sub-package.
+Per participant and object id (FR-030). Exact: computed from the commands and nothing else, outside
+the estimates sub-package. Units are `decoded`, since some lists are read from raw payloads;
+buildings are `observed` (amended 2026-12-28; FR-030 lists the commands read).
 
 | Field | Type | Rule |
 | ----- | ---- | ---- |
-| `object` | object id | A unit: an id named in a unit list of the participant's commands, from which no order is issued as a building. A building: an id the participant issued an order from, every building of a command counted. |
-| `first_named_ms`, `last_named_ms` | integer | For a unit, the first and last clock at which the participant's commands name it. |
+| `object` | object id | A unit: an id named in a unit list of the participant's commands, builders included, that no unit or research order is issued from and that no gather point or back to work command names. A building: an id the participant issued an order from, every building of a command and every repeated research counted. |
+| `first_named_ms`, `last_named_ms` | integer | For a unit, the first and last clock at which the participant's commands name it: in a unit list, or by a delete or ungarrison command. |
 | `first_order_ms`, `last_order_ms` | integer | For a building, the first and last clock of the orders that name it. |
 | `later_named_by` | participant and clock, optional | For a unit, the other participant whose commands name it afterwards, and from when. |
 

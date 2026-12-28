@@ -38,6 +38,7 @@ from aoe2stats_core.replay.events import (
     Payload,
     Position,
     ResearchQueuedPayload,
+    ResearchRepeatedPayload,
     UnitQueuedPayload,
     UnitsCommandedPayload,
     UnitUnqueuedPayload,
@@ -278,7 +279,7 @@ def test_commands_with_no_unit_list_and_targets_see_nothing() -> None:
     assert _plain(result) == {_ONE: _of([_unit(40, 1000, 1000)]), _TWO: _of()}
 
 
-def test_a_deletion_a_placement_and_a_cancellation_name_nothing() -> None:
+def test_a_deletion_only_widens_a_unit_its_participant_lists() -> None:
     result = _seen(
         [
             _start(_ONE, _TWO),
@@ -299,7 +300,7 @@ def test_a_deletion_a_placement_and_a_cancellation_name_nothing() -> None:
     )
 
     assert _plain(result) == {
-        _ONE: _of([_unit(40, 1000, 1000)], [_building(500, 1500, 1500)]),
+        _ONE: _of([_unit(40, 1000, 2000)], [_building(500, 1500, 1500)]),
         _TWO: _of(),
     }
 
@@ -547,3 +548,58 @@ def test_the_invariants_hold_on_each_committed_recording(path: Path) -> None:
         for first, last in intervals:
             assert first <= last
             assert slot not in resigned or last <= resigned[slot]
+
+
+def _raw_command(clock: int, participant: int, payload: UnitsCommandedPayload) -> CanonicalEvent:
+    return _event(clock, EventKind.UNITS_COMMANDED, participant, payload)
+
+
+def test_an_ungarrison_command_widens_a_listed_unit_and_lists_none() -> None:
+    released = UnitsCommandedPayload("release", container_objects=(40, 41))
+    result = _seen(
+        [
+            _start(_ONE, _TWO),
+            _raw_command(500, _ONE, released),
+            _command(1000, _ONE, 40),
+            _raw_command(2000, _ONE, released),
+        ]
+    )
+    assert _plain(result) == {_ONE: _of([_unit(40, 500, 2000)]), _TWO: _of()}
+
+
+def test_what_only_takes_a_gather_point_is_neither_a_unit_nor_a_producer() -> None:
+    result = _seen(
+        [
+            _start(_ONE, _TWO),
+            _command(1000, _ONE, 40, 500),
+            _raw_command(2000, _ONE, UnitsCommandedPayload("gatherpoint", building_objects=(500,))),
+        ]
+    )
+    assert _plain(result) == {_ONE: _of([_unit(40, 1000, 1000)]), _TWO: _of()}
+
+
+def test_builders_are_units_and_a_repeated_research_is_an_order() -> None:
+    result = _seen(
+        [
+            _start(_ONE, _TWO),
+            _event(
+                1000,
+                EventKind.BUILDING_PLACED,
+                _ONE,
+                BuildingPlacedPayload(70, Position(1.0, 2.0), (40,)),
+            ),
+            _event(
+                2000,
+                EventKind.RESEARCH_REPEATED,
+                _ONE,
+                ResearchRepeatedPayload(22, 500, (500, 501)),
+            ),
+        ]
+    )
+    assert _plain(result) == {
+        _ONE: _of(
+            [_unit(40, 1000, 1000)],
+            [_building(500, 2000, 2000), _building(501, 2000, 2000)],
+        ),
+        _TWO: _of(),
+    }

@@ -10,6 +10,7 @@ import hashlib
 import itertools
 import json
 from pathlib import Path
+from typing import Any
 
 import pytest
 from scripts.ops.canonical_golden import (
@@ -94,12 +95,32 @@ def test_unit_queued_events_equal_the_previous_stream_without_building_objects(
     assert hashlib.sha256("\n".join(lines).encode()).hexdigest() == expected["sha256"]
 
 
+def _as_before_the_object_lists(record: dict[str, Any]) -> None:
+    """Undo what reading every command's object list added (008, amended 2026-12-28)."""
+    payload = record["payload"]
+    if record["kind"] == "building-placed":
+        del payload["builder_objects"]
+    elif record["kind"] == "research-queued":
+        del payload["building_objects"]
+    elif record["kind"] == "units-commanded":
+        undecoded = {"follow": ("Follow", 12), "command-44": ("Unknown44", 24)}
+        if payload["command_class"] in undecoded:
+            operation, length = undecoded[payload["command_class"]]
+            record["kind"] = "undecoded"
+            record["payload"] = {"operation": operation, "payload_length": length}
+            return
+        del payload["building_objects"], payload["container_objects"]
+        if payload["command_class"] not in ("move", "interact", "order"):
+            payload["unit_objects"] = []
+
+
 def _other_events_digest(serialisation: str) -> str:
     lines = []
     for line in serialisation.splitlines()[1:-1]:
         if '"kind":"unit-queued"' in line:
             continue
         record = json.loads(line.rstrip(","))
+        _as_before_the_object_lists(record)
         if record["kind"] == "age-reached":
             # T987: the chat line this arrival replaced, on channel 0 in every committed recording.
             record["kind"], record["payload"] = "chat", {"channel": "0"}

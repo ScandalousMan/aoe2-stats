@@ -20,8 +20,10 @@ Collapse (FR-018)
 -----------------
 Only the idempotent kinds collapse, each to its first occurrence over the whole match, no window:
 research (an age-up is a research of technology 101/102/103, so it is the same rule) and
-resignation. Queueing, placement and movement never collapse: the first recording's unit-queue
-commands reduce to a few dozen distinct tuples, and collapsing them would erase the villager count.
+resignation. A later research order is not `research-queued` again: it is `research-repeated`, so
+that what names its buildings is not lost, and no reader of researches sees it. Queueing,
+placement and movement never collapse: the first recording's unit-queue commands reduce to a few
+dozen distinct tuples, and collapsing them would erase the villager count.
 
 Exit discipline
 ---------------
@@ -86,9 +88,10 @@ cannot be established from them, so none is invented.
 
 Every action the adapter does not decode is emitted as `undecoded`, carrying the engine's own label
 (for a `Game` command, the wheel's name for the inner command) and the payload length the wheel
-reports — never dropped, never guessed at. Command kinds that name no decoded unit ids are
-`units-commanded` with an empty id list. Market and deletion are decoded (T626a) from raw
-payloads, and fall back to `undecoded` when a payload does not fit the layout found empirically.
+reports — never dropped, never guessed at. The object lists of the unit commands are read by
+`object_lists` (008 FR-030); a payload that does not fit its layout yields an empty list. Market
+and deletion are decoded (T626a) from raw payloads, and fall back to `undecoded` when a payload
+does not fit the layout found empirically.
 """
 
 from __future__ import annotations
@@ -112,6 +115,7 @@ from aoe2stats_core.replay.events import (
     ParticipantEntry,
     Position,
     ResearchQueuedPayload,
+    ResearchRepeatedPayload,
     StartingAttributesPayload,
     StockCheckpointPayload,
     UndecodedPayload,
@@ -121,6 +125,12 @@ from aoe2stats_core.replay.events import (
 )
 from aoe2stats_core.replay.validation import EngineParseError
 from aoe2stats_replay_engine.checkpoints import CheckpointReader
+from aoe2stats_replay_engine.object_lists import (
+    BUILDING_LABELS,
+    CONTAINER_LABELS,
+    object_list,
+    raw_payload,
+)
 from aoe2stats_replay_engine.starting import decode_starting_attributes, inflate_header
 
 # `Build.data[4:12]` is the placement position, two little-endian 32-bit floats in tiles. Found
@@ -176,10 +186,11 @@ _Payload = Mapping[str, object]
 # The research that is a click for an age, by technology identifier.
 _AGE_OF_TECHNOLOGY: Mapping[int, str] = {101: "feudal", 102: "castle", 103: "imperial"}
 
-# Command kinds that command units but whose unit ids the adapter does not decode. Each becomes
-# `units-commanded` with an empty id list and no target. Deliberately absent: `Transform` (not
-# established to be a unit command), `Sell`/`Buy`/`Delete` (decoded, T626a), `Flare`, `TownBell`,
-# `Game` and anything the wheel cannot name, which stay `undecoded`.
+# Command kinds given to units whose ids are not among the fields the wheel decodes: each becomes
+# `units-commanded`, its ids read from the raw payload. Deliberately absent: `Transform` (what its
+# object is, is not established), `Sell`/`Buy`/`Delete` (decoded, T626a), `Flare`, `TownBell`,
+# `ToggleGate`, `Unknown45` (a gather point set on several buildings), `Game` and anything the
+# wheel cannot name, which stay `undecoded`.
 _UNIT_COMMANDS: Mapping[str, str] = {
     "Formation": "formation",
     "Stance": "stance",
@@ -193,12 +204,17 @@ _UNIT_COMMANDS: Mapping[str, str] = {
     "Autoscout": "autoscout",
     "DeAttackMove": "attack-move",
     "AttackGround": "attack-ground",
+    "Follow": "follow",
+    "Unknown44": "command-44",
 }
 
 
 @dataclass(slots=True)
 class Accounting:
-    """Counts of the operations that yield no event, by reason. See the module docstring."""
+    """Counts of the operations that yield no event, by reason. See the module docstring.
+
+    Since a repeated research is an event (008), only a repeated resignation could collapse.
+    """
 
     collapsed: int = 0
     after_exit: int = 0
@@ -254,14 +270,20 @@ def _ints(value: object) -> tuple[int, ...]:
 
 
 def _building_placed(clock: int, player: int, payload: _Payload, _: _Exits) -> CanonicalEvent:
-    data = bytes(cast(Sequence[int], payload["data"]))
+    data = raw_payload(payload)
+    if len(data) < _BUILD_ID_OFFSET + _BUILD_ID_STRUCT.size:
+        return _undecoded("Build", clock, player, payload)
     x, y = _BUILD_POSITION_STRUCT.unpack_from(data, _BUILD_POSITION_OFFSET)
     (building_id,) = _BUILD_ID_STRUCT.unpack_from(data, _BUILD_ID_OFFSET)
     return CanonicalEvent(
         clock_ms=clock,
         kind=EventKind.BUILDING_PLACED,
         participant=player,
-        payload=BuildingPlacedPayload(building_id=building_id, position=Position(x=x, y=y)),
+        payload=BuildingPlacedPayload(
+            building_id=building_id,
+            position=Position(x=x, y=y),
+            builder_objects=object_list("Build", data),
+        ),
     )
 
 
@@ -305,12 +327,17 @@ def _is_int(value: object) -> bool:
     return isinstance(value, int) and not isinstance(value, bool)
 
 
-def _research_queued(
-    clock: int, player: int, payload: _Payload, state: _Exits
-) -> CanonicalEvent | None:
+def _research_queued(clock: int, player: int, payload: _Payload, state: _Exits) -> CanonicalEvent:
     technology_id = cast(int, payload["technology_type"])
+    building = cast(int, payload["building_id"])
+    buildings = _ints(payload.get("building_ids") or (building,))
     if not state.first_research(player, technology_id):
-        return None
+        return CanonicalEvent(
+            clock_ms=clock,
+            kind=EventKind.RESEARCH_REPEATED,
+            participant=player,
+            payload=ResearchRepeatedPayload(technology_id, building, buildings),
+        )
     age = _AGE_OF_TECHNOLOGY.get(technology_id)
     if age is not None:
         state.clicked_age(player, age)
@@ -318,9 +345,7 @@ def _research_queued(
         clock_ms=clock,
         kind=EventKind.RESEARCH_QUEUED,
         participant=player,
-        payload=ResearchQueuedPayload(
-            technology_id=technology_id, building_object=cast(int, payload["building_id"])
-        ),
+        payload=ResearchQueuedPayload(technology_id, building, buildings),
     )
 
 
@@ -430,7 +455,18 @@ def _unmapped_action(clock: int, player: int, label: str, payload: _Payload) -> 
     """Every action the adapter does not decode: never dropped, never guessed at (FR-019)."""
     command_class = _UNIT_COMMANDS.get(label)
     if command_class is not None:
-        return _commanded(clock, player, command_class, (), None)
+        ids = object_list(label, raw_payload(payload))
+        return CanonicalEvent(
+            clock_ms=clock,
+            kind=EventKind.UNITS_COMMANDED,
+            participant=player,
+            payload=UnitsCommandedPayload(
+                command_class=command_class,
+                unit_objects=ids if label not in BUILDING_LABELS | CONTAINER_LABELS else (),
+                building_objects=ids if label in BUILDING_LABELS else (),
+                container_objects=ids if label in CONTAINER_LABELS else (),
+            ),
+        )
     if label == "Game":
         # The wheel's own name for the inner command (`FarmAutoqueue`, ...) is the engine's label.
         inner = cast(Mapping[str, object], payload["game_command"])
