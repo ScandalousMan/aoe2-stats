@@ -727,7 +727,7 @@ total of unspent resources; nothing that rests on a hypothesis.
       US7's scenarios 2 and 3; the earliest proving order is the one named; a refused duplicate proves
       its prerequisites and no spending; a missing row proves nothing; a proof says nothing after its
       order (FR-005, FR-006, FR-043, SC-019).
-- [ ] T992 [US7] Implement `packages/reconstruction/src/aoe2stats_reconstruction/proofs.py`, each rule a
+- [x] T992 [US7] Implement `packages/reconstruction/src/aoe2stats_reconstruction/proofs.py`, each rule a
       P-family rule in `packages/reconstruction/src/aoe2stats_reconstruction/rules.toml` with its
       evidence. The loader refuses two adopted rules on one condition kind without differing `applies`,
       and D-TECH-1 is adopted on `researched`; no kind says that a building of some type exists. State

@@ -1,6 +1,6 @@
 """The proven states of US7 (FR-005, FR-006, FR-043, FR-044, SC-018, SC-019).
 
-The entry point is `proven_states(events)` in `aoe2stats_reconstruction.proofs`, which T992 writes.
+The entry point is `proven_states(events)` in `aoe2stats_reconstruction.proofs`.
 It reads the canonical stream once and returns a tuple of `ProvenState`, ordered by
 `(participant, state, value, entity)`, at most one per `(participant, state, entity)`. Each dumps
 to `participant`, `state` (`age`, `building` or `technology`), `entity`, `value` (the clock by
@@ -33,6 +33,7 @@ The synthetic streams name a build with a committed snapshot and read it through
 from __future__ import annotations
 
 from collections.abc import Iterable, Iterator
+from importlib import resources
 from typing import Any
 
 import pytest
@@ -55,10 +56,6 @@ from aoe2stats_core.replay.events import (
 )
 from aoe2stats_knowledge import effects, query, snapshot
 
-_XFAIL = pytest.mark.xfail(
-    strict=True, reason="T992 not implemented yet", raises=ModuleNotFoundError
-)
-
 _BUILD = 188329
 _NO_SNAPSHOT_BUILD = 99999
 
@@ -74,6 +71,7 @@ _FRANKS, _TEUTONS, _INCAS, _KHMER, _MALAY, _CUMANS, _GOTHS, _SICILIANS = (
     3,
     37,
 )
+_POLES = 38
 _UNKNOWN_CIVILISATION = 999
 
 # Units.
@@ -234,7 +232,6 @@ def _assert_reaches_its_order(state: dict[str, Any], events: list[CanonicalEvent
 # US7's scenarios
 
 
-@_XFAIL
 def test_an_archer_proves_the_feudal_age_and_an_archery_range_by_its_order() -> None:
     events = [_start(_FRANKS), _train(720_000, _ARCHER, _ARCHERY_RANGE)]
 
@@ -251,7 +248,6 @@ def test_an_archer_proves_the_feudal_age_and_an_archery_range_by_its_order() -> 
         }
 
 
-@_XFAIL
 def test_a_placed_building_that_nothing_proves_is_absent() -> None:
     from aoe2stats_reconstruction.proofs import ProvenState
 
@@ -263,7 +259,6 @@ def test_a_placed_building_that_nothing_proves_is_absent() -> None:
     assert set(ProvenState.model_fields) == _KEYS
 
 
-@_XFAIL
 def test_a_placed_archery_range_proves_a_barracks_and_an_age_and_not_itself() -> None:
     events = [_start(_FRANKS), _place(1000, _ARCHERY_RANGE)]
 
@@ -275,7 +270,6 @@ def test_a_placed_archery_range_proves_a_barracks_and_an_age_and_not_itself() ->
         _assert_reaches_its_order(state, events)
 
 
-@_XFAIL
 def test_a_bombard_tower_proves_both_its_technologies() -> None:
     events = [_start(_TEUTONS), _place(1000, _BOMBARD_TOWER)]
 
@@ -291,7 +285,6 @@ def test_a_bombard_tower_proves_both_its_technologies() -> None:
 # What is never proven
 
 
-@_XFAIL
 def test_a_proof_is_not_transitive_and_names_only_the_age_required() -> None:
     # An Archery Range may have been converted: an Archer proves no Barracks.
     assert [r[2] for r in _rows([_start(_FRANKS), _train(1000, _ARCHER, _ARCHERY_RANGE)])] == [
@@ -305,7 +298,6 @@ def test_a_proof_is_not_transitive_and_names_only_the_age_required() -> None:
     ]
 
 
-@_XFAIL
 def test_a_stated_empty_row_proves_no_building_and_still_an_age() -> None:
     events = [_start(_KHMER), _place(1000, _ARCHERY_RANGE), _place(2000, _STABLE)]
     events.append(_place(3000, _MARKET))
@@ -313,13 +305,11 @@ def test_a_stated_empty_row_proves_no_building_and_still_an_age() -> None:
     assert _rows(events) == [(1, "age", 2, 1000, "P1", 1)]
 
 
-@_XFAIL
 @pytest.mark.parametrize("building", [_ARCHERY_RANGE, _STABLE])
 def test_an_open_row_proves_no_building(building: int) -> None:
     assert _rows([_start(_SICILIANS), _place(1000, building)]) == [(1, "age", 2, 1000, "P1", 1)]
 
 
-@_XFAIL
 def test_a_missing_row_proves_nothing_beyond_what_the_order_states() -> None:
     # No row states what a Villager requires, and it needs no age.
     assert _rows([_start(_FRANKS), _train(1000, _VILLAGER, _TOWN_CENTER)]) == [
@@ -327,20 +317,17 @@ def test_a_missing_row_proves_nothing_beyond_what_the_order_states() -> None:
     ]
 
 
-@_XFAIL
 def test_a_withdrawn_age_is_a_gap_and_proves_no_age() -> None:
     assert _rows([_start(_SICILIANS), _train(1000, _SERJEANT, _CASTLE)]) == [
         (1, "building", _CASTLE, 1000, "P2", 1)
     ]
 
 
-@_XFAIL
 def test_an_age_that_depends_on_the_match_state_proves_nothing() -> None:
     # The additional Cuman Town Center's age depends on how many are controlled.
     assert _rows([_start(_CUMANS), _place(1000, _CUMAN_TC)]) == []
 
 
-@_XFAIL
 def test_an_undecided_team_proves_no_age() -> None:
     orders = [_train(1000, _ARCHER, _ARCHERY_RANGE), _place(2000, _ARCHERY_RANGE)]
     decided = _rows([_start((_FRANKS, 2), (_TEUTONS, 2)), *orders])
@@ -355,7 +342,6 @@ def test_an_undecided_team_proves_no_age() -> None:
     assert _rows([_start(_FRANKS, _UNKNOWN_CIVILISATION), *orders]) == decided
 
 
-@_XFAIL
 def test_a_civilisation_the_snapshot_cannot_name_keeps_only_the_stated_building() -> None:
     events = [_start(_UNKNOWN_CIVILISATION), _train(1000, _ARCHER, _ARCHERY_RANGE)]
     events += [_place(2000, _BOMBARD_TOWER), _research(3000, _LOOM)]
@@ -363,7 +349,6 @@ def test_a_civilisation_the_snapshot_cannot_name_keeps_only_the_stated_building(
     assert _rows(events) == [(1, "building", _ARCHERY_RANGE, 1000, "P2", 1)]
 
 
-@_XFAIL
 def test_a_build_with_no_snapshot_still_proves_the_building_an_order_states() -> None:
     events = [
         _start(_FRANKS, build=_NO_SNAPSHOT_BUILD),
@@ -377,7 +362,6 @@ def test_a_build_with_no_snapshot_still_proves_the_building_an_order_states() ->
     assert state["settled_by"][0]["facts"]["order_entity"] == _ARCHER
 
 
-@_XFAIL
 def test_an_id_the_knowledge_base_does_not_know_is_published_as_the_order_states_it() -> None:
     events = [_start(_FRANKS), _train(1000, 999_999, 888_888)]
 
@@ -385,7 +369,6 @@ def test_an_id_the_knowledge_base_does_not_know_is_published_as_the_order_states
     assert _dumps(events)[0]["settled_by"][0]["facts"]["order_entity"] == 999_999
 
 
-@_XFAIL
 def test_cancellations_deletions_and_commands_prove_nothing() -> None:
     events = [
         _start(_FRANKS),
@@ -398,7 +381,6 @@ def test_cancellations_deletions_and_commands_prove_nothing() -> None:
     assert _rows([]) == []
 
 
-@_XFAIL
 def test_nothing_is_proven_after_a_resignation_or_for_an_unlisted_slot() -> None:
     events = [
         _start(_FRANKS),
@@ -414,7 +396,6 @@ def test_nothing_is_proven_after_a_resignation_or_for_an_unlisted_slot() -> None
 # P7: the building a research was ordered from
 
 
-@_XFAIL
 def test_a_research_proves_the_one_building_it_is_made_at_and_not_itself() -> None:
     events = [_start(_FRANKS), _research(1000, _DOUBLE_BIT_AXE)]
 
@@ -427,7 +408,6 @@ def test_a_research_proves_the_one_building_it_is_made_at_and_not_itself() -> No
         assert state["settled_by"][0]["facts"]["order_kind"] == "research"
 
 
-@_XFAIL
 def test_an_age_up_order_proves_the_age_before_it_and_not_the_one_ordered() -> None:
     assert _rows([_start(_FRANKS), _research(1000, _FEUDAL_AGE)]) == [
         (1, "building", _TOWN_CENTER, 1000, "P7", 1)
@@ -438,7 +418,6 @@ def test_an_age_up_order_proves_the_age_before_it_and_not_the_one_ordered() -> N
     ]
 
 
-@_XFAIL
 def test_a_building_the_civilisation_does_not_have_is_not_proven() -> None:
     # Crop Rotation is made at the Mill, which the Incas do not build.
     assert _rows([_start(_INCAS), _research(1000, _CROP_ROTATION)]) == [
@@ -446,13 +425,11 @@ def test_a_building_the_civilisation_does_not_have_is_not_proven() -> None:
     ]
 
 
-@_XFAIL
 def test_a_building_whose_availability_needs_context_is_not_proven() -> None:
     # Whether the Malay have the Dock of War Galley is decided by match state.
     assert _rows([_start(_MALAY), _research(1000, _WAR_GALLEY)]) == [(1, "age", 3, 1000, "P1", 1)]
 
 
-@_XFAIL
 def test_a_producing_building_that_needs_context_is_not_proven(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -470,7 +447,6 @@ def test_a_producing_building_that_needs_context_is_not_proven(
     ]
 
 
-@_XFAIL
 @pytest.mark.parametrize("answer", [(), ("562", "109")], ids=["none", "two"])
 def test_a_research_made_at_other_than_one_building_proves_none(
     monkeypatch: pytest.MonkeyPatch, answer: tuple[str, ...]
@@ -492,7 +468,6 @@ def test_a_research_made_at_other_than_one_building_proves_none(
 # Aliases
 
 
-@_XFAIL
 def test_an_aliased_placement_is_published_under_the_knowledge_bases_own_id() -> None:
     events = [_start(_FRANKS), _place(1000, _BLACKSMITH_ALIAS)]
 
@@ -500,7 +475,6 @@ def test_an_aliased_placement_is_published_under_the_knowledge_bases_own_id() ->
     assert _dumps(events)[0]["settled_by"][0]["facts"]["order_entity"] == _BLACKSMITH
 
 
-@_XFAIL
 def test_an_aliased_unit_and_building_type_are_published_under_their_targets() -> None:
     romans = effects.civilisation_id_names(snapshot.snapshot_for(_BUILD).directory)  # type: ignore[union-attr]
     civilisation = next(number for number, name in romans.items() if name == _ROMANS_NAME)
@@ -521,7 +495,6 @@ def test_an_aliased_unit_and_building_type_are_published_under_their_targets() -
 # Which order is named
 
 
-@_XFAIL
 def test_the_same_order_repeated_names_the_first() -> None:
     order = [_train(t, _ARCHER, _ARCHERY_RANGE) for t in (1000, 2000, 3000)]
 
@@ -531,7 +504,6 @@ def test_the_same_order_repeated_names_the_first() -> None:
     ]
 
 
-@_XFAIL
 def test_the_earliest_order_wins_whichever_rule_it_proves_by() -> None:
     placed_first = [_start(_FRANKS), _place(1000, _ARCHERY_RANGE)]
     placed_first.append(_train(2000, _MILITIA, _BARRACKS))
@@ -542,7 +514,6 @@ def test_the_earliest_order_wins_whichever_rule_it_proves_by() -> None:
     assert (1, "building", _BARRACKS, 1000, "P2", 1) in _rows(trained_first)
 
 
-@_XFAIL
 def test_at_one_clock_the_order_first_in_the_stream_is_named() -> None:
     train, place = _train(1000, _MILITIA, _BARRACKS), _place(1000, _ARCHERY_RANGE)
 
@@ -566,7 +537,6 @@ def _plant_requires_town_center(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(snapshot.Snapshot, "prerequisite_for", prerequisite_for)
 
 
-@_XFAIL
 def test_one_order_proving_by_two_rules_names_the_most_direct(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -586,7 +556,6 @@ def test_one_order_proving_by_two_rules_names_the_most_direct(
     )
 
 
-@_XFAIL
 def test_one_command_naming_several_buildings_proves_the_type_once() -> None:
     events = [_start(_FRANKS), _train(1000, _ARCHER, _ARCHERY_RANGE, buildings=(5, 6, 7))]
 
@@ -595,7 +564,6 @@ def test_one_command_naming_several_buildings_proves_the_type_once() -> None:
     ]
 
 
-@_XFAIL
 def test_each_participant_has_its_own_proofs() -> None:
     events = [
         _start(_FRANKS, _FRANKS),
@@ -611,7 +579,6 @@ def test_each_participant_has_its_own_proofs() -> None:
     ]
 
 
-@_XFAIL
 def test_states_are_ordered_by_participant_state_value_and_entity() -> None:
     events = [
         _start(_TEUTONS, _FRANKS),
@@ -631,7 +598,6 @@ def test_states_are_ordered_by_participant_state_value_and_entity() -> None:
 # Refused orders, spending, and the silence about later
 
 
-@_XFAIL
 def test_a_refused_duplicate_proves_its_prerequisites_once_and_no_spending() -> None:
     # One technology twice within a second: the game can have accepted only one (research R2).
     events = [
@@ -656,7 +622,6 @@ def test_a_refused_duplicate_proves_its_prerequisites_once_and_no_spending() -> 
     assert not [k for k in _keys_of(_dumps(events)) if any(w in k for w in words)]
 
 
-@_XFAIL
 def test_a_proof_is_one_clock_and_says_nothing_of_later() -> None:
     proving = [_start(_FRANKS), _train(1000, _ARCHER, _ARCHERY_RANGE)]
     later = [
@@ -674,7 +639,6 @@ def test_a_proof_is_one_clock_and_says_nothing_of_later() -> None:
 # The registry
 
 
-@_XFAIL
 def test_every_published_rule_is_an_adopted_proof_rule_of_the_packaged_registry() -> None:
     from aoe2stats_reconstruction.rules import RULES
     from aoe2stats_reconstruction.settle import resolve_rule
@@ -698,6 +662,53 @@ def test_every_published_rule_is_an_adopted_proof_rule_of_the_packaged_registry(
     assert RULES["P6"].applies == "a technology an ordered thing requires"
     assert RULES["P7"].applies == "the building a research was ordered from"
     assert RULES["D-TECH-1"].status == "adopted"
+
+
+def _replaced_research_buildings() -> list[tuple[int, int]]:
+    """(civilisation number, building) for each building researches are made at that one of the
+    civilisation's own availability rows turns off: its tree replaces it."""
+    resolved = snapshot.snapshot_for(_BUILD)
+    assert isinstance(resolved, snapshot.Snapshot)
+    numbers = {n: i for i, n in effects.civilisation_id_names(resolved.directory).items()}
+    rules = query._rules(resolved.directory)
+    made_at = {
+        technology["produced_at"]["id"]
+        for technology in rules["entities"]["technology"].values()
+        if technology.get("produced_at")
+    }
+    return sorted(
+        {
+            (numbers[effect.civilisation], int(entry.id))
+            for effect in effects._effects(resolved.directory)
+            if effect.field == "available_to" and effect.operand is False
+            for entry in effect.selector
+            if entry.kind == "building" and entry.id in made_at
+        }
+    )
+
+
+def test_no_research_proves_a_building_the_civilisation_can_replace() -> None:
+    pairs = _replaced_research_buildings()
+    # The Dock a researched technology turns into a Harbor, and the Mill a Folwark replaces.
+    assert {(_MALAY, 45), (_POLES, 68)} <= set(pairs)
+    rules = query._rules(snapshot.snapshot_for(_BUILD).directory)  # type: ignore[union-attr]
+
+    for civilisation, building in pairs:
+        orders = [
+            _research(1000, int(identifier))
+            for identifier, technology in rules["entities"]["technology"].items()
+            if (technology.get("produced_at") or {}).get("id") == str(building)
+        ]
+        assert orders
+        proven = _rows([_start(civilisation), *orders])
+        assert not [r for r in proven if r[4] == "P7" and r[2] == building]
+
+
+def test_d_tech_1_is_named_by_no_module_of_the_package() -> None:
+    sources = sorted(resources.files("aoe2stats_reconstruction").joinpath("").glob("**/*.py"))  # type: ignore[attr-defined]
+
+    assert any(path.name == "proofs.py" for path in sources)
+    assert not [path.name for path in sources if "D-TECH-1" in path.read_text("utf-8")]
 
 
 # The committed recordings: invariants only
@@ -726,7 +737,6 @@ def _golden_event(record: dict[str, Any]) -> CanonicalEvent:
     return CanonicalEvent(record["clock_ms"], kind, record["participant"], payload)
 
 
-@_XFAIL
 @pytest.mark.parametrize("path", _RECORDINGS, ids=lambda p: p.name)
 def test_the_invariants_hold_on_each_committed_recording(path: Any) -> None:
     events = [_golden_event(record) for record in _load(path)["events"]]

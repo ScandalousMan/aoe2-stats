@@ -218,7 +218,7 @@ requires-dist = [
 
 [[package]]
 name = "aoe2stats-reconstruction"
-version = "0.2.0"
+version = "0.3.0"
 source = { editable = "packages/reconstruction" }
 dependencies = [
     { name = "aoe2stats-core" },

@@ -23,6 +23,7 @@ from types import MappingProxyType
 from typing import Any
 
 FAMILIES = frozenset({"proof", "deduction"})
+# `present`: a building of a type was there by an order's time (P5, P7).
 SETTLES = frozenset(
     {
         "age",
@@ -30,6 +31,7 @@ SETTLES = frozenset(
         "team",
         "team_researched",
         "controlled",
+        "present",
         "executed",
         "alive",
         "refund",

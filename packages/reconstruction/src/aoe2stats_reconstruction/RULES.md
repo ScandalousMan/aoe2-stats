@@ -4,7 +4,7 @@
 
 This file is generated from `rules.toml`, the only place a rule is written. Regenerate it with `uv run python -m aoe2stats_reconstruction.rules`; a test fails when the two diverge.
 
-## Proofs (4)
+## Proofs (7)
 
 ### `P0`
 
@@ -38,6 +38,36 @@ This file is generated from `rules.toml`, the only place a rule is written. Rege
 - evidence: specs/008-match-reconstruction/research.md R5, S1
 - readings: none
 
+### `P5`
+
+- status: adopted
+- settles: present
+- statement: an order of a unit, a research or a placement proves that each building the knowledge base states the ordered thing requires, for the participant's civilisation, was there by the order's clock
+- applies: a building an ordered thing requires
+- evidence: the help strings, as docs/data-sources.md section 6 records them, transcribed in the build's prerequisites table
+- readings: none
+- limits: the building may have been converted rather than built by the participant; the game may have refused the order, which proves no spending; nothing is said of when the building was finished or of anything after the order
+
+### `P6`
+
+- status: adopted
+- settles: researched
+- statement: an order of a unit, a research or a placement proves that each technology the knowledge base states the ordered thing requires, for the participant's civilisation, had been researched by the order's clock
+- applies: a technology an ordered thing requires
+- evidence: the help strings, as docs/data-sources.md section 6 records them, transcribed in the build's prerequisites table
+- readings: none
+- limits: the game may have refused the order, which proves no spending; nothing is said of when the research completed
+
+### `P7`
+
+- status: adopted
+- settles: present
+- statement: a research order proves that the building the knowledge base makes that research at was there by the order's clock, when it names exactly one, the participant's civilisation has it and neither answer depends on the match state
+- applies: the building a research was ordered from
+- evidence: the knowledge base's producing building for the research and the civilisation's own tree (006 knowledge-base contract, produced_at and available_to)
+- readings: none
+- limits: the building may have been converted; the game may have refused the order; a building a researched technology can replace by another is not proven, since the object ordered from may be the replacement (the Malay Dock and Harbor); nothing is said of anything after the order
+
 ## Deductions (8)
 
 ### `D-AGE-1`
@@ -61,6 +91,7 @@ This file is generated from `rules.toml`, the only place a rule is written. Rege
 - status: adopted
 - settles: researched
 - statement: an executed research counts completed at its modelled arrival when no observable obstacle occurred: no resignation of its owner before the arrival, no deletion of the building by its owner before the arrival, and no enemy command targeting the building between the click and the arrival, unless a later order from that building proves it stood (FR-007a)
+- applies: the completion of a research the participant ordered, at its modelled arrival
 - evidence: the owner's ruling of spec Clarifications, Session 2026-11-06
 - ruling: specs/008-match-reconstruction/spec.md Clarifications, Session 2026-11-06
 - readings: none

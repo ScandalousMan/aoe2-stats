@@ -35,6 +35,36 @@ evidence = "specs/008-match-reconstruction/research.md R5, S1"
 readings = []
 status = "adopted"
 
+[rule."P5"]
+family = "proof"
+settles = "present"
+statement = "an order of a unit, a research or a placement proves that each building the knowledge base states the ordered thing requires, for the participant's civilisation, was there by the order's clock"
+evidence = "the help strings, as docs/data-sources.md section 6 records them, transcribed in the build's prerequisites table"
+applies = "a building an ordered thing requires"
+readings = []
+status = "adopted"
+limits = "the building may have been converted rather than built by the participant; the game may have refused the order, which proves no spending; nothing is said of when the building was finished or of anything after the order"
+
+[rule."P6"]
+family = "proof"
+settles = "researched"
+statement = "an order of a unit, a research or a placement proves that each technology the knowledge base states the ordered thing requires, for the participant's civilisation, had been researched by the order's clock"
+evidence = "the help strings, as docs/data-sources.md section 6 records them, transcribed in the build's prerequisites table"
+applies = "a technology an ordered thing requires"
+readings = []
+status = "adopted"
+limits = "the game may have refused the order, which proves no spending; nothing is said of when the research completed"
+
+[rule."P7"]
+family = "proof"
+settles = "present"
+statement = "a research order proves that the building the knowledge base makes that research at was there by the order's clock, when it names exactly one, the participant's civilisation has it and neither answer depends on the match state"
+evidence = "the knowledge base's producing building for the research and the civilisation's own tree (006 knowledge-base contract, produced_at and available_to)"
+applies = "the building a research was ordered from"
+readings = []
+status = "adopted"
+limits = "the building may have been converted; the game may have refused the order; a building a researched technology can replace by another is not proven, since the object ordered from may be the replacement (the Malay Dock and Harbor); nothing is said of anything after the order"
+
 [rule."D-AGE-1"]
 family = "deduction"
 settles = "age"
@@ -60,6 +90,7 @@ readings = []
 status = "adopted"
 evidence = "the owner's ruling of spec Clarifications, Session 2026-11-06"
 limits = "an obstacle the recording cannot show: a destruction of the building by a fight, which the recording carries no outcome of"
+applies = "the completion of a research the participant ordered, at its modelled arrival"
 
 [rule."D-CONTROL-1"]
 family = "deduction"

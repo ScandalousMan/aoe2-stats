@@ -113,3 +113,14 @@ class AgeUpModelledArrival(_ReconstructedValue):
 
     age: StrictInt
     reached: StrictBool
+
+
+class ProvenState(_ReconstructedValue):
+    """An instance of `reconstruction.proven_state`: what was there by the clock `value`.
+
+    `entity` is the age's number for an `age`, else the knowledge base's id. `settled_by` carries
+    one proof, and `effects` is empty.
+    """
+
+    state: Literal["age", "building", "technology"]
+    entity: StrictInt

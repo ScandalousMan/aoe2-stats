@@ -83,7 +83,7 @@ What settled one condition (US3, FR-006, FR-007, FR-014).
 
 | Field | Type | Rule |
 | ----- | ---- | ---- |
-| `condition` | closed: every value of a rule's `settles` (section 6) | What this settles: a condition's `kind` (section 4), or `alive`, `refund`, `cancellation`, `tie`, `distribution`, `winner`, `housing`, so a reader can tell it apart from the value's other settlements (FR-025, SC-005). |
+| `condition` | closed: every value of a rule's `settles` (section 6) | What this settles: a condition's `kind` (section 4), or `present`, `alive`, `refund`, `cancellation`, `tie`, `distribution`, `winner`, `housing`, so a reader can tell it apart from the value's other settlements (FR-025, SC-005). |
 | `at_ms` | integer | The moment the condition is asked at (section 4). |
 | `by` | closed: `proof`, `rule` | |
 | `rule` | rule id | A proof names a proof rule (P-family), a rule names a deduction rule (D-family). It must resolve to an **adopted** rule (section 6). |
@@ -103,7 +103,7 @@ A record of the closed rules registry (contracts/rules.md). Lives in
 | ----- | ---- | ---- |
 | `id` | `P<n>` or `D-<NAME>-<n>` | Unique, stable. A changed rule is a new id; the old one is retired, never edited. |
 | `family` | closed: `proof`, `deduction` | |
-| `settles` | closed: the condition kinds of section 4, plus `alive`, `refund`, `cancellation`, `tie`, `distribution`, `winner`, `housing` | What it can settle. |
+| `settles` | closed: the condition kinds of section 4, plus `present`, `alive`, `refund`, `cancellation`, `tie`, `distribution`, `winner`, `housing` | What it can settle. |
 | `statement` | text | The rule, precisely enough to recompute. |
 | `evidence` | reference | Into this research, `docs/data-sources.md`, or a playback reading. Never a restated number. |
 | `ruling` | reference, optional | The owner's ruling it rests on (spec Clarifications, or a later dated ruling). A deduction rule needs `ruling` or `evidence` that the game behaves that way (FR-007). |
