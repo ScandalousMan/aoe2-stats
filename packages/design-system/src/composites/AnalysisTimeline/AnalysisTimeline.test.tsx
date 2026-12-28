@@ -890,6 +890,110 @@ describe('AnalysisTimeline, the proven values (§11)', () => {
     expect(missing).toEqual([])
   })
 
+  // A story's data is one recording's, so its figures and lists cannot deny each other. No story
+  // needs an exemption: the missing things these show (a proof with no order, an age with no click,
+  // an unnamed id, an empty list) break none of these rules.
+  it.each([
+    ['ProvenValues', stories.ProvenValues],
+    ['ProvenAgeStates', stories.ProvenAgeStates],
+    ['ProvenNothingKnown', stories.ProvenNothingKnown],
+    ['ProvenUnresolvedNames', stories.ProvenUnresolvedNames],
+    ['ProvenUnitsOpen', stories.ProvenUnitsOpen],
+    ['StockEveryCheckpoint', stories.StockEveryCheckpoint],
+    ['StockEightPlayers', stories.StockEightPlayers],
+  ])('holds story data that does not contradict itself: %s', (_name, story) => {
+    const VILLAGER = 83
+    // The building each ordered unit or technology of these stories comes from. 9997 to 9999 are
+    // the unnamed ids.
+    const PRODUCED_AT: Record<number, number> = {
+      4: 87, // Archer, Archery Range
+      22: 109, // Loom, Town Center
+      63: 209, // Keep, University
+      74: 12, // Militia, Barracks
+      83: 109, // Villager, Town Center
+      222: 12, // Man-at-Arms, Barracks
+      716: 12, // Supplies, Barracks
+      9997: 12,
+      9998: 9999,
+    }
+    const TOWN_CENTER = 109
+    const broken = (story.args!.teams ?? [])
+      .flatMap((team) => team.participants)
+      .flatMap((player) => {
+        const found: string[] = []
+        const say = (what: string) => found.push(`${String(player.alias)}: ${what}`)
+        const ageClicks = player.ageUps.flatMap((row) => (row.timeMs === null ? [] : [row.timeMs]))
+        // The orders a building takes.
+        const orders = [
+          ...player.trainings.map((row) => row.timeMs),
+          ...player.researches.map((row) => row.timeMs),
+          ...ageClicks,
+        ]
+        const seen = player.buildingsSeen ?? []
+        const provenBuildings = player.provenBuildings ?? []
+        const provenTechnologies = player.provenTechnologies ?? []
+
+        const villagers = player.trainings
+          .filter((row) => row.unitId === VILLAGER)
+          .reduce((sum, row) => sum + row.amount, 0)
+        if (player.villagersOrdered !== villagers) {
+          say(`${player.villagersOrdered} villagers ordered, ${villagers} in the training rows`)
+        }
+        if (orders.length > 0 && seen.length === 0) say('orders, and no producing building seen')
+        if (orders.length === 0 && seen.length > 0) say('a producing building seen, and no order')
+        for (const building of seen) {
+          for (const clock of [building.firstMs, building.lastMs]) {
+            if (!orders.includes(clock)) say(`object ${building.objectId} at ${clock}, no order`)
+          }
+        }
+        for (const row of provenBuildings) {
+          const placed = player.builds.some(
+            (build) => build.buildingId === row.entityId && build.timeMs <= row.timeMs,
+          )
+          if (row.entityId !== TOWN_CENTER && !placed) say(`building ${row.entityId} never placed`)
+        }
+        for (const row of provenTechnologies) {
+          const ordered = player.researches.some(
+            (research) => research.technologyId === row.entityId && research.timeMs < row.timeMs,
+          )
+          if (!ordered) say(`technology ${row.entityId} never ordered`)
+        }
+        // An order proves the building it was given from (FR-048, P2 and P7).
+        for (const [id, clock] of [
+          ...player.trainings.map((row) => [row.unitId, row.timeMs] as const),
+          ...player.researches.map((row) => [row.technologyId, row.timeMs] as const),
+        ]) {
+          const producer = PRODUCED_AT[id]
+          const held = provenBuildings.some(
+            (row) => row.entityId === producer && row.timeMs <= clock && row.proof,
+          )
+          if (!held) say(`order ${id} at ${clock}, building ${producer} not proven by then`)
+        }
+        const rows = orders.length + player.builds.length
+        if (player.actions < rows) say(`${player.actions} actions under ${rows} rows`)
+        const clocks = [
+          ...orders,
+          ...player.builds.map((row) => row.timeMs),
+          ...player.ageUps.flatMap((row) => (row.reachedMs == null ? [] : [row.reachedMs])),
+          ...[...player.ageUps.flatMap((row) => row.proof ?? [])].map((proof) => proof.timeMs),
+          ...provenBuildings.map((row) => row.timeMs),
+          ...provenTechnologies.map((row) => row.timeMs),
+          ...seen.flatMap((row) => [row.firstMs, row.lastMs]),
+          ...(player.unitsSeen ?? []).flatMap((row) => [
+            row.firstMs,
+            row.lastMs,
+            ...(row.namedBy ? [row.namedBy.fromMs] : []),
+          ]),
+          ...(player.stockTotals ?? []).map((row) => row.timeMs),
+        ]
+        for (const clock of clocks) {
+          if (clock < 0 || clock > (player.resignedAtMs ?? Infinity)) say(`a clock at ${clock}`)
+        }
+        return found
+      })
+    expect(broken).toEqual([])
+  })
+
   // §11.12: `ProvenNothingKnown` holds every "Unknown" and empty sentence in one frame.
   it('shows every unknown and empty sentence in ProvenNothingKnown, and no table', () => {
     const { container } = render(<AnalysisTimeline {...stories.ProvenNothingKnown.args} />)

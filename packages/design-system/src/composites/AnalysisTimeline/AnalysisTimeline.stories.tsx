@@ -248,7 +248,7 @@ const provenBase: ProvenParticipant = {
   civName: 'Britons',
   apm: 142.7,
   actions: 3821,
-  villagersOrdered: 68,
+  villagersOrdered: 0,
   ageUps: [],
   builds: [],
   trainings: [],
@@ -259,6 +259,7 @@ const rangePlaced = proof('placement', 87, 'Archery Range', clock(10, 5), 'needs
 
 const firstProvenPlayer: ProvenParticipant = {
   ...provenBase,
+  villagersOrdered: 3,
   startingResources: { food: 200, wood: 200, stone: 200, gold: 100 },
   ageUps: [
     {
@@ -278,6 +279,12 @@ const firstProvenPlayer: ProvenParticipant = {
     },
   ],
   provenBuildings: [
+    proven(
+      'building-109',
+      109,
+      'Town Center',
+      proof('unit', 83, 'Villager', clock(0, 2), 'issued-from', 'P2'),
+    ),
     proven('building-12', 12, 'Barracks', { ...rangePlaced, reason: 'needs', rule: 'P5' }),
     proven(
       'building-87',
@@ -299,12 +306,18 @@ const firstProvenPlayer: ProvenParticipant = {
     { id: 'b2', buildingId: 12, buildingName: 'Barracks', timeMs: clock(6) },
     { id: 'b3', buildingId: 87, buildingName: 'Archery Range', timeMs: clock(10, 5) },
   ],
-  trainings: [{ id: 't1', unitId: 4, unitName: 'Archer', amount: 3, timeMs: clock(12) }],
-  researches: [{ id: 'r1', technologyId: 716, technologyName: 'Supplies', timeMs: clock(14, 30) }],
+  trainings: [
+    { id: 't1', unitId: 83, unitName: 'Villager', amount: 3, timeMs: clock(0, 2) },
+    { id: 't2', unitId: 4, unitName: 'Archer', amount: 3, timeMs: clock(12) },
+  ],
+  researches: [
+    { id: 'r1', technologyId: 222, technologyName: 'Man-at-Arms', timeMs: clock(13, 10) },
+    { id: 'r2', technologyId: 716, technologyName: 'Supplies', timeMs: clock(14, 30) },
+  ],
   buildingsSeen: [
-    { objectId: 2210, firstMs: clock(0, 2), lastMs: clock(22, 40) },
-    { objectId: 3054, firstMs: clock(12), lastMs: clock(19, 12) },
-    { objectId: 3301, firstMs: clock(15, 4), lastMs: clock(15, 4) },
+    { objectId: 2210, firstMs: clock(0, 2), lastMs: clock(18, 20) },
+    { objectId: 3054, firstMs: clock(12), lastMs: clock(12) },
+    { objectId: 3301, firstMs: clock(13, 10), lastMs: clock(14, 30) },
   ],
   unitsSeen: [
     { objectId: 2215, firstMs: clock(0, 4), lastMs: clock(20, 11) },
@@ -321,7 +334,7 @@ const secondProvenPlayer: ProvenParticipant = {
   civName: 'Mayans',
   apm: 118.3,
   actions: 3010,
-  villagersOrdered: 61,
+  villagersOrdered: 5,
   startingResources: { food: 200, wood: 200, gold: 100 },
   ageUps: [{ id: 'age-101', technologyId: 101, ageName: 'Feudal Age', timeMs: clock(8, 5) }],
   provenBuildings: [
@@ -334,7 +347,10 @@ const secondProvenPlayer: ProvenParticipant = {
   ],
   provenTechnologies: [],
   builds: [{ id: 'b1', buildingId: 70, buildingName: 'House', timeMs: clock(0, 16) }],
-  trainings: [{ id: 't1', unitId: 83, unitName: 'Villager', amount: 2, timeMs: clock(0, 5) }],
+  trainings: [
+    { id: 't1', unitId: 83, unitName: 'Villager', amount: 2, timeMs: clock(0, 5) },
+    { id: 't2', unitId: 83, unitName: 'Villager', amount: 3, timeMs: clock(17, 45) },
+  ],
   buildingsSeen: [{ objectId: 4100, firstMs: clock(0, 5), lastMs: clock(17, 45) }],
   unitsSeen: [],
   stockTotals: checkpoints(29, 47_000, 5),
@@ -378,11 +394,30 @@ export const ProvenAgeStates: Story = {
         proof: proof('research', 63, 'Keep', clock(31, 2), 'needs-age', 'P1'),
       },
     ],
-    builds: [{ id: 'b1', buildingId: 87, buildingName: 'Archery Range', timeMs: clock(10, 5) }],
+    villagersOrdered: 3,
+    provenBuildings: [
+      proven(
+        'building-109',
+        109,
+        'Town Center',
+        proof('unit', 83, 'Villager', clock(0, 5), 'issued-from', 'P2'),
+      ),
+      proven(
+        'building-209',
+        209,
+        'University',
+        proof('research', 63, 'Keep', clock(31, 2), 'issued-from', 'P7'),
+      ),
+    ],
+    builds: [
+      { id: 'b1', buildingId: 87, buildingName: 'Archery Range', timeMs: clock(10, 5) },
+      { id: 'b2', buildingId: 209, buildingName: 'University', timeMs: clock(25) },
+    ],
+    trainings: [{ id: 't1', unitId: 83, unitName: 'Villager', amount: 3, timeMs: clock(0, 5) }],
     researches: [{ id: 'r1', technologyId: 63, technologyName: 'Keep', timeMs: clock(31, 2) }],
-    // One building took the two age up clicks, another the Keep order.
+    // One building took the villager order and the two age up clicks, another the Keep order.
     buildingsSeen: [
-      { objectId: 2210, firstMs: clock(7, 40), lastMs: clock(18, 20) },
+      { objectId: 2210, firstMs: clock(0, 5), lastMs: clock(18, 20) },
       { objectId: 3054, firstMs: clock(31, 2), lastMs: clock(31, 2) },
     ],
   }),
@@ -393,6 +428,15 @@ export const ProvenNothingKnown: Story = {
   args: provenArgs(
     {
       ...provenBase,
+      villagersOrdered: 3,
+      provenBuildings: [
+        proven(
+          'building-109',
+          109,
+          'Town Center',
+          proof('research', 22, 'Loom', clock(0, 20), 'issued-from', 'P7'),
+        ),
+      ],
       ageUps: [{ id: 'age-101', technologyId: 101, ageName: 'Feudal Age', timeMs: clock(7, 40) }],
       builds: [{ id: 'b1', buildingId: 70, buildingName: 'House', timeMs: clock(0, 15) }],
       trainings: [{ id: 't1', unitId: 83, unitName: 'Villager', amount: 3, timeMs: clock(0, 42) }],
@@ -414,7 +458,7 @@ export const ProvenUnresolvedNames: Story = {
         null,
         proof('unit', 9998, null, clock(12), 'issued-from', 'P2'),
       ),
-      proven('building-12', 12, 'Barracks', proof('unit', 4, 'Archer', clock(13), null, 'P9')),
+      proven('building-12', 12, 'Barracks', proof('unit', 74, 'Militia', clock(13), null, 'P9')),
       proven('building-103', 103, 'Blacksmith', {
         timeMs: clock(14),
         order: { kind: null, entityId: null, timeMs: clock(14) },
@@ -430,12 +474,24 @@ export const ProvenUnresolvedNames: Story = {
         proof('research', 716, 'Supplies', clock(14, 30), 'needs', 'P6'),
       ),
     ],
+    ageUps: [{ id: 'age-101', technologyId: 101, ageName: 'Feudal Age', timeMs: clock(7) }],
+    builds: [
+      { id: 'b1', buildingId: 12, buildingName: 'Barracks', timeMs: clock(8) },
+      { id: 'b2', buildingId: 103, buildingName: 'Blacksmith', timeMs: clock(9) },
+      { id: 'b3', buildingId: 9999, buildingName: null, timeMs: clock(11) },
+    ],
     trainings: [
       { id: 't1', unitId: 9998, unitName: null, amount: 1, timeMs: clock(12) },
-      { id: 't2', unitId: 4, unitName: 'Archer', amount: 2, timeMs: clock(13) },
+      { id: 't2', unitId: 74, unitName: 'Militia', amount: 2, timeMs: clock(13) },
     ],
     researches: [
-      { id: 'r1', technologyId: 716, technologyName: 'Supplies', timeMs: clock(14, 30) },
+      { id: 'r1', technologyId: 9997, technologyName: null, timeMs: clock(13, 30) },
+      { id: 'r2', technologyId: 716, technologyName: 'Supplies', timeMs: clock(14, 30) },
+    ],
+    buildingsSeen: [
+      { objectId: 2210, firstMs: clock(7), lastMs: clock(7) },
+      { objectId: 3054, firstMs: clock(12), lastMs: clock(12) },
+      { objectId: 3301, firstMs: clock(13), lastMs: clock(14, 30) },
     ],
   }),
 }
