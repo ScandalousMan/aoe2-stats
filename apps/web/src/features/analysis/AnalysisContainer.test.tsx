@@ -263,6 +263,54 @@ describe('AnalysisContainer', () => {
     expect(screen.queryByRole('button', { name: 'Recompute' })).not.toBeInTheDocument()
   })
 
+  it('shows the proven values of an engine 1 document, and none of its paused data (FR-048)', async () => {
+    const published = baseDocument()
+    published.provenance = {
+      'participant.stock_total': { engine: 1 },
+      'reconstruction.resources_spent': { tier: 'reconstructed' },
+    }
+    published.participants[0]!.stock_totals = { '300000': 1234 }
+    published.reconstructed = {
+      'reconstruction.resources_spent': [{ participant: 1, resource: 'wood', value: 987_654 }],
+      'reconstruction.age_up_modelled_arrival_ms': [
+        { participant: 1, age: 2, reached: true, value: 3_599_000 },
+      ],
+    }
+    Object.assign(published, {
+      inferred: { 'estimate.population': [{ participant: 1, value: 876_543, confidence: 'low' }] },
+    })
+    installFakeApi({
+      detail: () => jsonResponse(baseDetail({ state: 'published', parser_version: '0.1.21' })),
+      document: () => jsonResponse(published),
+    })
+    renderAnalysis()
+
+    expect(await screen.findByRole('heading', { name: 'Unspent resources' })).toBeInTheDocument()
+    expect(screen.getByRole('table')).toHaveTextContent('1,234')
+    expect(document.body.textContent).not.toMatch(
+      /987[,]?654|876[,]?543|59:59|\bspent\b|spending|modelled|estimated|population limit|idle/i,
+    )
+  })
+
+  it('says a proven document whose only researches are age ups has no other technology', async () => {
+    const published = baseDocument()
+    published.provenance = { 'participant.stock_total': { engine: 1 } }
+    published.participants[0]!.researches = [{ technology_id: 101, world_time_ms: 401_000 }]
+    published.participants[0]!.age_up_commands = { '101': 401_000 }
+    installFakeApi({
+      detail: () => jsonResponse(baseDetail({ state: 'published', parser_version: '0.1.21' })),
+      document: () => jsonResponse(published),
+    })
+    renderAnalysis()
+
+    expect(
+      await screen.findAllByText(
+        'This player ordered no technology in this recording, age ups aside.',
+      ),
+    ).toHaveLength(2)
+    expect(screen.queryByRole('list', { name: 'Research' })).not.toBeInTheDocument()
+  })
+
   it('offers Recompute only while the summary reports stale: true (FR-041)', async () => {
     installFakeApi({
       detail: () =>

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, waitFor } from 'storybook/test'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 import type { AnalysisTeamGroupData } from './index'
 import { AnalysisTimeline } from './index'
 
@@ -210,4 +210,286 @@ export const EmptyNotApplicable: Story = {
       match's timeline is never empty, so this component has no empty rendering to show.
     </p>
   ),
+}
+
+// §11.12: engine 1's stories, appended so the lines above keep the numbers they are cited by.
+type ProvenParticipant = AnalysisTeamGroupData['participants'][number]
+type Proof = NonNullable<ProvenParticipant['ageUps'][number]['proof']>
+
+const clock = (minutes: number, seconds = 0) => (minutes * 60 + seconds) * 1000
+
+function proof(
+  kind: NonNullable<Proof['order']['kind']>,
+  entityId: number,
+  name: string | null,
+  timeMs: number,
+  reason: Proof['reason'],
+  rule: string,
+): Proof {
+  return { timeMs, order: { kind, entityId, name, timeMs }, reason, rule }
+}
+
+function proven(id: string, entityId: number, name: string | null, by: Proof) {
+  return { id, entityId, name, timeMs: by.timeMs, proof: by }
+}
+
+// One checkpoint every `stepMs`, from the first, with a total that rises and falls.
+function checkpoints(count: number, stepMs: number, seed: number) {
+  return Array.from({ length: count }, (_, index) => ({
+    timeMs: (index + 1) * stepMs,
+    total: 300 + ((index * seed * 137) % 4100),
+  }))
+}
+
+const provenBase: ProvenParticipant = {
+  id: 'p1',
+  alias: 'GL.TheViper',
+  civId: 5,
+  civName: 'Britons',
+  apm: 142.7,
+  actions: 3821,
+  villagersOrdered: 68,
+  ageUps: [],
+  builds: [],
+  trainings: [],
+  researches: [],
+}
+
+const rangePlaced = proof('placement', 87, 'Archery Range', clock(10, 5), 'needs-age', 'P1')
+
+const firstProvenPlayer: ProvenParticipant = {
+  ...provenBase,
+  startingResources: { food: 200, wood: 200, stone: 200, gold: 100 },
+  ageUps: [
+    {
+      id: 'age-101',
+      technologyId: 101,
+      ageName: 'Feudal Age',
+      timeMs: clock(7, 40),
+      reachedMs: clock(9, 50),
+      proof: rangePlaced,
+    },
+    {
+      id: 'age-102',
+      technologyId: 102,
+      ageName: 'Castle Age',
+      timeMs: clock(18, 20),
+      reachedMs: clock(21, 0),
+    },
+  ],
+  provenBuildings: [
+    proven('building-12', 12, 'Barracks', { ...rangePlaced, reason: 'needs', rule: 'P5' }),
+    proven(
+      'building-87',
+      87,
+      'Archery Range',
+      proof('unit', 4, 'Archer', clock(12), 'issued-from', 'P2'),
+    ),
+  ],
+  provenTechnologies: [
+    proven(
+      'technology-222',
+      222,
+      'Man-at-Arms',
+      proof('research', 716, 'Supplies', clock(14, 30), 'needs', 'P6'),
+    ),
+  ],
+  builds: [
+    { id: 'b1', buildingId: 70, buildingName: 'House', timeMs: clock(0, 15) },
+    { id: 'b2', buildingId: 12, buildingName: 'Barracks', timeMs: clock(6) },
+    { id: 'b3', buildingId: 87, buildingName: 'Archery Range', timeMs: clock(10, 5) },
+  ],
+  trainings: [{ id: 't1', unitId: 4, unitName: 'Archer', amount: 3, timeMs: clock(12) }],
+  researches: [{ id: 'r1', technologyId: 716, technologyName: 'Supplies', timeMs: clock(14, 30) }],
+  buildingsSeen: [
+    { objectId: 2210, firstMs: clock(0, 2), lastMs: clock(22, 40) },
+    { objectId: 3054, firstMs: clock(12), lastMs: clock(19, 12) },
+    { objectId: 3301, firstMs: clock(15, 4), lastMs: clock(15, 4) },
+  ],
+  unitsSeen: [
+    { objectId: 2215, firstMs: clock(0, 4), lastMs: clock(20, 11) },
+    { objectId: 2216, firstMs: clock(0, 6), lastMs: clock(22, 2) },
+  ],
+  stockTotals: checkpoints(29, 47_000, 3),
+}
+
+const secondProvenPlayer: ProvenParticipant = {
+  ...provenBase,
+  id: 'p2',
+  alias: 'Hera',
+  civId: 9,
+  civName: 'Mayans',
+  apm: 118.3,
+  actions: 3010,
+  villagersOrdered: 61,
+  startingResources: { food: 200, wood: 200, gold: 100 },
+  ageUps: [{ id: 'age-101', technologyId: 101, ageName: 'Feudal Age', timeMs: clock(8, 5) }],
+  provenBuildings: [
+    proven(
+      'building-109',
+      109,
+      'Town Center',
+      proof('unit', 83, 'Villager', clock(0, 5), 'issued-from', 'P2'),
+    ),
+  ],
+  provenTechnologies: [],
+  builds: [{ id: 'b1', buildingId: 70, buildingName: 'House', timeMs: clock(0, 16) }],
+  trainings: [{ id: 't1', unitId: 83, unitName: 'Villager', amount: 2, timeMs: clock(0, 5) }],
+  buildingsSeen: [{ objectId: 4100, firstMs: clock(0, 5), lastMs: clock(17, 45) }],
+  unitsSeen: [],
+  stockTotals: checkpoints(29, 47_000, 5),
+  resignedAtMs: clock(23),
+}
+
+const provenArgs = (...participants: ProvenParticipant[]) => ({
+  state: 'published' as const,
+  proven: true,
+  teams: participants.map((participant) => ({
+    id: `team-${participant.id}`,
+    participants: [participant],
+  })),
+  ...engineProps,
+})
+
+export const ProvenValues: Story = {
+  name: 'Proven values — announced, proven, seen and stock totals (§11)',
+  args: provenArgs(firstProvenPlayer, secondProvenPlayer),
+}
+
+export const ProvenAgeStates: Story = {
+  name: 'Proven ages — announced, unannounced, proven with no click (§11.3)',
+  args: provenArgs({
+    ...provenBase,
+    ageUps: [
+      {
+        id: 'age-101',
+        technologyId: 101,
+        ageName: 'Feudal Age',
+        timeMs: clock(7, 40),
+        reachedMs: clock(9, 50),
+        proof: rangePlaced,
+      },
+      { id: 'age-102', technologyId: 102, ageName: 'Castle Age', timeMs: clock(18, 20) },
+      {
+        id: 'age-103',
+        technologyId: 103,
+        ageName: 'Imperial Age',
+        timeMs: null,
+        proof: proof('research', 63, 'Keep', clock(31, 2), 'needs-age', 'P1'),
+      },
+    ],
+    builds: [{ id: 'b1', buildingId: 87, buildingName: 'Archery Range', timeMs: clock(10, 5) }],
+    researches: [{ id: 'r1', technologyId: 63, technologyName: 'Keep', timeMs: clock(31, 2) }],
+    // One building took the two age up clicks, another the Keep order.
+    buildingsSeen: [
+      { objectId: 2210, firstMs: clock(7, 40), lastMs: clock(18, 20) },
+      { objectId: 3054, firstMs: clock(31, 2), lastMs: clock(31, 2) },
+    ],
+  }),
+}
+
+export const ProvenNothingKnown: Story = {
+  name: 'Proven values — nothing known, every section says so (§11.1)',
+  args: provenArgs(
+    {
+      ...provenBase,
+      ageUps: [{ id: 'age-101', technologyId: 101, ageName: 'Feudal Age', timeMs: clock(7, 40) }],
+      builds: [{ id: 'b1', buildingId: 70, buildingName: 'House', timeMs: clock(0, 15) }],
+      trainings: [{ id: 't1', unitId: 83, unitName: 'Villager', amount: 3, timeMs: clock(0, 42) }],
+      researches: [{ id: 'r1', technologyId: 22, technologyName: 'Loom', timeMs: clock(0, 20) }],
+      buildingsSeen: [{ objectId: 2210, firstMs: clock(0, 20), lastMs: clock(7, 40) }],
+    },
+    { ...provenBase, id: 'p2', alias: 'Hera', civId: 9, civName: 'Mayans' },
+  ),
+}
+
+export const ProvenUnresolvedNames: Story = {
+  name: 'Proven values — unnamed ids, another rule and a missing order (§11.4)',
+  args: provenArgs({
+    ...provenBase,
+    provenBuildings: [
+      proven(
+        'building-9999',
+        9999,
+        null,
+        proof('unit', 9998, null, clock(12), 'issued-from', 'P2'),
+      ),
+      proven('building-12', 12, 'Barracks', proof('unit', 4, 'Archer', clock(13), null, 'P9')),
+      proven('building-103', 103, 'Blacksmith', {
+        timeMs: clock(14),
+        order: { kind: null, entityId: null, timeMs: clock(14) },
+        reason: 'needs',
+        rule: 'P5',
+      }),
+    ],
+    provenTechnologies: [
+      proven(
+        'technology-9997',
+        9997,
+        null,
+        proof('research', 716, 'Supplies', clock(14, 30), 'needs', 'P6'),
+      ),
+    ],
+    trainings: [
+      { id: 't1', unitId: 9998, unitName: null, amount: 1, timeMs: clock(12) },
+      { id: 't2', unitId: 4, unitName: 'Archer', amount: 2, timeMs: clock(13) },
+    ],
+    researches: [
+      { id: 'r1', technologyId: 716, technologyName: 'Supplies', timeMs: clock(14, 30) },
+    ],
+  }),
+}
+
+// The press is blurred, so that no focus ring is captured (§11.12).
+function pressAndBlur(name: RegExp) {
+  return async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const button = within(canvasElement).getByRole('button', { name })
+    await userEvent.click(button)
+    await expect(button).toHaveAttribute('aria-expanded', 'true')
+    button.blur()
+  }
+}
+
+export const ProvenUnitsOpen: Story = {
+  name: 'Proven values — units seen, opened (§11.7)',
+  args: provenArgs({
+    ...provenBase,
+    unitsSeen: Array.from({ length: 12 }, (_, index) => ({
+      objectId: 2215 + index,
+      firstMs: clock(index, 4),
+      lastMs: index === 3 ? clock(index, 4) : clock(index + 9, 31),
+      namedBy: index === 5 ? { alias: 'Hera', fromMs: clock(19, 8) } : undefined,
+    })),
+  }),
+  play: pressAndBlur(/^Units/),
+}
+
+export const StockEveryCheckpoint: Story = {
+  name: 'Stock totals — every checkpoint, one participant stopping early (§11.6)',
+  args: provenArgs(
+    { ...provenBase, stockTotals: checkpoints(40, 40_000, 3) },
+    { ...provenBase, id: 'p2', alias: 'Hera', stockTotals: checkpoints(31, 40_000, 5) },
+  ),
+  play: pressAndBlur(/^All checkpoints/),
+}
+
+export const StockEightPlayers: Story = {
+  name: 'Stock totals — four against four with long aliases (§11.6)',
+  args: {
+    ...provenArgs(),
+    teams: [0, 1].map((team) => ({
+      id: `team-${team}`,
+      participants: [
+        'TheLongestAliasEver',
+        'Mbl.DauT_of_Belgrade',
+        'GL.TheViperOfNorway',
+        'aM_Hera_from_Toronto',
+      ].map((alias, index) => ({
+        ...provenBase,
+        id: `p${team}-${index}`,
+        alias: team === 0 ? alias : `${alias}_two`,
+        stockTotals: checkpoints(29, 47_000, team * 4 + index + 1),
+      })),
+    })),
+  },
 }

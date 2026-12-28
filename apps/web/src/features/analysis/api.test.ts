@@ -5,6 +5,8 @@ import {
   assertAnalysisSummary,
   extractAnalysisSummary,
   fetchAnalysisDocument,
+  isProvenDocument,
+  provenStatesOf,
   readDocumentNames,
   readKnowledgeNames,
   requestAnalysis,
@@ -340,5 +342,123 @@ describe('readDocumentNames', () => {
   it('reads no names when the block is absent or malformed', () => {
     expect(readDocumentNames({ identity })).toBeNull()
     expect(readDocumentNames({ identity, knowledge_names: 'garbage' })).toBeNull()
+  })
+})
+
+// 008 engine 1 (contracts/reconstruction-document.md "Engine 1").
+function engineOneDocument() {
+  const document = validDocument()
+  Object.assign(document.participants[0]!, {
+    ages_reached: { '2': 530_000 },
+    stock_totals: { '8684': 500 },
+    starting_resources: { food: 200, wood: null },
+    units_seen: [
+      {
+        object: 7,
+        first_named_ms: 1,
+        last_named_ms: 2,
+        later_named_by: { participant: 2, from_ms: 3 },
+      },
+    ],
+    producing_buildings_seen: [{ object: 8, first_order_ms: 1, last_order_ms: 2 }],
+  })
+  document.reconstructed = {
+    'reconstruction.proven_state': [
+      {
+        participant: 1,
+        state: 'building',
+        entity: 87,
+        value: 720_000,
+        settled_by: [
+          {
+            condition: 'building',
+            at_ms: 720_000,
+            by: 'proof',
+            rule: 'P2',
+            orders: [3],
+            facts: { order_kind: 'unit', order_entity: 4, order_clock_ms: 720_000 },
+          },
+        ],
+        effects: [],
+      },
+    ],
+  }
+  return document
+}
+
+describe('the engine 1 data of a document', () => {
+  it('accepts every field, and reads the proven states back', () => {
+    const document = engineOneDocument()
+    expect(() => assertAnalysisDocument(document)).not.toThrow()
+    expect(provenStatesOf(document)).toHaveLength(1)
+  })
+
+  it('tolerates the top-level clock at which the checkpoints stopped, which it does not show', () => {
+    const document = { ...engineOneDocument(), stock_checkpoints_stopped_at_ms: 900_000 }
+    expect(() => assertAnalysisDocument(document)).not.toThrow()
+  })
+
+  it('accepts a document with none of it, which has no proven state', () => {
+    expect(() => assertAnalysisDocument(validDocument())).not.toThrow()
+    expect(provenStatesOf(validDocument())).toEqual([])
+  })
+
+  it('accepts a settlement with no facts: the proof line has its own fallback', () => {
+    const document = engineOneDocument()
+    document.reconstructed!['reconstruction.proven_state'] = [
+      {
+        participant: 1,
+        state: 'age',
+        entity: 2,
+        value: 1,
+        settled_by: [{ rule: 'P1', at_ms: 1 }],
+      },
+    ]
+    expect(() => assertAnalysisDocument(document)).not.toThrow()
+  })
+
+  it.each([
+    ['ages_reached', { '2': '530000' }],
+    ['ages_reached', []],
+    ['stock_totals', { '8684': null }],
+    ['stock_totals', { later: 500 }],
+    ['starting_resources', { food: '200' }],
+    ['units_seen', {}],
+    ['units_seen', [{ object: 7, first_named_ms: 1 }]],
+    [
+      'units_seen',
+      [{ object: 7, first_named_ms: 1, last_named_ms: 2, later_named_by: { participant: 2 } }],
+    ],
+    ['producing_buildings_seen', [{ object: 8, first_order_ms: 1, last_order_ms: null }]],
+  ])('rejects a malformed %s: %j', (field, value) => {
+    const document = engineOneDocument()
+    Object.assign(document.participants[0]!, { [field]: value })
+    expect(() => assertAnalysisDocument(document)).toThrow(AnalysisResponseShapeError)
+  })
+
+  const state = { participant: 1, state: 'age', entity: 2, value: 1 }
+  const settled = [{ rule: 'P1', at_ms: 1 }]
+
+  it.each([
+    ['not an array', {}],
+    ['a state that is not one of three', [{ ...state, state: 'unit', settled_by: settled }]],
+    ['no settlement', [{ ...state, settled_by: [] }]],
+    ['a settlement with no rule', [{ ...state, settled_by: [{ at_ms: 1 }] }]],
+    ['no clock', [{ ...state, value: null, settled_by: settled }]],
+  ])('rejects proven states with %s', (_label, value) => {
+    const document = engineOneDocument()
+    document.reconstructed!['reconstruction.proven_state'] = value
+    expect(() => assertAnalysisDocument(document)).toThrow(AnalysisResponseShapeError)
+  })
+
+  it.each([
+    [{ 'participant.stock_total': { tier: 'observed', engine: 1 } }, true],
+    [{ 'participant.apm': { tier: 'derived' } }, false],
+    [{ x: { engine: 2 }, y: null }, false],
+    [{}, false],
+    [undefined, false],
+    ['engine', false],
+  ])('reads engine 1 off the provenance %j (§11.1)', (provenance, expected) => {
+    expect(isProvenDocument({ provenance })).toBe(expected)
   })
 })

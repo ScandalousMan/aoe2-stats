@@ -502,12 +502,12 @@ AnalysisTimeline (state="published", proven)
 └─ ParticipantTimelineColumn ×n
    ├─ ParticipantHeading, SummaryStats                    unchanged
    ├─ StartingResourcesLine   §11.8
-   ├─ AgeUpList               extended — §11.3
+   ├─ AgeUpList               extended — §11.3. No row: "This player ordered no age up in this recording."
    ├─ ProvenBuildingList      "Buildings certainly there" — §11.4
    ├─ ProvenTechnologyList    "Technologies certainly there" — §11.4
-   ├─ BuildOrderList          with a note — §11.5
-   ├─ TrainingOrderList       unchanged
-   ├─ ResearchList            with a note — §11.5
+   ├─ BuildOrderList          with a note — §11.5. No row: "This player placed no building in this recording, walls not counted."
+   ├─ TrainingOrderList       No row: "No unit order by this player could be read in this recording."
+   ├─ ResearchList            with a note — §11.5. No row: "This player ordered no technology in this recording, age ups aside."
    ├─ BuildingsSeenList       "Producing buildings seen" — §11.7
    ├─ UnitsSeenList           "Units seen", behind a button — §11.7
    └─ ResignedLine            unchanged
@@ -574,12 +574,12 @@ always visible: never a tooltip, never behind a button. It is built from three p
 | a research    | `<Technology>` ordered (an age-up included) |
 | a placement   | `<Building>` placed                         |
 
-| Rule of the proof                           | `<why it proves it>`                                        |
-| ------------------------------------------- | ----------------------------------------------------------- |
-| the age an order needs (`P1`)               | , which needs this age                                      |
-| the building an order was given from (`P2`) | , from this building                                        |
-| what an order requires (the rule T992 adds) | , which needs this building / , which needs this technology |
-| any other rule id                           | (rule `<id>`), after a space, the id in `type-machine`      |
+| Rule of the proof                                 | `<why it proves it>`                                        |
+| ------------------------------------------------- | ----------------------------------------------------------- |
+| the age an order needs (`P1`)                     | , which needs this age                                      |
+| the building an order was given from (`P2`, `P7`) | , from this building                                        |
+| what an order requires (`P5`, `P6`)               | , which needs this building / , which needs this technology |
+| any other rule id                                 | (rule `<id>`), after a space, the id in `type-machine`      |
 
 Three full examples:
 
@@ -620,8 +620,8 @@ list inside each column could not be compared.
 - **Note**: "One total per player: food, wood, stone and gold added together by the game. It is not split by resource."
 - **Second sentence of the note**, when only some rows show: "One row for each five minutes: the game's last checkpoint at or before it."
   When every row shows: "Every checkpoint of the recording."
-- **Table**: `density="dense"`, first column "Checkpoint", then one `numeric` column per participant in
-  column order, headed by the alias. `captionHidden`, caption "Total of the four resources for each player, by game checkpoint".
+- **Table**: `density="dense"`, first column "Time", then one `numeric` column per participant in
+  column order, headed by the alias. `captionHidden`, caption "Total of the four resources for each player, by game checkpoint". With one or two players it fits its frame at 375, and a long alias wraps.
 - **Footer** of the table: "After `<m:ss>` the totals are unknown." with the clock of the last checkpoint.
   This is true when the match ends there and when the checkpoints stop early.
 - **Button**: "All checkpoints (`<n>`)", below the table.
@@ -785,7 +785,7 @@ The component receives resolved names and never reads the document. `apps/web`'s
 
 `proof` holds the state's own `timeMs`, and the order: its `kind` (`unit`, `research`, `placement`), its
 entity id and name, its clock, its `reason` (`needs-age`, `issued-from`, `needs`, or `null`), and its rule id.
-`reason` is mapped from the rule id: `P1`, `P2`, and the prerequisite rules T992 adds; any other id is `null`.
+`reason` is mapped from the rule id: `P1`, `P2`, `P5`, `P6`, `P7`; any other id is `null`.
 
 **What T992 and T994 must publish for this.** A settlement's `orders` are stream indices, and the
 document does not carry the stream. So each proven state's settlement must also carry, in `facts`, the
@@ -801,7 +801,7 @@ at the end of the stories file: earlier lines of that file are cited by number.
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `ProvenValues`          | Two participants of opposing teams, a match of about 23 minutes. The first has an announced and proven Feudal Age, an announced Castle Age, one proven building by each of `P2` and a prerequisite, one proven technology, a House only placed, seen buildings, seen units, starting resources. The second has less. |
 | `ProvenAgeStates`       | One participant, three rows: announced and proven; clicked and unannounced; proven with no click.                                                                                                                                                                                                                    |
-| `ProvenNothingKnown`    | One participant with orders, and none of the new data: every "Unknown" and empty sentence in one frame, and no stock table.                                                                                                                                                                                          |
+| `ProvenNothingKnown`    | Two players: one with orders and buildings seen, one with nothing. Every "Unknown" and empty sentence, no stock table.     |
 | `ProvenUnresolvedNames` | A proven building, a proven technology and a proving order whose names are not known, and the other-rule and missing-order fallbacks.                                                                                                                                                                                |
 | `ProvenUnitsOpen`       | The units button pressed; about a dozen units, one seen once, one later named by the other participant.                                                                                                                                                                                                              |
 | `StockEveryCheckpoint`  | The checkpoints button pressed; about 40 checkpoints; one participant with no total from some clock on.                                                                                                                                                                                                              |

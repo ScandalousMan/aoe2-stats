@@ -747,7 +747,7 @@ total of unspent resources; nothing that rests on a hypothesis.
       `packages/design-system/specs/analysis-timeline.md`: reached, "there by", placed but not proven,
       unknown, and the stock total (FR-048). Specs there are cited by line number: keep the line counts
       of existing sections or update the citations.
-- [ ] T996 [US7] Build it in `packages/design-system/src/composites/AnalysisTimeline/index.tsx` with its
+- [x] T996 [US7] Build it in `packages/design-system/src/composites/AnalysisTimeline/index.tsx` with its
       stories and tests, and read the new data in `apps/web/src/features/analysis/api.ts` and
       `apps/web/src/features/analysis/mappers.ts`. The view computes nothing. The `visual-reviewer`
       agent passes both themes; baselines come from CI's render (FR-048).

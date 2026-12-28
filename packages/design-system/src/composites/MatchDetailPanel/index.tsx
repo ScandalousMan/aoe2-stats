@@ -109,9 +109,18 @@ export interface MatchDetailData {
  * `Map` (§11.1's own note: this schema carries no separate numeric map identifier — `map_name`
  * already *is* the raw value, and `null` means the source sent none at all, not that a known id
  * could not be named) — the wording still says so rather than presenting an empty gap silently. */
-export function UnresolvedIdentifier({ label, id }: { label: string; id?: number | string }) {
+export function UnresolvedIdentifier({
+  label,
+  id,
+  inheritSize = false,
+}: {
+  label: string
+  id?: number | string
+  /** Takes the size of the sentence it sits in, instead of `text-sm`. */
+  inheritSize?: boolean
+}) {
   return (
-    <span className="text-sm type-identifier">
+    <span className={inheritSize ? 'type-identifier' : 'text-sm type-identifier'}>
       {id === undefined ? `${label} — unresolved` : `${label} ID ${id}`}
     </span>
   )
