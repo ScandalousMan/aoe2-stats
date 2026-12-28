@@ -723,7 +723,7 @@ total of unspent resources; nothing that rests on a hypothesis.
       and is not a contradiction when it was never placed, or when the order itself or an earlier one
       was issued from it (P2), as the starting Town Center's do (FR-044, SC-018). A contradiction is a wrong row or a wrong reading of the recording; report it, never
       exempt it.
-- [ ] T991 [US7] Test first, `xfail(strict=True)`, in `packages/reconstruction/tests/test_proofs.py`:
+- [x] T991 [US7] Test first, `xfail(strict=True)`, in `packages/reconstruction/tests/test_proofs.py`:
       US7's scenarios 2 and 3; the earliest proving order is the one named; a refused duplicate proves
       its prerequisites and no spending; a missing row proves nothing; a proof says nothing after its
       order (FR-005, FR-006, FR-043, SC-019).
