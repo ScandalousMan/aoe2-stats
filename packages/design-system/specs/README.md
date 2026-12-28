@@ -48,7 +48,7 @@ a tier and a surface class.
 
 ## The baseline set, as it stands
 
-**598 stories, 3,610 baseline PNGs** under `__screenshots__/`: 3,588 story captures — every story at
+**605 stories, 3,652 baseline PNGs** under `__screenshots__/`: 3,630 story captures — every story at
 {light, dark} x {375, 768, 1280} — plus 22 `tests/visual/app-routes.spec.ts` captures, which are not
 stories and are exempt from the six-per-story rule. This figure is stated once, here, and it is
 trustworthy for one reason only: **`scripts/checks/story-baselines.mjs` asserts both numbers**,
