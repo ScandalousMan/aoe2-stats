@@ -717,7 +717,7 @@ total of unspent resources; nothing that rests on a hypothesis.
       the hand-back which rows are open. `prerequisites` in
       `packages/knowledge/src/aoe2stats_knowledge/query.py` then answers from it (FR-044). Update 006's
       `reconstruction.prerequisite_order_check` entry only if its blocking reason is gone.
-- [ ] T990 [US7] Test in `packages/knowledge/tests/` that no committed recording contradicts a row: no
+- [x] T990 [US7] Test in `packages/knowledge/tests/` that no committed recording contradicts a row: no
       order comes before the participant's first placement or research of what it requires, and no proven
       age precedes its announcement. A required building with no placement before the order is reported
       and is not a contradiction when it was never placed, or when the order itself or an earlier one
