@@ -31,6 +31,7 @@ API chosen here, which T619 must implement in ``aoe2stats_core.truth.validate``:
 from __future__ import annotations
 
 import copy
+import json
 from dataclasses import dataclass, replace
 from typing import Any
 
@@ -791,11 +792,14 @@ _ENGINE = "aoe2stats-reconstruction@1+rules:sha256:abc"
 class _RuleEntry:
     status: str
     family: str
+    settles: str = "winner"
 
 
 def _rules() -> dict[str, _RuleEntry]:
     return {
-        "P1": _RuleEntry("adopted", "proof"),
+        "P1": _RuleEntry("adopted", "proof", "age"),
+        "P2": _RuleEntry("adopted", "proof", "controlled"),
+        "P6": _RuleEntry("adopted", "proof", "researched"),
         "D-AGE-1": _RuleEntry("adopted", "deduction"),
         "D-TECH-1": _RuleEntry("adopted", "deduction"),
         "D-WIN-1": _RuleEntry("adopted", "deduction"),
@@ -1089,12 +1093,16 @@ def _proven_document(**facts: Any) -> dict[str, Any]:
         "settled_by": [settlement],
         "effects": [],
     }
-    return _v3({"reconstruction.proven_state": [instance]})
+    doc = _v3({"reconstruction.proven_state": [instance]})
+    doc["participants"][0]["player_number"] = 1
+    doc["provenance"]["participant.number"] = _prov("observed")
+    return doc
 
 
 def _proven_register() -> dict[str, Entry]:
     register = _register3()
     register["reconstruction.proven_state"] = Entry(None, Tier.RECONSTRUCTED)
+    register["participant.number"] = Entry("participants[].player_number", Tier.OBSERVED)
     return register
 
 
@@ -1126,6 +1134,77 @@ def test_rule_13_a_proven_state_that_does_not_name_its_order_is_rejected(
     with pytest.raises(DocumentInvalid) as raised:
         _validate_proven(_proven_document(**facts))
     assert raised.value.rules == {13}
+
+
+def _lying(change: str, value: Any) -> dict[str, Any]:
+    doc = _proven_document()
+    instances = doc["reconstructed"]["reconstruction.proven_state"]
+    (instance,) = instances
+    (settlement,) = instance["settled_by"]
+    if change == "twice":
+        instances.append(json.loads(json.dumps(instance)))
+    elif change == "rule":
+        settlement["rule"] = value
+    elif change == "at_ms":
+        settlement["at_ms"] = value
+    else:
+        instance[change] = value
+    return doc
+
+
+@pytest.mark.parametrize(
+    ("change", "value"),
+    [
+        ("state", "unit"),
+        ("state", 3),
+        ("entity", -1),
+        ("entity", "2"),
+        ("entity", True),
+        ("entity", 1),
+        ("entity", 5),
+        ("participant", 9),
+        ("participant", "1"),
+        ("participant", True),
+        ("at_ms", 8),
+        ("rule", "P2"),
+        ("rule", "P6"),
+        ("twice", None),
+        ("effects", [{"civilisation": "Franks", "source_key": "1"}]),
+    ],
+)
+def test_rule_13_a_proven_state_that_lies_is_rejected(change: str, value: Any) -> None:
+    from aoe2stats_core.truth.validate import DocumentInvalid
+
+    with pytest.raises(DocumentInvalid) as raised:
+        _validate_proven(_lying(change, value))
+    assert 13 in raised.value.rules
+
+
+@pytest.mark.parametrize(
+    ("key", "mapping"),
+    [
+        ("ages_reached", {"1": 0}),
+        ("ages_reached", {"5": 0}),
+        ("ages_reached", {"castle": 0}),
+        ("ages_reached", {"2": -1}),
+        ("stock_totals", {"-5": 0}),
+        ("stock_totals", {"1.5": 0}),
+        ("stock_totals", {"soon": 0}),
+        ("stock_totals", {"5": -1}),
+    ],
+)
+def test_rule_13_an_age_or_stock_entry_that_cannot_be_is_rejected(
+    key: str, mapping: dict[str, int]
+) -> None:
+    from aoe2stats_core.truth.validate import DocumentInvalid, validate
+
+    register = _register3()
+    register[f"participant.{key}"] = Entry(f"participants[].{key}.*", Tier.OBSERVED)
+    doc = _v3()
+    doc["participants"][0][key] = mapping
+    with pytest.raises(DocumentInvalid) as raised:
+        validate(doc, register, rules=_rules())
+    assert 13 in raised.value.rules
 
 
 # The report that the stock checkpoints stopped is a key outside the register.

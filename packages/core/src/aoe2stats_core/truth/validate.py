@@ -53,6 +53,13 @@ _PROVEN_STATE = "reconstruction.proven_state"
 # A proven state's one proof names its order in these facts, since the document carries no stream.
 _ORDER_FACTS = frozenset({"order_kind", "order_entity", "order_clock_ms"})
 _ORDER_KINDS = frozenset({"unit", "research", "placement"})
+# Each proven state, to what a proof rule must settle to prove it.
+_PROVEN_SETTLES = {
+    "age": frozenset({"age"}),
+    "building": frozenset({"controlled", "present"}),
+    "technology": frozenset({"researched"}),
+}
+_AGES = frozenset({2, 3, 4})
 
 # A settlement's ``by`` and the rules-registry family it must name (data-model section 5).
 _FAMILY_OF_BY = {"proof": "proof", "rule": "deduction"}
@@ -105,6 +112,8 @@ class RuleEntry(Protocol):
     def status(self) -> str: ...
     @property
     def family(self) -> str: ...
+    @property
+    def settles(self) -> str: ...
 
 
 class DocumentInvalid(ValueError):
@@ -267,6 +276,8 @@ def _check_reconstructed(
         if not isinstance(instances, list):
             fail(13, f"{datum!r} must be a list of instances")
             continue
+        if datum == _PROVEN_STATE:
+            _check_proven(document, instances, rules, fail)
         for i, instance in enumerate(instances):
             where = f"{datum!r} instance {i}"
             if not isinstance(instance, Mapping):
@@ -296,6 +307,73 @@ def _check_reconstructed(
             if datum == _PROVEN_STATE:
                 _check_proof_order(instance.get("value"), settlements, where, fail)
     return carried
+
+
+def _check_proven(
+    document: Mapping[str, Any],
+    instances: list[object],
+    rules: Mapping[str, RuleEntry] | None,
+    fail: Callable[[int, str], None],
+) -> None:
+    """Rule 13 on what the proven states say: each one possible, proven by a rule that settles
+    it, and stated once. The keys are checked with the other data's."""
+    listed = {
+        p["player_number"]
+        for p in document.get("participants", [])
+        if isinstance(p, Mapping) and _scalar_of_kind(p.get("player_number"), int)
+    }
+    stated: set[tuple[int, str, int]] = set()
+    for i, instance in enumerate(instances):
+        if not isinstance(instance, Mapping):
+            continue
+        where = f"{_PROVEN_STATE!r} instance {i}"
+        participant, state = instance.get("participant"), instance.get("state")
+        entity = instance.get("entity")
+        if not _scalar_of_kind(participant, int) or participant not in listed:
+            fail(13, f"{where} names a participant the document does not list")
+        if not isinstance(state, str) or state not in _PROVEN_SETTLES:
+            fail(13, f"{where} states something outside {sorted(_PROVEN_SETTLES)}")
+            continue
+        if not isinstance(entity, int) or isinstance(entity, bool) or entity < 0:
+            fail(13, f"{where} names an entity that is not a non-negative integer")
+        elif state == "age" and entity not in _AGES:
+            fail(13, f"{where} names an age outside {sorted(_AGES)}")
+        if instance.get("effects") != []:
+            fail(13, f"{where} carries effects, which no proof states")
+        if isinstance(participant, int) and isinstance(entity, int):
+            if (participant, state, entity) in stated:
+                fail(13, f"{where} states the same thing twice")
+            stated.add((participant, state, entity))
+        settlements = instance.get("settled_by")
+        for settlement in settlements if isinstance(settlements, list) else []:
+            if not isinstance(settlement, Mapping):
+                continue
+            if settlement.get("at_ms") != instance.get("value"):
+                fail(13, f"{where} is settled at a clock that is not its value")
+            rule = settlement.get("rule")
+            entry = rules.get(rule) if rules is not None and isinstance(rule, str) else None
+            if entry is not None and entry.settles not in _PROVEN_SETTLES[state]:
+                fail(13, f"{where} is settled by {rule}, which does not prove a {state}")
+
+
+def _check_recorded_mappings(document: Mapping[str, Any], fail: Callable[[int, str], None]) -> None:
+    """Rule 13 on the two mappings read from the recording: ages by number, totals by clock."""
+    for participant in document.get("participants", []):
+        if not isinstance(participant, Mapping):
+            continue
+        for key, admits, what in (
+            ("ages_reached", lambda k: k in {str(age) for age in _AGES}, "an age"),
+            ("stock_totals", lambda k: k.isascii() and k.isdigit(), "a clock"),
+        ):
+            mapping = participant.get(key, {})
+            if not isinstance(mapping, Mapping):
+                fail(13, f"{key} must be a mapping")
+                continue
+            for stated, value in mapping.items():
+                if not isinstance(stated, str) or not admits(stated):
+                    fail(13, f"{key} has a key that is not {what}: {stated!r}")
+                if isinstance(value, int) and value < 0:
+                    fail(13, f"{key} has a negative value under {stated!r}")
 
 
 def _check_proof_order(
@@ -383,6 +461,8 @@ def validate(
         if not isinstance(instances, list):
             fail(5, f"{datum!r} must be a list of instances")
             continue
+        if datum == _PROVEN_STATE:
+            _check_proven(document, instances, rules, fail)
         for i, instance in enumerate(instances):
             where = f"{datum!r} instance {i}"
             if not isinstance(instance, Mapping):
@@ -401,6 +481,7 @@ def validate(
                 fail(7, f"{where} does not carry the non-claim its register entry declares")
 
     # Rules 11 to 13 on the reconstructed block.
+    _check_recorded_mappings(document, fail)
     reconstructed = _check_reconstructed(document, register, rules, fail)
     for datum in sorted(present):
         if register[datum].tier is Tier.RECONSTRUCTED:

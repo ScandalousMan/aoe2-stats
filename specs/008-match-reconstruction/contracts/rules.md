@@ -85,6 +85,16 @@ research was ordered from" (P7), "a technology an ordered thing requires" (P6) a
 of a research the participant ordered, at its modelled arrival" (D-TECH-1). No statement of a rule
 adopted before changes.
 
+**What the proofs withhold (added 2026-12-28, T994).** `rules.json` states one age and one
+producing building per entity, the commonest across civilisations, so three rules also ask the
+participant's own tree in the vendored pack, or the recording. P1 proves nothing when that tree does
+not offer the ordered thing, or gives it, or a same-named thing of its kind, a lower age (the Town
+Center placed after the first, building 621, shares its name with a first-age one). P7 proves nothing
+unless that tree places the research, its unit line's nodes included, at the one building the
+knowledge base answers, nor when an earlier unit order states another type for the object the
+research was ordered from. P2 proves nothing unless the match's snapshot names the stated type as a
+building, so a build with no snapshot proves nothing by P2 either. Each only removes proofs.
+
 No proof rule for a technology's line of upgrades exists: research R15 measured that later orders
 name the line's base unit after every upgrade, so the candidate was refuted before being written,
 and the registry holds no `P4`.

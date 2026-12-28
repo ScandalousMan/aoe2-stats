@@ -2,10 +2,12 @@
 
 One pass over the canonical stream. An order proves, for the participant who gave it:
 
-- P1: the age the ordered thing requires, when it is above 1;
-- P2: the building type a unit order states it was issued from;
+- P1: the age the ordered thing requires, when it is above 1 and the civilisation's own tree
+  reaches it;
+- P2: the building type a unit order states it was issued from, when the snapshot names it;
 - P5 and P6: each building and technology the ordered thing requires;
-- P7: the building a research was ordered from.
+- P7: the building a research was ordered from, when the civilisation's tree places it at that
+  one building and no earlier unit order states another type for the object ordered from.
 
 P1 is read only from a snapshot that carries a prerequisites table. Those without one are older
 ones, whose age requirements no recording check covers; one states a requirement that a
@@ -29,7 +31,7 @@ from aoe2stats_core.replay.events import (
     ResearchQueuedPayload,
     UnitQueuedPayload,
 )
-from aoe2stats_knowledge import effects, query, snapshot
+from aoe2stats_knowledge import effects, query, snapshot, trees
 from aoe2stats_reconstruction.orders import attributed
 from aoe2stats_reconstruction.rules import RULES
 from aoe2stats_reconstruction.state import ProvenState, Settlement
@@ -79,6 +81,13 @@ class _Match:
             found = self._ids[(kind, stated)] = stated if alias is None else int(alias.target)
         return found
 
+    def is_building(self, stated: int) -> bool:
+        """Whether the match's snapshot names a building of this type."""
+        if self.build is None:
+            return False
+        answer = query.name(query.EntityRef("building", str(stated), self.build))
+        return isinstance(answer, query.Answer) and answer.source != query.UNRESOLVED_SOURCE
+
     def proofs(self, kind: str, stated: int, slot: int) -> tuple[_Proof, ...]:
         """What an order of this thing proves beyond what the order states, P7 before P5."""
         civilisation = self._civilisation.get(slot)
@@ -107,9 +116,13 @@ class _Match:
             )
         except effects.ContextRequired:
             return ()
-        if isinstance(answer, query.Answer) and isinstance(answer.value, int) and answer.value > 1:
-            return (("age", answer.value, "P1"),)
-        return ()
+        if not isinstance(answer, query.Answer) or not isinstance(answer.value, int):
+            return ()
+        # The stated age is the commonest across civilisations: this one's tree must reach it.
+        tree = trees.reading(entity, civilisation=civilisation)
+        if not isinstance(tree, trees.TreeReading) or not 1 < answer.value <= tree.age:
+            return ()
+        return (("age", answer.value, "P1"),)
 
     def _required(self, entity: query.EntityRef, civilisation: str) -> tuple[_Proof, ...]:
         answer = query.prerequisites(entity, civilisation=civilisation)
@@ -136,6 +149,9 @@ class _Match:
             return ()
         if not isinstance(has, query.Answer) or has.value is not True:
             return ()
+        tree = trees.reading(technology, civilisation=civilisation)
+        if not isinstance(tree, trees.TreeReading) or tree.places != {building.id}:
+            return ()
         return (("building", self.identifier("building", int(building.id)), "P7"),)
 
 
@@ -143,6 +159,7 @@ def proven_states(events: Iterable[CanonicalEvent]) -> tuple[ProvenState, ...]:
     """Every proven state of the stream, ordered by participant, state, value and entity."""
     match = _Match(None)
     first: dict[tuple[int, _State, int], _First] = {}
+    stated_types: dict[tuple[int, int], set[int]] = {}
     for position, event in attributed(events):
         payload = event.payload
         if event.kind is EventKind.MATCH_STARTED and isinstance(payload, MatchStartedPayload):
@@ -162,9 +179,17 @@ def proven_states(events: Iterable[CanonicalEvent]) -> tuple[ProvenState, ...]:
             continue
         ordered = match.identifier(kind, stated)
         proofs = match.proofs(kind, stated, slot)
-        if stated_from is not None:
-            # P2 first: at one order, the type it states is the most direct evidence.
-            proofs = (("building", match.identifier("building", stated_from), "P2"), *proofs)
+        if isinstance(payload, ResearchQueuedPayload):
+            # What the recording states of this very object outranks what the knowledge base says.
+            types = stated_types.get((slot, payload.building_object), set())
+            proofs = tuple(p for p in proofs if p[2] != "P7" or not types - {p[1]})
+        if stated_from is not None and isinstance(payload, UnitQueuedPayload):
+            building = match.identifier("building", stated_from)
+            for queued in (payload.building_object, *payload.building_objects):
+                stated_types.setdefault((slot, queued), set()).add(building)
+            if match.is_building(stated_from):
+                # P2 first: at one order, the type it states is the most direct evidence.
+                proofs = (("building", building, "P2"), *proofs)
         for state, entity, rule in proofs:
             held = first.get((slot, state, entity))
             if held is None or event.clock_ms < held[0]:

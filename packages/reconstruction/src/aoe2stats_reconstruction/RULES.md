@@ -21,6 +21,7 @@ This file is generated from `rules.toml`, the only place a rule is written. Rege
 - statement: an order of an entity whose age requirement, for the participant's civilisation and team, is N proves that the participant had reached age N by the order's clock
 - evidence: specs/008-match-reconstruction/research.md R3
 - readings: none
+- limits: nothing is proven from a snapshot without a prerequisites table, nor when the civilisation's own tree does not offer the ordered thing, or gives it, or a same-named thing of its kind, a lower age
 
 ### `P2`
 
@@ -29,6 +30,7 @@ This file is generated from `rules.toml`, the only place a rule is written. Rege
 - statement: an order issued from a building proves that the building stands at the order's time, and is of the type the order states
 - evidence: 006 canonical-events contract (producing building)
 - readings: none
+- limits: nothing is proven unless the match's snapshot names the stated type as a building
 
 ### `P3`
 
@@ -62,11 +64,11 @@ This file is generated from `rules.toml`, the only place a rule is written. Rege
 
 - status: adopted
 - settles: present
-- statement: a research order proves that the building the knowledge base makes that research at was there by the order's clock, when it names exactly one, the participant's civilisation has it and neither answer depends on the match state
+- statement: a research order proves that the building the knowledge base makes that research at was there by the order's clock, when it names exactly one, the participant's civilisation has it, that civilisation's own tree places the research, its unit line's nodes included, at that building alone, and neither answer depends on the match state
 - applies: the building a research was ordered from
-- evidence: the knowledge base's producing building for the research and the civilisation's own tree (006 knowledge-base contract, produced_at and available_to)
+- evidence: the knowledge base's producing building for the research and the civilisation's own tree (006 knowledge-base contract, produced_at and available_to; the vendored pack's trees)
 - readings: none
-- limits: the building may have been converted; the game may have refused the order; a building a researched technology can replace by another is not proven, since the object ordered from may be the replacement (the Malay Dock and Harbor); nothing is said of anything after the order
+- limits: nothing is proven when an earlier unit order states another type for the object ordered from; the building may have been converted; the game may have refused the order; a building a researched technology can replace by another is not proven, since the object ordered from may be the replacement (the Malay Dock and Harbor); nothing is said of anything after the order
 
 ## Deductions (8)
 

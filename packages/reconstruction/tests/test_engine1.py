@@ -11,10 +11,12 @@ import pytest
 
 from aoe2stats_core.replay.events import (
     AgeReachedPayload,
+    BuildingPlacedPayload,
     CanonicalEvent,
     EventKind,
     MatchStartedPayload,
     ParticipantEntry,
+    ResearchQueuedPayload,
     StockCheckpointPayload,
     UnitQueuedPayload,
     UnitsCommandedPayload,
@@ -195,3 +197,95 @@ def test_one_state_proven_twice_is_refused(
 
 def test_the_records_of_other_invariants_do_not_trip_the_new_ones() -> None:
     check_invariants([{"kind": "spend", "participant": 1, "resource": "wood", "amount": 0}])
+
+
+# --- What a game mode or a majority reading could make untrue ------------------------------------
+
+_SICILIANS, _BULGARIANS, _GOTHS, _HUNS, _MAYANS, _FRANKS = 37, 32, 3, 17, 16, 2
+
+
+def _of(civilisation: int, *events: CanonicalEvent, build: int = _BUILD) -> Any:
+    participants = (ParticipantEntry(slot=1, civilisation=civilisation, team=None),)
+    payload = MatchStartedPayload(build=build, map_name=None, participants=participants)
+    return module.engine1(
+        [CanonicalEvent(0, EventKind.MATCH_STARTED, payload=payload), *events]
+    ).proven
+
+
+def _researched(clock: int, technology: int, building_object: int = 600) -> CanonicalEvent:
+    payload = ResearchQueuedPayload(technology_id=technology, building_object=building_object)
+    return CanonicalEvent(clock, EventKind.RESEARCH_QUEUED, 1, payload)
+
+
+def _trained(clock: int, building_type: int, objects: tuple[int, ...] = (600,)) -> CanonicalEvent:
+    payload = UnitQueuedPayload(83, building_type, objects[0], 1, objects)
+    return CanonicalEvent(clock, EventKind.UNIT_QUEUED, 1, payload)
+
+
+def _placed(clock: int, building: int) -> CanonicalEvent:
+    payload = BuildingPlacedPayload(building_id=building, position=(1.0, 1.0))
+    return CanonicalEvent(clock, EventKind.BUILDING_PLACED, 1, payload)
+
+
+def _by_rule(proven: Any, rule: str) -> set[tuple[str, int]]:
+    return {(s.state, s.entity) for s in proven if s.settled_by[0].rule == rule}
+
+
+@pytest.mark.parametrize("build", [180059, 185872, 188329])
+@pytest.mark.parametrize(
+    ("civilisation", "technology"),
+    [
+        pytest.param(_SICILIANS, 197, id="sicilians-pikeman"),
+        pytest.param(_SICILIANS, 429, id="sicilians-halberdier"),
+        pytest.param(_SICILIANS, 753, id="sicilians-753"),
+        pytest.param(_BULGARIANS, 678, id="bulgarians-678"),
+        pytest.param(_GOTHS, 365, id="goths-365"),
+        pytest.param(_HUNS, 2, id="huns-2"),
+    ],
+)
+def test_a_research_a_tree_places_at_two_buildings_proves_neither(
+    build: int, civilisation: int, technology: int
+) -> None:
+    proven = _of(civilisation, _researched(10, technology), build=build)
+
+    assert _by_rule(proven, "P7") == set()
+
+
+def test_a_research_a_tree_places_at_one_building_still_proves_it() -> None:
+    assert ("building", 562) in _by_rule(_of(_MAYANS, _researched(10, 202)), "P7")
+
+
+@pytest.mark.parametrize("objects", [(600,), (599, 600)])
+def test_what_the_recording_states_of_the_object_silences_the_research_from_it(
+    objects: tuple[int, ...],
+) -> None:
+    contradicted = _of(_MAYANS, _trained(5, 87, objects), _researched(10, 202))
+    agreed = _of(_MAYANS, _trained(5, 562, objects), _researched(10, 202))
+    elsewhere = _of(_MAYANS, _trained(5, 87, (599,)), _researched(10, 202))
+
+    assert _by_rule(contradicted, "P7") == set()
+    # The agreeing order proves the building first, by the type it states.
+    assert ("building", 562) in _by_rule(agreed, "P2")
+    assert ("building", 562) in _by_rule(elsewhere, "P7")
+
+
+@pytest.mark.parametrize("announced", [False, True])
+def test_a_town_center_placed_at_once_proves_no_age(announced: bool) -> None:
+    events = [_placed(20_000, 621)]
+    if announced:
+        events.append(_age(900_000, "castle"))
+
+    proven = _of(_FRANKS, *events)
+
+    assert [s for s in proven if s.state == "age"] == []
+
+
+def test_another_order_of_the_castle_age_still_proves_it() -> None:
+    proven = _of(_FRANKS, _placed(20_000, 82))
+
+    assert [s.entity for s in proven if s.state == "age"] == [3]
+
+
+@pytest.mark.parametrize("stated", [-1, 0, 65535])
+def test_a_type_that_is_no_building_proves_nothing(stated: int) -> None:
+    assert _by_rule(_of(_FRANKS, _trained(10, stated)), "P2") == set()

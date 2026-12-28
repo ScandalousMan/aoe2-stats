@@ -349,7 +349,7 @@ def test_a_civilisation_the_snapshot_cannot_name_keeps_only_the_stated_building(
     assert _rows(events) == [(1, "building", _ARCHERY_RANGE, 1000, "P2", 1)]
 
 
-def test_a_build_with_no_snapshot_still_proves_the_building_an_order_states() -> None:
+def test_a_build_with_no_snapshot_proves_nothing() -> None:
     events = [
         _start(_FRANKS, build=_NO_SNAPSHOT_BUILD),
         _train(1000, _ARCHER, _ARCHERY_RANGE),
@@ -357,16 +357,16 @@ def test_a_build_with_no_snapshot_still_proves_the_building_an_order_states() ->
         _research(3000, _DOUBLE_BIT_AXE),
     ]
 
+    # Nothing says that the stated type is a building.
+    assert _rows(events) == []
+
+
+def test_an_unknown_ordered_id_is_published_as_stated_and_an_unknown_building_is_not() -> None:
+    events = [_start(_FRANKS), _train(1000, 999_999, _ARCHERY_RANGE)]
+
     assert _rows(events) == [(1, "building", _ARCHERY_RANGE, 1000, "P2", 1)]
-    (state,) = _dumps(events)
-    assert state["settled_by"][0]["facts"]["order_entity"] == _ARCHER
-
-
-def test_an_id_the_knowledge_base_does_not_know_is_published_as_the_order_states_it() -> None:
-    events = [_start(_FRANKS), _train(1000, 999_999, 888_888)]
-
-    assert _rows(events) == [(1, "building", 888_888, 1000, "P2", 1)]
     assert _dumps(events)[0]["settled_by"][0]["facts"]["order_entity"] == 999_999
+    assert _rows([_start(_FRANKS), _train(1000, 999_999, 888_888)]) == []
 
 
 def test_cancellations_deletions_and_commands_prove_nothing() -> None:

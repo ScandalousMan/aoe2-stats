@@ -57,7 +57,7 @@ import logging
 import shutil
 import uuid
 from collections.abc import Awaitable, Callable, Iterator, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -1462,6 +1462,16 @@ class _BuildNamingExtractor(_FakeExtractor):
         super().__init__(**kwargs)
         self._build = build
         self._queued_unit_id = queued_unit_id
+
+    def extract(self, zip_bytes: bytes) -> _FakeMatchTimeline:
+        """The document lists whom the stream seats, as a real extraction's does."""
+        timeline = super().extract(zip_bytes)
+        if self._queued_unit_id is None:
+            return timeline
+        seated = _FakeParticipantTimeline(
+            profile_id=1, player_number=1, civ_id=_FRANKS_RAW_ID, resolved_team_id=1
+        )
+        return replace(timeline, participants=(seated,))
 
     def events(self, zip_bytes: bytes, report: Any = None) -> Iterator[CanonicalEvent]:
         if self._build is None:

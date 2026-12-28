@@ -117,7 +117,14 @@ Run before the object is written, like the first ten.
 | 17 | No settlement names a deduction rule but D-WIN-1, no estimate is present, and `inferred` holds no datum but 006's group silence (added 2026-12-28, T994; 15 and 16 are [estimates.md](./estimates.md)'s). | FR-041, SC-017 |
 
 Rule 13 also checks that a proven state carries one settlement whose `facts` are exactly
-`order_kind`, `order_entity` and `order_clock_ms`, the last equal to `value`.
+`order_kind`, `order_entity` and `order_clock_ms`, the last equal to `value`. It refuses a proven
+state whose `state` is not `age`, `building` or `technology`; whose `entity` is not a non-negative
+integer, or an age outside 2 to 4; whose `participant` the document does not list; whose settlement's
+`at_ms` differs from `value`, or whose rule settles something that does not prove that `state` (read
+from the rules registry); that states the same participant, state and entity twice; or whose
+`effects` is not empty, since no proof states one. It also refuses an `ages_reached` key outside 2 to
+4, a `stock_totals` key that is not a clock in digits, and a negative value under either (added
+2026-12-28, T994).
 
 Rule 11 is tested the way 006 tested rule 6: a reconstructed value placed at an observed path, and
 an observed value placed inside `reconstructed`, each rejected.
