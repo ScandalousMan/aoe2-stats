@@ -232,6 +232,7 @@ class _Entry:
     status: str = "published"
     non_claim: str | None = None
     requires_knowledge: tuple[str, ...] = ()
+    engine: int | None = None
 
 
 @dataclasses.dataclass(frozen=True)

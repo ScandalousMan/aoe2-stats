@@ -2,8 +2,9 @@
 ``specs/008-match-reconstruction/contracts/reconstruction-document.md`` (rules 11 to 14).
 
 Run by the analyzer before an analysis is written. It takes the register as a mapping of datum id
-to a duck-typed entry (``path``, ``tier``, ``status``, ``non_claim``, ``requires_knowledge``), so it
-depends on nothing but the tier type. It reports every violated rule, not only the first.
+to a duck-typed entry (``path``, ``tier``, ``status``, ``non_claim``, ``requires_knowledge``,
+``engine``), so it depends on nothing but the tier type. It reports every violated rule, not only
+the first.
 """
 
 from __future__ import annotations
@@ -65,6 +66,8 @@ class Entry(Protocol):
     def non_claim(self) -> str | None: ...
     @property
     def requires_knowledge(self) -> tuple[str, ...]: ...
+    @property
+    def engine(self) -> int | None: ...
 
 
 class RuleEntry(Protocol):
@@ -96,6 +99,8 @@ class DocumentInvalid(ValueError):
 _WILDCARD_VALUES: dict[str, type] = {
     "engine.deps.*": str,
     "participants[].age_up_commands.*": int,
+    # A resource name to the stockpile the recording states at the start.
+    "participants[].starting_resources.*": int,
     # The display names served beside a stored document (T709a): an id to the snapshot's name for
     # it, one block per entity kind.
     "knowledge_names.technology.*": str,
@@ -370,6 +375,14 @@ def validate(
             continue
         if _blank(prov.get("method")):
             fail(4, f"provenance of {datum!r} names no method")
+        # FR-047: the engine marker is the register's, or absent where the register states none.
+        engine = register[datum].engine
+        marker = prov.get("engine")
+        if engine is None:
+            if "engine" in prov:
+                fail(3, f"provenance of {datum!r} names an engine the register does not")
+        elif type(marker) is not int or marker != engine:
+            fail(3, f"provenance of {datum!r} must carry 'engine': {engine}, not {marker!r}")
         try:
             tier = Tier(prov.get("tier"))
         except ValueError:

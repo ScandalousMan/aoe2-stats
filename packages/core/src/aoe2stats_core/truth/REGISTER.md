@@ -661,12 +661,14 @@ Read from the recording after decoding an encoded field.
 
 ### `participant.starting_resources`
 
-- status: planned
+- status: published
 - source: the first entries of the participant's starting attribute array: food, wood, stone and gold
 - method: read from the decoded attribute array in the engine's own resource order
+- engine: 1
+- document path: `participants[].starting_resources.*`
 - requires knowledge: none
 - depends on: `participant.starting_attributes`
-- validation: packages/replay-engine/tests — golden starting attributes (feature 008)
+- validation: packages/replay-engine/tests — golden starting attributes (feature 008); apps/analyzer/tests/test_starting_resources.py
 - evidence: specs/006-replay-analysis-foundations/research.md D1
 
 ### `event.starting_attributes.values`

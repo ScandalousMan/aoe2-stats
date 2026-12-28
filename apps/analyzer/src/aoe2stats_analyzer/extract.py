@@ -29,6 +29,11 @@ version, because the web reader requires it there.
   invite being read as "nothing was lost", which no recording can say.
 - `knowledge_gaps` (FR-035 to FR-037): the coverage pass's output, verbatim.
 
+**Starting resources** (008, FR-026) are `participants[].starting_resources`, read by the
+reconstruction package from the canonical events; a participant with no `starting-attributes`
+event has no such field. A provenance entry repeats the `engine` its register entry states
+(FR-047).
+
 **Where a value may be written is structural, not checked afterwards (FR-011, T656).** A datum at
 an ordinary document path passes `aoe2stats_core.truth.placement.require_outside_inferred` when
 its provenance entry is written, which refuses inferred and predicted; the `inferred` block is
@@ -54,6 +59,7 @@ from aoe2stats_core.replay.events import (
     CanonicalEvent,
     EventKind,
     MatchStartedPayload,
+    StartingAttributesPayload,
 )
 from aoe2stats_core.truth.identity import NOT_APPLICABLE, AnalysisIdentity
 from aoe2stats_core.truth.placement import (
@@ -79,7 +85,9 @@ from aoe2stats_reconstruction.document import (
     SCHEMA_VERSION as RECONSTRUCTION_SCHEMA_VERSION,
 )
 from aoe2stats_reconstruction.document import reconstructed_block, reconstruction_engine
+from aoe2stats_reconstruction.invariants import check_invariants
 from aoe2stats_reconstruction.rules import RULES
+from aoe2stats_reconstruction.starting import starting_resource_records, starting_states
 from aoe2stats_replay_engine.dependencies import EngineDependencyError
 from aoe2stats_replay_engine.silence import GroupSilenceEpisode, compute_group_silence_episodes
 
@@ -114,6 +122,8 @@ ANALYTICS_VERSION = (
 #: method is exactly what FR-009 forbids, so a datum the register publishes without a method here
 #: fails loudly at build time instead of being labelled by default.
 _METHODS: tuple[tuple[str, Method], ...] = (
+    # Listed before `participant.`, whose method it is not: the first prefix that matches wins.
+    ("participant.starting_resources", Method("starting-state.read", "1")),
     ("document.", Method("analyzer-constant.write", "1")),
     ("match.", Method("request.copy", "1")),
     ("source_recording.", Method("retention-record.copy", "1")),
@@ -255,6 +265,7 @@ def build_document(
         extracted_at=extracted_at,
         engine_dependencies=extractor.engine_dependencies,
     )
+    _add_starting_resources(document, events)
 
     gaps = tuple(coverage(events))
     episodes = compute_group_silence_episodes(events)
@@ -275,6 +286,35 @@ def build_document(
     document["provenance"] = _provenance(document, episodes)
     document["knowledge_gaps"] = [_gap_record(gap) for gap in gaps]
     return document
+
+
+def _add_starting_resources(document: dict[str, Any], events: Sequence[CanonicalEvent]) -> None:
+    """Set `starting_resources` on each participant the stream states them for.
+
+    `starting_states` reads the canonical stream in its JSON mapping, so the two event kinds it
+    reads are converted here from the events already held. Only its resources are published. The
+    reconstruction's `starting-resources-agree` check runs first (FR-017) and a breach raises; the
+    knowledge base states no stockpile today, so the check has nothing to compare.
+    """
+    if not any(isinstance(event.payload, StartingAttributesPayload) for event in events):
+        return  # nothing to publish or to compare, so the lobby is not read
+    canonical = {
+        "events": [
+            {
+                "kind": event.kind.value,
+                "participant": event.participant,
+                "payload": dataclasses.asdict(event.payload),
+            }
+            for event in events
+            if isinstance(event.payload, (MatchStartedPayload, StartingAttributesPayload))
+        ]
+    }
+    check_invariants(starting_resource_records(canonical))
+    states = starting_states(canonical)
+    for participant in document["participants"]:
+        state = states.get(participant["player_number"])
+        if state is not None and state.resources is not None:
+            participant["starting_resources"] = dict(state.resources)
 
 
 def validate_document(
@@ -581,6 +621,8 @@ def _provenance(
                 "method": _method_for(entry.id),
                 "inputs": list(entry.depends_on),
             }
+            if entry.engine is not None:
+                provenance[entry.id]["engine"] = entry.engine
     if episodes:
         silence = episodes[0].provenance
         provenance[_SILENCE_DATUM] = {

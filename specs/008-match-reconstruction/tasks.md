@@ -735,7 +735,7 @@ total of unspent resources; nothing that rests on a hypothesis.
       `packages/reconstruction/src/aoe2stats_reconstruction/rules.py` and in contracts/rules.md first.
       D-TECH-1 stays in the registry and settles nothing published. Bump the reconstruction version;
       delete T991's markers.
-- [ ] T993 [US7] Run T966 and T967 (the two seen data) as they are written. Run the starting-resources half of T984, handing nothing to the
+- [x] T993 [US7] Run T966 and T967 (the two seen data) as they are written. Run the starting-resources half of T984, handing nothing to the
       estimates (FR-026, FR-027, FR-030).
 - [ ] T994 [US7] Publish, one commit: ages reached, stock totals, proven states, seen data and starting
       resources, in the shape contracts/reconstruction-document.md gives under "Engine 1", with their

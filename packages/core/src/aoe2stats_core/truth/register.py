@@ -26,7 +26,9 @@ _WEAK_TIERS = frozenset({Tier.INFERRED, Tier.PREDICTED})
 _ND_FIELDS = ("reason", "impact", "approximation", "approximation_acceptable", "would_change_if")
 _OPTIONAL = ("path", "non_claim", "blocked_on", "confidence_method", *_ND_FIELDS)
 _REQUIRED = ("classification", "status", "source", "method", "validation", "evidence")
-_KNOWN = frozenset({*_REQUIRED, *_OPTIONAL, "requires_knowledge", "depends_on"})
+_KNOWN = frozenset({*_REQUIRED, *_OPTIONAL, "requires_knowledge", "depends_on", "engine"})
+# The engines whose data name themselves in a document (008, FR-047).
+_ENGINES = frozenset({1})
 
 _ID_SHAPE = re.compile(r"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$")
 _BANNED_TOKENS = frozenset({"times", "built"})
@@ -60,6 +62,8 @@ class Entry:
     approximation: str | None = None
     approximation_acceptable: str | None = None
     would_change_if: str | None = None
+    #: The engine a datum's values come from, repeated in the document's provenance.
+    engine: int | None = None
 
     @property
     def tier(self) -> Tier | None:
@@ -141,6 +145,9 @@ def _build_entry(datum_id: str, raw: Mapping[str, Any]) -> Entry:
         )
     if status not in STATUSES:
         raise RegisterError(f"{datum_id}: status {status!r} is outside {sorted(STATUSES)}")
+    engine = raw.get("engine")
+    if engine is not None and (type(engine) is not int or engine not in _ENGINES):
+        raise RegisterError(f"{datum_id}: engine must be one of {sorted(_ENGINES)}")
     entry = Entry(
         id=datum_id,
         classification=classification,
@@ -152,6 +159,7 @@ def _build_entry(datum_id: str, raw: Mapping[str, Any]) -> Entry:
         validation=str(raw["validation"]),
         evidence=str(raw["evidence"]),
         **{k: _text(datum_id, raw, k) for k in _OPTIONAL},
+        engine=engine,
     )
     if classification == NON_DETERMINABLE:
         for key in _ND_FIELDS:
@@ -290,6 +298,8 @@ def _render_entry(entry: Entry) -> list[str]:
             f"- would change if: {entry.would_change_if}",
         ]
     lines += [f"- source: {entry.source}", f"- method: {entry.method}"]
+    if entry.engine is not None:
+        lines.append(f"- engine: {entry.engine}")
     if entry.path:
         lines.append(f"- document path: `{entry.path}`")
     if entry.non_claim:

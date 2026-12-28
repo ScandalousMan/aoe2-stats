@@ -684,12 +684,14 @@ evidence = "specs/006-replay-analysis-foundations/research.md D1"
 
 [datum."participant.starting_resources"]
 classification = "decoded"
-status = "planned"
+status = "published"
+path = "participants[].starting_resources.*"
+engine = 1
 source = "the first entries of the participant's starting attribute array: food, wood, stone and gold"
 method = "read from the decoded attribute array in the engine's own resource order"
 requires_knowledge = []
 depends_on = ["participant.starting_attributes"]
-validation = "packages/replay-engine/tests — golden starting attributes (feature 008)"
+validation = "packages/replay-engine/tests — golden starting attributes (feature 008); apps/analyzer/tests/test_starting_resources.py"
 evidence = "specs/006-replay-analysis-foundations/research.md D1"
 
 [datum."event.starting_attributes.values"]

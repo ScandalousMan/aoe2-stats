@@ -146,9 +146,16 @@ def test_the_committed_golden_timeline_is_still_reproduced_field_for_field(
     document: dict[str, Any],
 ) -> None:
     golden = json.loads(_FIXTURE_TIMELINE.read_text(encoding="utf-8"))
+    # `starting_resources` is the reconstruction's (008), added to each participant beside the
+    # timeline's fields; `test_starting_resources.py` checks it against the canonical goldens.
+    participants = [
+        {key: value for key, value in participant.items() if key != "starting_resources"}
+        for participant in document["participants"]
+    ]
+    published = {**document, "participants": participants}
     for key, value in golden.items():
-        if key in document:
-            assert document[key] == value, key
+        if key in published:
+            assert published[key] == value, key
 
 
 def test_the_document_is_json_native_so_the_validator_sees_what_the_reader_parses(
