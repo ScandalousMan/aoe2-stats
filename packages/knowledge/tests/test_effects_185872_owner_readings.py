@@ -44,7 +44,7 @@ from aoe2stats_knowledge import effects, gaps, query, snapshot
 _PACKAGE = "aoe2stats_knowledge"
 _DIRECTORY = "aoe2techtree-185872-owner-readings"
 #: What the build resolves to since 008 T989.
-_CURRENT = "aoe2techtree-185872-age-withdrawal"
+_CURRENT = "aoe2techtree-185872-prerequisites"
 _SIXTH_DIRECTORY = "aoe2techtree-185872-civilisations-56"
 _SIXTH_DIGEST = "sha256:b247190134e69b46e5111487db0ff98514df9ceb41bcd4f926a7278fbedd952f"
 _BUILD = 185872
@@ -172,7 +172,9 @@ def test_the_seventh_snapshot_stays_in_a_chain_that_validates() -> None:
     assert isinstance(resolved, snapshot.Snapshot)
     assert resolved.directory == _CURRENT
     seventh = snapshot.load_snapshot(_DIRECTORY)
-    assert resolved.supersedes == seventh.identity.digest
+    withdrawal = snapshot.load_snapshot("aoe2techtree-185872-age-withdrawal")
+    assert resolved.supersedes == withdrawal.identity.digest
+    assert withdrawal.supersedes == seventh.identity.digest
     assert seventh.promoted
     assert seventh.supersedes == _SIXTH_DIGEST
     assert seventh.identity.describes_build == _BUILD

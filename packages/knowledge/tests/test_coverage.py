@@ -451,7 +451,7 @@ def test_recording_3_resolves_to_the_snapshot_that_closed_its_last_blocker() -> 
 
     resolved = snapshot.snapshot_for(185872)
     assert isinstance(resolved, snapshot.Snapshot)
-    assert resolved.directory == "aoe2techtree-185872-age-withdrawal"
+    assert resolved.directory == "aoe2techtree-185872-prerequisites"
     assert not _RECORDING_3_ENUMERATED_BLOCKING_GAPS
 
 
@@ -463,7 +463,7 @@ def test_recordings_1_and_2_resolve_to_the_snapshot_that_carried_the_readings_ba
 
     resolved = snapshot.snapshot_for(_BUILD)
     assert isinstance(resolved, snapshot.Snapshot)
-    assert resolved.directory == "aoe2techtree-180059-owner-readings"
+    assert resolved.directory == "aoe2techtree-180059-prerequisites"
     assert not _RECORDING_1_ENUMERATED_BLOCKING_GAPS
     assert not _RECORDING_2_ENUMERATED_BLOCKING_GAPS
 
@@ -520,9 +520,8 @@ def test_removing_a_required_field_withholds_only_its_dependent_values() -> None
     output is the gap list the document publishes") — it does not also hand back the values that
     *did* resolve. So "every independent value is still produced" is proven the only way the
     return value can prove it: the gap list contains the Market's missing cost for Saracens, plus
-    (T652y) one structural `prerequisites` gap per entity queried — `rules.json` carries no
-    `prerequisites` field at all any more, so `_field_present` refuses it for every entity,
-    independent of this mutation, the Mill's own untouched query included. Every other query the
+    one `prerequisites` gap for the Mill, for which no prerequisite row is stated (008 T989; the
+    Market's row is), independent of this mutation. Every other query the
     pass must have made — the Market's four other fields, and the Mill's other five — produced no
     gap at all, which is only possible if each one resolved to a real answer.
     """
@@ -577,11 +576,9 @@ def test_removing_a_required_field_withholds_only_its_dependent_values() -> None
     prerequisites_gaps = [g for g in result if g.field == "prerequisites"]
     other_gaps = [g for g in result if g.field != "prerequisites"]
 
-    # T652y: `prerequisites` always refuses — see this test's own docstring — so both entities
-    # queried (Market, Mill) gap it regardless of the mutation, `informational` (D7: the one
-    # register entry that named the field is `blocked`), never the mutation's own signal.
+    # 008 T989: the Market's prerequisite is stated and the Mill's is not, whatever the mutation;
+    # `informational` (D7: the one register entry that named the field is `blocked`).
     assert {(g.entity_id, g.severity) for g in prerequisites_gaps} == {
-        (_MARKET_ID, "informational"),
         (_MILL_ID, "informational"),
     }, f"got {prerequisites_gaps!r}"
 

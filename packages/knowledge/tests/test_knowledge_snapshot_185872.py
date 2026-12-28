@@ -214,10 +214,12 @@ def test_the_build_resolves_to_the_newest_snapshot_of_its_chain() -> None:
 
     assert isinstance(resolved, snapshot.Snapshot)
     assert resolved.promoted
-    assert resolved.directory == "aoe2techtree-185872-age-withdrawal"
-    # 008 T989: it supersedes the seventh, which supersedes the sixth.
+    assert resolved.directory == "aoe2techtree-185872-prerequisites"
+    # 008 T989: two more snapshots follow the seventh, which supersedes the sixth.
     seventh = snapshot.load_snapshot("aoe2techtree-185872-owner-readings")
-    assert resolved.supersedes == seventh.identity.digest
+    withdrawal = snapshot.load_snapshot("aoe2techtree-185872-age-withdrawal")
+    assert resolved.supersedes == withdrawal.identity.digest
+    assert withdrawal.supersedes == seventh.identity.digest
     assert seventh.supersedes == _SIXTH_DIGEST
     assert resolved.identity.digest not in (
         _FIRST_DIGEST,

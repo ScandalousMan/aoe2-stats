@@ -809,7 +809,14 @@ against keeping one measurement in two homes.
   assessment. Each tree entry's `link_id`/`link_node_type` is the tech-tree screen's display link,
   not the game's own prerequisite rule: Hand Cannoneer links to node 6 in Bohemians' tree alone,
   where the game requires Chemistry in every civilisation (research.md D3, T652y).
-  `packages/knowledge` does not carry a `prerequisites` field for this reason.
+  `packages/knowledge` derives no prerequisite from them.
+- **Prerequisites (amended 2026-12-27, 008 T989)**: the vendored packs' help strings
+  (`strings.en.json`) state some prerequisites in words: what one building or technology is
+  required for or unlocks, and a civilisation that needs no building. `packages/knowledge`
+  transcribes those, per build, in each current snapshot's `prerequisites.toml`; every other
+  prerequisite is not stated. The ruling above, that tree links are not prerequisites, stands.
+  Liquipedia and the Fandom wiki refused automated reading on 2026-12-27 (403 and 402), so nothing
+  was taken from either.
 - **Starting objects (read 2026-11-17, T925)**: the vendored pack's `data.json` carries no
   starting units or buildings, and no lobby preset. Its civilisation help strings
   (`strings.en.json`, the commit that implements build 188329) state, in words, the starting

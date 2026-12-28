@@ -13,7 +13,8 @@ aoe2techtree/`, the vendored `SiegeEngineers/aoe2techtree` format):
   live only in the 53 per-civilisation `trees/<CIV>.json` files. (The trees also carry a `link_id`/
   `link_node_type` per entry; earlier revisions of this module read it as a prerequisite, but it is
   the tech-tree screen's display link, not a game rule — research.md D3 — so T652y stopped reading
-  it here at all. `rules.json` carries no `prerequisites` field; see `query.prerequisites`.)
+  it here at all. `rules.json` carries no `prerequisites` field; `query.prerequisites` reads the
+  snapshot's `prerequisites.toml`.)
 - `data.json`'s fourth table, `data.unit_upgrades`, is keyed by a *unit* id already present in the
   `Unit` table (the unit being upgraded) and carries the *technology* that performs that upgrade —
   its own `Cost`, `ResearchTime`, `internal_name` and, in its `ID` field, **the technology's own

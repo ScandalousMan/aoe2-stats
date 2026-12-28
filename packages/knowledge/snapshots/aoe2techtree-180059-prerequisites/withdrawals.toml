@@ -1,0 +1,9 @@
+# Values of `rules.json` this snapshot does not answer (008 T989). `rules.json` stays the
+# normaliser's own output; the query answers a gap instead of the value named here.
+[[withdrawal]]
+kind = "unit"
+id = "1658"
+field = "age_requirement"
+reason = "rules.json states Castle Age (3), the value build 185872's rules.json states, read from the same source, and which committed recording 511523321 of that build contradicts. No committed recording of build 180059 orders this unit, so nothing shows the value holds here either. No right value is stated here."
+owner_task = "006 T851"
+withdrawn_on = "2026-12-27"

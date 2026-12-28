@@ -14,7 +14,7 @@ of the age-up that reaches that age (technology 101, 102, 103 for ages 2, 3, 4) 
 before the order. An entity that needs the first age needs no click. Nothing here restates a
 measurement: the goldens and the knowledge base are read, and the assertion is the rule.
 
-**The one exemption.** On builds 185872 and 188329 the knowledge base withdraws the
+**The one exemption.** On builds 180059, 185872 and 188329 the knowledge base withdraws the
 `age_requirement` of the Sicilian unit 1658 (the value in force was contradicted by a committed
 recording; the right one is 006's task T851), so it answers a gap, and a gap proves nothing. The
 scan skips that one entity's gap, by name. A gap on any other entity fails, and so does an answer
@@ -54,7 +54,7 @@ class _Order:
 
 #: The one entity whose age is withdrawn, and the builds it is withdrawn on.
 _WITHDRAWN: Final[tuple[str, str]] = ("unit", "1658")
-_WITHDRAWN_BUILDS: Final[tuple[int, ...]] = (185872, 188329)
+_WITHDRAWN_BUILDS: Final[tuple[int, ...]] = (180059, 185872, 188329)
 
 
 _GOLDENS: Final[tuple[Path, ...]] = tuple(sorted(_FIXTURES.glob("*.canonical.json")))

@@ -77,7 +77,14 @@ def test_the_snapshot_adds_the_withdrawal_and_copies_the_rest(new: str, old: str
         assert (_SNAPSHOTS / new / name).read_bytes() == (_SNAPSHOTS / old / name).read_bytes()
 
 
-@pytest.mark.parametrize("build", [185872, 188329])
+def test_build_180059_withdraws_it_beside_its_prerequisites() -> None:
+    """No age-withdrawal snapshot of its own: the prerequisites snapshot carries the row."""
+    loaded = load_snapshot("aoe2techtree-180059-prerequisites")
+    assert [(row.id, row.owner_task) for row in loaded.withdrawals] == [("1658", "006 T851")]
+    assert not load_snapshot("aoe2techtree-180059-owner-readings").withdrawals
+
+
+@pytest.mark.parametrize("build", [180059, 185872, 188329])
 def test_the_withdrawn_age_is_a_gap_for_every_modelled_civilisation(build: int) -> None:
     resolved = snapshot.snapshot_for(build)
     assert isinstance(resolved, snapshot.Snapshot)

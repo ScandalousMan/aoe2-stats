@@ -706,7 +706,7 @@ total of unspent resources; nothing that rests on a hypothesis.
       `packages/replay-engine/src/aoe2stats_replay_engine/checkpoints.py`, behind the engine's
       interface. Tested on the three recordings against the values feature 009 recorded, on a truncated
       block and on a tampered one (FR-045). Regenerates the goldens, so it follows T987.
-- [ ] T989 [P] [US7] Two commits. First, supersede the `age_requirement` of the Sicilian unit research R3
+- [x] T989 [P] [US7] Two commits. First, supersede the `age_requirement` of the Sicilian unit research R3
       names with an open gap on builds 185872 and 188329, and in
       `packages/knowledge/tests/test_age_proof_consistency.py` delete its strict expected failure and
       let the scan skip that one entity's gap, by name: the value in force makes P1 prove an age

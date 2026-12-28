@@ -1,0 +1,32 @@
+# The prerequisites snapshot for game build 188329 (008 T989, FR-044, 2026-12-27). It supersedes
+# `aoe2techtree-188329-age-withdrawal` and adds one file, `prerequisites.toml`. Every other data file
+# is the superseded snapshot's, byte for byte. That snapshot stays installed, promoted and loadable
+# by identity (SC-005).
+[snapshot]
+source = "aoe2techtree"
+source_version = "e56728e76b7d08301fba7b18d5f16bc8554c109a"
+describes_build = 188329
+digest = "sha256:0ce6d62524db398a3aed2ce7b40eacd17d7bc8e94538214c513e39a0eb754d12"
+supersedes = "sha256:f567e85b7f6626168ce117dcdc6e44076ac1d56af14f8a64644570ad51f60850"
+promoted = true
+normaliser_version = 2
+civilisations_modelled = ["Franks", "Teutons", "Persians", "Saracens", "Malians", "Tatars", "Slavs", "Sicilians", "Britons", "Goths", "Japanese", "Chinese", "Byzantines", "Turks", "Vikings", "Mongols", "Celts", "Spanish", "Aztecs", "Mayans", "Huns", "Koreans", "Italians", "Hindustanis", "Incas", "Magyars", "Portuguese", "Ethiopians", "Berbers", "Khmer", "Malay", "Burmese", "Vietnamese", "Bulgarians", "Cumans", "Lithuanians", "Burgundians", "Poles", "Bohemians", "Dravidians", "Bengalis", "Gurjaras", "Romans", "Armenians", "Georgians", "Shu", "Wu", "Wei", "Jurchens", "Khitans", "Muisca", "Mapuche", "Tupi", "Saxons", "Varangians", "Danes"]
+
+[validation]
+method = "help-string-transcription"
+checked_against = """\
+aoe2techtree-188329-age-withdrawal (digest sha256:f567e85b7f6626168ce117dcdc6e44076ac1d56af14f8a64644570ad51f60850): `rules.json`, `effects.toml`, `aliases.toml`, `disagreements.toml`, `starting_objects.toml`, `withdrawals.toml` are copied byte for byte, so each value is validated \
+as that snapshot's own [validation] record says, or the record of the one it superseded, and no \
+further. The one addition, prerequisites.toml, transcribes sentences of the vendored pack's \
+English help strings; packages/knowledge/tests/test_prerequisites.py checks each sentence against \
+the pack and each named entity against rules.json and the civilisation's tree.\
+"""
+performed_by = "the 008 T989 implementer (an AI agent working for the repository owner); no person has reviewed it yet"
+performed_at = "2026-12-27"
+not_checked = """\
+No prerequisite was compared with the game or with a source independent of the pack: Liquipedia \
+and the Fandom wiki refused automated reading on 2026-12-27. No carried value was read again. \
+The help strings' civilisation bonuses were read for anything that changes a stated row; an \
+effect of a bonus that no string mentions cannot be found that way. What is not stated in \
+prerequisites.toml is not known.\
+"""
