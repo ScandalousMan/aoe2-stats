@@ -537,14 +537,14 @@ describe('AnalysisTimeline, the proven values (§11)', () => {
     for (const sentence of [
       'Unknown. No order in this recording proves a building.',
       'Unknown. No order in this recording proves a technology.',
-      'This player gave no order from a building in this recording.',
-      "This player's commands name no unit in this recording.",
+      'This player gave no unit or research order from a building in this recording.',
+      'No command that can be read lists a unit of this player.',
       'Unknown. This recording has no readable resource checkpoint.',
       'Starting resources: unknown',
       'At least one of each was there by the time shown, maybe earlier. Later is unknown.',
       'Each was there by the time shown, maybe earlier.',
-      'The first and last order given from each building. Not when it appeared or was lost.',
-      'The first and last command naming each unit. Not when it appeared or died. Its type is unknown.',
+      'The first and last unit or research order given from each building. Not when it appeared or was lost.',
+      'The first and last command that lists each one, among the commands that can be read. Not when it appeared or died. Its type is unknown, and some may be buildings.',
     ]) {
       expect(screen.getByText(sentence)).toBeInTheDocument()
     }
@@ -899,8 +899,8 @@ describe('AnalysisTimeline, the proven values (§11)', () => {
       'No arrival announced in this recording',
       'Unknown. No order in this recording proves a building.',
       'Unknown. No order in this recording proves a technology.',
-      'This player gave no order from a building in this recording.',
-      "This player's commands name no unit in this recording.",
+      'This player gave no unit or research order from a building in this recording.',
+      'No command that can be read lists a unit of this player.',
       'This player ordered no age up in this recording.',
       'This player placed no building in this recording, walls not counted.',
       'No unit order by this player could be read in this recording.',

@@ -561,8 +561,8 @@ function BuildingsSeenList({ items }: { items: SeenObjectData[] }) {
     <ListSection
       labelId={labelId}
       label="Producing buildings seen"
-      note="The first and last order given from each building. Not when it appeared or was lost."
-      emptyText="This player gave no order from a building in this recording."
+      note="The first and last unit or research order given from each building. Not when it appeared or was lost."
+      emptyText="This player gave no unit or research order from a building in this recording."
     >
       {items.map((object) => (
         <SeenRow key={object.objectId} object={object} />
@@ -583,12 +583,12 @@ function UnitsSeenList({ items, headingId }: { items: SeenObjectData[]; headingI
         Units seen
       </p>
       <p id={noteId} className={cx('mt-1', SUPPORTING_LINE)}>
-        The first and last command naming each unit. Not when it appeared or died. Its type is
-        unknown.
+        The first and last command that lists each one, among the commands that can be read. Not
+        when it appeared or died. Its type is unknown, and some may be buildings.
       </p>
       {items.length === 0 ? (
         <p className={cx('mt-2', UNKNOWN_LINE)}>
-          This player's commands name no unit in this recording.
+          No command that can be read lists a unit of this player.
         </p>
       ) : (
         <>

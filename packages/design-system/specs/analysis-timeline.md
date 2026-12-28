@@ -650,15 +650,15 @@ Two lists per column. A seen object has a number and no known type, so it reads 
 through `UnresolvedIdentifier` with the label "Object". It is never "Building ID" or "Unit ID", which
 §3.2 keeps for types.
 
-| Part             | Producing buildings                                                                  | Units                                                                                           |
-| ---------------- | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
-| Label            | Producing buildings seen                                                             | Units seen                                                                                      |
-| Note             | The first and last order given from each building. Not when it appeared or was lost. | The first and last command naming each unit. Not when it appeared or died. Its type is unknown. |
-| Row              | Object ID `<n>` — first `<m:ss>`, last `<m:ss>`                                      | the same                                                                                        |
-| One clock only   | Object ID `<n>` — once, at `<m:ss>`                                                  | the same                                                                                        |
-| Named by another | does not occur                                                                       | a second line: "Named by `<alias>`'s commands from `<m:ss>`."                                   |
-| When it is empty | This player gave no order from a building in this recording.                         | This player's commands name no unit in this recording.                                          |
-| How it shows     | every row                                                                            | label, note and the button "Units (`<n>`)"; the rows appear below the button when it is pressed |
+| Part             | Producing buildings                                                                                   | Units                                                                                                                                                              |
+| ---------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Label            | Producing buildings seen                                                                              | Units seen                                                                                                                                                         |
+| Note             | The first and last unit or research order given from each building. Not when it appeared or was lost. | The first and last command that lists each one, among the commands that can be read. Not when it appeared or died. Its type is unknown, and some may be buildings. |
+| Row              | Object ID `<n>` — first `<m:ss>`, last `<m:ss>`                                                       | the same                                                                                                                                                           |
+| One clock only   | Object ID `<n>` — once, at `<m:ss>`                                                                   | the same                                                                                                                                                           |
+| Named by another | does not occur                                                                                        | a second line: "Named by `<alias>`'s commands from `<m:ss>`."                                                                                                      |
+| When it is empty | This player gave no unit or research order from a building in this recording.                         | No command that can be read lists a unit of this player.                                                                                                           |
+| How it shows     | every row                                                                                             | label, note and the button "Units (`<n>`)"; the rows appear below the button when it is pressed                                                                    |
 
 Rows are ordered by first clock, then by object number. Units are behind a button because there can be
 hundreds, and an untyped number is the least useful fact in the column.
