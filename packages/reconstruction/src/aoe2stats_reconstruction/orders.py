@@ -7,7 +7,7 @@ nothing to a slot the match start does not list as a participant.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from enum import Enum
 
@@ -48,24 +48,20 @@ class Order:
     source_event: int
 
 
-def fold_orders(events: Iterable[CanonicalEvent]) -> tuple[Order, ...]:
-    """Fold a canonical stream into its orders, in stream order, in a single pass."""
-    build: int | None = None
+def attributed(events: Iterable[CanonicalEvent]) -> Iterator[tuple[int, CanonicalEvent]]:
+    """Each match start, and each event attributed to a participant, with its stream position.
+
+    A resignation itself is not yielded, nor anything of its participant after it, nor anything
+    of a slot the match start does not list.
+    """
     listed: frozenset[int] | None = None
     resigned: set[int] = set()
-    orders: list[Order] = []
-
-    def entity(kind: str, identifier: int) -> EntityRef:
-        if build is None:
-            raise ValueError("the stream names an entity before any match start carries a build")
-        return EntityRef(kind, str(identifier), build)
-
     for index, event in enumerate(events):
         payload = event.payload
         if event.kind is EventKind.MATCH_STARTED and isinstance(payload, MatchStartedPayload):
-            build = payload.build
             # An empty list lists nobody: no slot is a participant (never an observer).
             listed = frozenset(p.slot for p in payload.participants)
+            yield index, event
             continue
         slot = event.participant
         if slot is None:
@@ -75,6 +71,26 @@ def fold_orders(events: Iterable[CanonicalEvent]) -> tuple[Order, ...]:
             continue
         if slot in resigned or (listed is not None and slot not in listed):
             continue
+        yield index, event
+
+
+def fold_orders(events: Iterable[CanonicalEvent]) -> tuple[Order, ...]:
+    """Fold a canonical stream into its orders, in stream order, in a single pass."""
+    build: int | None = None
+    orders: list[Order] = []
+
+    def entity(kind: str, identifier: int) -> EntityRef:
+        if build is None:
+            raise ValueError("the stream names an entity before any match start carries a build")
+        return EntityRef(kind, str(identifier), build)
+
+    for index, event in attributed(events):
+        payload = event.payload
+        if event.kind is EventKind.MATCH_STARTED and isinstance(payload, MatchStartedPayload):
+            build = payload.build
+            continue
+        slot = event.participant
+        assert slot is not None
 
         order: Order | None = None
         if event.kind is EventKind.UNIT_QUEUED and isinstance(payload, UnitQueuedPayload):

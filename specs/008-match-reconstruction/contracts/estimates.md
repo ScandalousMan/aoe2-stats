@@ -64,6 +64,8 @@ rules 006 already has for that tier
   issued as a building; a building is seen at every order that names it, every building of a
   command included (FR-030). `later_named_by` is present only when another participant's commands
   name the same unit afterwards.
+  **Added 2026-12-28 (T994):** the register holds one datum per leaf of the two lists, named in
+  [reconstruction-document.md](./reconstruction-document.md), and `depends_on` names those leaves.
 - **Each estimate has one instance per participant**, so a confidence and a non-claim are stated
   once per participant and not once per unit.
 - **`dated_by`, `last_named`, `last_order`** are indices into the canonical stream: the enemy

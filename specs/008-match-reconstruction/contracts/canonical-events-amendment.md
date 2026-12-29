@@ -64,9 +64,34 @@ Added 2026-12-27 (FR-045; feature 009's report, §6). One event per participant 
 emitted. A block that does not fit the layout yields no event for the rest of that recording, and the
 analysis records that the checkpoints stopped.
 
+## Every command names what it lists
+
+Added 2026-12-28 (FR-030). All fields are additive and empty when the command lists nothing or when
+its payload does not fit its layout: the payload's length must be the header plus four bytes per
+counted id.
+
+| Field | On | Holds |
+| --- | --- | --- |
+| `unit_objects` | `units-commanded` | the units the command is given to, now for every unit command and not only move, interact and order |
+| `building_objects` | `units-commanded` | the objects of a gather point or back to work command |
+| `container_objects` | `units-commanded` | the objects of an ungarrison command, buildings or units |
+| `builder_objects` | `building-placed` | the units ordered to build |
+| `building_objects` | `research-queued`, `research-repeated` | every building the research command names |
+
+The follow command and the one the engine calls Unknown44 become `units-commanded`, of class
+`follow` and `command-44`, where they were `undecoded`. A build payload too short to hold its type
+and position is `undecoded`.
+
+`research-repeated` is a new kind, observed, with the payload of `research-queued`: a research order
+of a technology the same participant already ordered. `research-queued` keeps the first occurrence
+only, so the timeline and every reader of researches are unchanged. The group-silence method still
+reads move, interact and order only.
+
 ## Accounting
 
 006's conservation test is unchanged: no operation is added or lost, because `starting-attributes`
 and `stock-checkpoint` correspond to no operation of their own, an `age-reached` takes the place of the
 `chat` its operation yielded, and `starting-attributes`
 corresponds to no operation and sits outside the count, as `match-started` does.
+A `research-repeated` event takes the place of the collapse its operation was counted as: only a
+repeated resignation is still counted as collapsed.

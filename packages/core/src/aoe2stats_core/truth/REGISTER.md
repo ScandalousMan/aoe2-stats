@@ -24,7 +24,7 @@ These data cannot be known from the recording. Each is stated in full: why, what
 - validation: the absence is re-measured against every newly committed current-patch recording, as docs/data-sources.md section 2 requires
 - evidence: docs/data-sources.md §2
 
-## observed (45)
+## observed (49)
 
 Read directly from the recording.
 
@@ -404,7 +404,7 @@ Read directly from the recording.
 
 - status: planned
 - source: a named field of the research command
-- method: read unchanged; first occurrence collapse
+- method: read unchanged; first occurrence collapse, a later research order of the same technology being a research-repeated event
 - requires knowledge: none
 - depends on: none
 - validation: packages/replay-engine/tests — golden canonical stream (feature 006 phase 3)
@@ -423,12 +423,22 @@ Read directly from the recording.
 ### `event.units_commanded.unit_object_ids`
 
 - status: planned
-- source: the unit identifier list of a move, interact or order command
-- method: read unchanged; other command kinds carry no ids and yield an empty list, never a guess
+- source: the unit identifier list of a command given to units
+- method: read from the engine's field for move, interact and order and from the repository's own payload decoder for the others; a command that lists no unit, or a payload that does not fit its layout, yields an empty list, never a guess
 - requires knowledge: none
 - depends on: none
 - validation: packages/replay-engine/tests — golden canonical stream (feature 006 phase 3)
 - evidence: specs/006-replay-analysis-foundations/research.md D10
+
+### `event.research_queued.building_objects`
+
+- status: planned
+- source: the research command's full list of building object ids
+- method: every id in the list is kept, in order; also carried by a research-repeated event, a later research order of a technology the participant already ordered
+- requires knowledge: none
+- depends on: none
+- validation: packages/replay-engine/tests — golden canonical stream and hand-built payloads (feature 008)
+- evidence: specs/008-match-reconstruction/spec.md FR-030
 
 ### `event.units_commanded.target`
 
@@ -470,6 +480,16 @@ Read directly from the recording.
 - validation: packages/replay-engine/tests — golden canonical stream (feature 006 phase 3)
 - evidence: specs/006-replay-analysis-foundations/research.md D10
 
+### `event.age_reached.age`
+
+- status: planned
+- source: the age of the participant's earliest click not yet announced, stated when the game's own announcement is met in the chat stream
+- method: emitted by the adapter in place of the announcement's chat event; the age is the technology named by that click, and the message text is never read for it or kept (FR-042, FR-046)
+- requires knowledge: none
+- depends on: `event.research_queued.technology_id`
+- validation: packages/replay-engine/tests/test_age_reached.py
+- evidence: specs/008-match-reconstruction/research.md R18
+
 ### `event.unit_queued.building_objects`
 
 - status: planned
@@ -480,27 +500,56 @@ Read directly from the recording.
 - validation: packages/replay-engine/tests — golden canonical stream (feature 008)
 - evidence: specs/008-match-reconstruction/spec.md FR-030
 
-### `participant.units_seen`
+### `participant.producing_buildings_seen.object`
 
-- status: planned
-- source: the object ids a participant's commands name in a unit list, and the match clock
-- method: for each object id named in a unit list from which no order is issued as a building, the first and last clock at which the participant's commands name it, and who names it afterwards when another participant does; neither a birth, a completion nor a death
+- status: published
+- source: the producing-building object ids a participant's orders name
+- method: for each building a participant issues a unit or research order from, every building of a command and every repeated research order included, the id itself
+- engine: 1
+- document path: `participants[].producing_buildings_seen[].object`
 - requires knowledge: none
-- depends on: `event.units_commanded.unit_object_ids`, `event.unit_queued.building_objects`, `event.clock_ms`, `event.participant`
-- validation: feature 008 golden seen-data fixtures (contracts/estimates.md)
+- depends on: `event.unit_queued.building_objects`, `event.research_queued.building_objects`, `event.clock_ms`, `event.participant`
+- validation: apps/analyzer/tests/test_engine1_document.py and the engine 1 goldens
 - evidence: specs/008-match-reconstruction/contracts/estimates.md
 
-### `participant.producing_buildings_seen`
+### `participant.producing_buildings_seen.first_order_ms`
 
-- status: planned
-- source: the producing-building object ids a participant's orders name, and the match clock
-- method: for each building a participant issues an order from, every building of a command included, the first and last clock of those orders; neither a completion nor a destruction
+- status: published
+- source: the match clock of those orders
+- method: for each building a participant issues an order from, every building of a command included, the first clock of those orders; neither a completion nor a destruction
+- engine: 1
+- document path: `participants[].producing_buildings_seen[].first_order_ms`
 - requires knowledge: none
-- depends on: `event.unit_queued.building_objects`, `event.research_queued.researching_building`, `event.clock_ms`, `event.participant`
-- validation: feature 008 golden seen-data fixtures (contracts/estimates.md)
+- depends on: `event.unit_queued.building_objects`, `event.research_queued.building_objects`, `event.clock_ms`, `event.participant`
+- validation: apps/analyzer/tests/test_engine1_document.py and the engine 1 goldens
 - evidence: specs/008-match-reconstruction/contracts/estimates.md
 
-## decoded (21)
+### `participant.producing_buildings_seen.last_order_ms`
+
+- status: published
+- source: the match clock of those orders
+- method: for each building a participant issues an order from, every building of a command included, the last clock of those orders; neither a completion nor a destruction
+- engine: 1
+- document path: `participants[].producing_buildings_seen[].last_order_ms`
+- requires knowledge: none
+- depends on: `event.unit_queued.building_objects`, `event.research_queued.building_objects`, `event.clock_ms`, `event.participant`
+- validation: apps/analyzer/tests/test_engine1_document.py and the engine 1 goldens
+- evidence: specs/008-match-reconstruction/contracts/estimates.md
+
+### `participant.age_reached`
+
+- status: published
+- source: the game's own announcement in the recording's chat stream that a participant reached an age
+- method: the clock of a chat operation that carries the mark the game puts on its own messages, names its sender, and follows that participant's click of an age not yet announced; the age is that of the earliest such click; the message text is never read or kept, and the time is never computed (FR-042, FR-046)
+- engine: 1
+- document path: `participants[].ages_reached.*`
+- non-claim: an arrival is stated only where the recording carries an announcement: the absence of one does not show that the age was not reached, since a recording covers only what its recorder saw; that no player can write the mark is not established
+- requires knowledge: none
+- depends on: `participant.age_up_commands`, `event.clock_ms`, `event.participant`, `event.age_reached.age`
+- validation: feature 008 golden canonical streams, age-reached events (contracts/canonical-events-amendment.md)
+- evidence: specs/008-match-reconstruction/research.md R18
+
+## decoded (31)
 
 Read from the recording after decoding an encoded field.
 
@@ -568,6 +617,36 @@ Read from the recording after decoding an encoded field.
 - validation: packages/replay-engine/tests — golden canonical stream (feature 006 phase 3)
 - evidence: specs/006-replay-analysis-foundations/research.md D10
 
+### `event.building_placed.builder_object_ids`
+
+- status: planned
+- source: the raw payload of a build command
+- method: the repository's own payload decoder, which reads a list only when the payload's length is the header plus four bytes per counted id
+- requires knowledge: none
+- depends on: none
+- validation: packages/replay-engine/tests — golden canonical stream and hand-built payloads (feature 008)
+- evidence: specs/008-match-reconstruction/spec.md FR-030
+
+### `event.units_commanded.building_object_ids`
+
+- status: planned
+- source: the raw payload of a gather point or back to work command
+- method: the repository's own payload decoder, which reads a list only when the payload's length is the header plus four bytes per counted id
+- requires knowledge: none
+- depends on: none
+- validation: packages/replay-engine/tests — golden canonical stream and hand-built payloads (feature 008)
+- evidence: specs/008-match-reconstruction/spec.md FR-030
+
+### `event.units_commanded.container_object_ids`
+
+- status: planned
+- source: the raw payload of an ungarrison command, whose objects may be buildings or units
+- method: the repository's own payload decoder, which reads a list only when the payload's length is the header plus four bytes per counted id
+- requires knowledge: none
+- depends on: none
+- validation: packages/replay-engine/tests — golden canonical stream and hand-built payloads (feature 008)
+- evidence: specs/008-match-reconstruction/spec.md FR-030
+
 ### `event.chat.channel`
 
 - status: planned
@@ -577,6 +656,16 @@ Read from the recording after decoding an encoded field.
 - depends on: none
 - validation: packages/replay-engine/tests — golden canonical stream (feature 006 phase 3)
 - evidence: specs/006-replay-analysis-foundations/research.md D10
+
+### `event.stock_checkpoint.total`
+
+- status: planned
+- source: the game's periodic checkpoints in the recording file, one lane per lobby slot
+- method: decoded from the raw file by the adapter: the four stocks summed, for each participant still playing at each checkpoint; the block's world time must be the match clock at its sync, and a block that does not fit the layout yields nothing for the rest of that recording (FR-045)
+- requires knowledge: none
+- depends on: none
+- validation: packages/replay-engine/tests/test_stock_checkpoints.py
+- evidence: specs/008-match-reconstruction/research.md R19
 
 ### `event.object_deleted.object_id`
 
@@ -630,12 +719,14 @@ Read from the recording after decoding an encoded field.
 
 ### `participant.starting_resources`
 
-- status: planned
+- status: published
 - source: the first entries of the participant's starting attribute array: food, wood, stone and gold
 - method: read from the decoded attribute array in the engine's own resource order
+- engine: 1
+- document path: `participants[].starting_resources.*`
 - requires knowledge: none
 - depends on: `participant.starting_attributes`
-- validation: packages/replay-engine/tests — golden starting attributes (feature 008)
+- validation: packages/replay-engine/tests — golden starting attributes (feature 008); apps/analyzer/tests/test_starting_resources.py
 - evidence: specs/006-replay-analysis-foundations/research.md D1
 
 ### `event.starting_attributes.values`
@@ -725,13 +816,87 @@ Read from the recording after decoding an encoded field.
 - validation: packages/replay-engine/tests — golden object table (feature 008)
 - evidence: specs/006-replay-analysis-foundations/research.md D1
 
-## reconstructed (9)
+### `participant.units_seen.object`
+
+- status: published
+- source: the object ids of the units a participant's commands are given to
+- method: each object id listed by one of these commands of the participant: move, interact, order, formation, stance, patrol, attack move, attack ground, stop, wall, repair, auto scout, follow, the command the engine calls Unknown44, and the builders of a build command. A delete or ungarrison command widens a listed unit's interval and lists none. A command that repeats the previous selection without listing it, and a command's target, name none. Transform and every undecoded command are not read. An id that a unit or research order is issued from, or that a gather point or back to work command names, is a building and is left out; a building that only ever takes commands a unit can also take is listed here
+- engine: 1
+- document path: `participants[].units_seen[].object`
+- requires knowledge: none
+- depends on: `event.units_commanded.unit_object_ids`, `event.building_placed.builder_object_ids`, `event.units_commanded.building_object_ids`, `event.units_commanded.container_object_ids`, `event.object_deleted.object_id`, `event.unit_queued.building_objects`, `event.research_queued.building_objects`, `event.clock_ms`, `event.participant`
+- validation: apps/analyzer/tests/test_engine1_document.py and the engine 1 goldens
+- evidence: specs/008-match-reconstruction/contracts/estimates.md
+
+### `participant.units_seen.first_named_ms`
+
+- status: published
+- source: the match clock of those commands
+- method: the first clock at which a command of the participant lists the id, or deletes or ungarrisons it: move, interact, order, formation, stance, patrol, attack move, attack ground, stop, wall, repair, auto scout, follow, the command the engine calls Unknown44, and the builders of a build command. A delete or ungarrison command widens a listed unit's interval and lists none. A command that repeats the previous selection without listing it, and a command's target, name none. Transform and every undecoded command are not read. An id that a unit or research order is issued from, or that a gather point or back to work command names, is a building and is left out; a building that only ever takes commands a unit can also take is listed here. Neither a birth, a completion nor a death
+- engine: 1
+- document path: `participants[].units_seen[].first_named_ms`
+- requires knowledge: none
+- depends on: `event.units_commanded.unit_object_ids`, `event.building_placed.builder_object_ids`, `event.units_commanded.building_object_ids`, `event.units_commanded.container_object_ids`, `event.object_deleted.object_id`, `event.unit_queued.building_objects`, `event.research_queued.building_objects`, `event.clock_ms`, `event.participant`
+- validation: apps/analyzer/tests/test_engine1_document.py and the engine 1 goldens
+- evidence: specs/008-match-reconstruction/contracts/estimates.md
+
+### `participant.units_seen.last_named_ms`
+
+- status: published
+- source: the match clock of those commands
+- method: the last clock at which a command of the participant lists the id, or deletes or ungarrisons it: move, interact, order, formation, stance, patrol, attack move, attack ground, stop, wall, repair, auto scout, follow, the command the engine calls Unknown44, and the builders of a build command. A delete or ungarrison command widens a listed unit's interval and lists none. A command that repeats the previous selection without listing it, and a command's target, name none. Transform and every undecoded command are not read. An id that a unit or research order is issued from, or that a gather point or back to work command names, is a building and is left out; a building that only ever takes commands a unit can also take is listed here. Neither a birth, a completion nor a death
+- engine: 1
+- document path: `participants[].units_seen[].last_named_ms`
+- requires knowledge: none
+- depends on: `event.units_commanded.unit_object_ids`, `event.building_placed.builder_object_ids`, `event.units_commanded.building_object_ids`, `event.units_commanded.container_object_ids`, `event.object_deleted.object_id`, `event.unit_queued.building_objects`, `event.research_queued.building_objects`, `event.clock_ms`, `event.participant`
+- validation: apps/analyzer/tests/test_engine1_document.py and the engine 1 goldens
+- evidence: specs/008-match-reconstruction/contracts/estimates.md
+
+### `participant.units_seen.later_named_by.participant`
+
+- status: published
+- source: the unit lists of the other participants' commands
+- method: for a seen unit, the other participant whose commands first name it after the participant's first naming, when one does; not a change of owner
+- engine: 1
+- document path: `participants[].units_seen[].later_named_by.participant`
+- requires knowledge: none
+- depends on: `event.units_commanded.unit_object_ids`, `event.building_placed.builder_object_ids`, `event.units_commanded.building_object_ids`, `event.units_commanded.container_object_ids`, `event.object_deleted.object_id`, `event.unit_queued.building_objects`, `event.research_queued.building_objects`, `event.clock_ms`, `event.participant`
+- validation: apps/analyzer/tests/test_engine1_document.py and the engine 1 goldens
+- evidence: specs/008-match-reconstruction/contracts/estimates.md
+
+### `participant.units_seen.later_named_by.from_ms`
+
+- status: published
+- source: the unit lists of the other participants' commands
+- method: for a seen unit, the clock from which that other participant's commands name it; not the time of a change of owner
+- engine: 1
+- document path: `participants[].units_seen[].later_named_by.from_ms`
+- requires knowledge: none
+- depends on: `event.units_commanded.unit_object_ids`, `event.building_placed.builder_object_ids`, `event.units_commanded.building_object_ids`, `event.units_commanded.container_object_ids`, `event.object_deleted.object_id`, `event.unit_queued.building_objects`, `event.research_queued.building_objects`, `event.clock_ms`, `event.participant`
+- validation: apps/analyzer/tests/test_engine1_document.py and the engine 1 goldens
+- evidence: specs/008-match-reconstruction/contracts/estimates.md
+
+### `participant.stock_total`
+
+- status: published
+- source: the game's periodic checkpoints in the recording file
+- method: for each participant at each checkpoint, the four stocks summed, decoded from the raw file; a block that does not fit the layout yields nothing for the rest of that recording (FR-045)
+- engine: 1
+- document path: `participants[].stock_totals.*`
+- non-claim: one total of food, wood, stone and gold, never split; nothing about the stocks between checkpoints, and nothing about the other quantities a checkpoint carries
+- requires knowledge: none
+- depends on: `event.stock_checkpoint.total`
+- validation: feature 008 golden canonical streams, stock-checkpoint events (contracts/canonical-events-amendment.md)
+- evidence: specs/008-match-reconstruction/research.md R19
+
+## reconstructed (10)
 
 Rebuilt from several recorded facts.
 
 ### `reconstruction.resources_spent`
 
-- status: planned
+- status: blocked
+- blocked on: the owner's pause of 2026-12-27: engine 1 publishes only what the recording proves, and this datum needs a hypothesis (specs/008-match-reconstruction/spec.md, Two engines)
 - source: queued units, researched technologies and placed buildings, priced by the versioned knowledge base for the participant's civilisation
 - method: sum, per resource, of the knowledge base's cost for each ordered entity, cancellations subtracted; an order is a command, not a completion
 - requires knowledge: `cost`
@@ -741,7 +906,8 @@ Rebuilt from several recorded facts.
 
 ### `reconstruction.ordered_production_ms`
 
-- status: planned
+- status: blocked
+- blocked on: the owner's pause of 2026-12-27: engine 1 publishes only what the recording proves, and this datum needs a hypothesis (specs/008-match-reconstruction/spec.md, Two engines)
 - source: queued units and researched technologies, timed by the versioned knowledge base for the participant's civilisation
 - method: sum of the knowledge base's production time for each order against the producing building, per building; an order is a command, not a completion
 - requires knowledge: `production_time`, `produced_at`
@@ -751,7 +917,8 @@ Rebuilt from several recorded facts.
 
 ### `reconstruction.age_up_modelled_arrival_ms`
 
-- status: planned
+- status: blocked
+- blocked on: the owner's pause of 2026-12-27: engine 1 publishes only what the recording proves, and this datum needs a hypothesis (specs/008-match-reconstruction/spec.md, Two engines)
 - source: the age-up research command and the knowledge base's research time for that age and civilisation
 - method: command time plus the modelled research time; a model of an arrival, kept apart from the observed command time
 - requires knowledge: `production_time`
@@ -762,7 +929,7 @@ Rebuilt from several recorded facts.
 ### `reconstruction.prerequisite_order_check`
 
 - status: blocked
-- blocked on: a lawful source that states the game's own prerequisites — the vendored aoe2techtree pack's tree entries carry only the tech-tree screen's display link, not a game rule (T652y, research.md D3)
+- blocked on: a lawful source that states the rest of the game's own prerequisites — the vendored pack's help strings state some, transcribed in each current knowledge snapshot's prerequisites.toml (008 T989), and not what an age-up requires beyond a choice of buildings; the tree entries carry only the tech-tree screen's display link (T652y, research.md D3)
 - source: ordered entities and their required age and prerequisite buildings from the versioned knowledge base
 - method: for each order, whether its age requirement and prerequisites were commanded earlier on the match clock
 - requires knowledge: `age_requirement`, `prerequisites`, `available_to`
@@ -805,7 +972,8 @@ Rebuilt from several recorded facts.
 
 ### `reconstruction.population`
 
-- status: planned
+- status: blocked
+- blocked on: the owner's pause of 2026-12-27: engine 1 publishes only what the recording proves, and this datum needs a hypothesis (specs/008-match-reconstruction/spec.md, Two engines); the estimates its method names as published meanwhile are paused too
 - source: the participant's ordered units, the starting state and the knowledge base; the deduction strategy for what the recording does not carry is chosen by FR-012
 - method: the exact population of a participant over the match; the method is chosen by FR-012 and adopted only after the candidate rules are checked against the game's playback (FR-019); until then only the estimates of FR-034 are published, under their own names
 - requires knowledge: `production_time`, `produced_at`
@@ -815,13 +983,26 @@ Rebuilt from several recorded facts.
 
 ### `reconstruction.town_center_idle_ms`
 
-- status: planned
+- status: blocked
+- blocked on: the owner's pause of 2026-12-27: engine 1 publishes only what the recording proves, and this datum needs a hypothesis (specs/008-match-reconstruction/spec.md, Two engines); the estimates its method names as published meanwhile are paused too
 - source: the orders attributed to each Town Center and the knowledge base's production times
 - method: the exact idle time of each Town Center, from an empty queue to its next order; the method is chosen by FR-012 and checked against the game's playback (FR-019); until then only the estimated idle periods of FR-035 are published, under their own name
 - requires knowledge: `production_time`, `produced_at`
 - depends on: `event.unit_queued.unit_id`, `event.unit_queued.count`, `event.unit_queued.building_objects`, `event.unit_unqueued.unit_id`, `event.unit_unqueued.count`, `event.research_queued.technology_id`, `event.research_queued.researching_building`, `event.match_started.participants`
 - validation: feature 008 golden reconstruction fixtures and reconstruction invariants
 - evidence: specs/008-match-reconstruction/spec.md FR-001a, FR-012
+
+### `reconstruction.proven_state`
+
+- status: published
+- source: the participant's orders and the knowledge base's prerequisites for what each orders
+- method: from each order, what it proves at the latest by then: the age, the producing building named, and the buildings and technologies the ordered thing requires; each proven state keeps the earliest order that proves it and the proof rule (FR-043). requires_knowledge is empty on purpose: rule 8 withholds a whole datum for one gap, while here a missing row removes a proof and never a published value: a state can then be proven later or not at all, and the other proofs stand (FR-044)
+- engine: 1
+- non-claim: a latest time, there by and never built at; the absence of a proof is not an absence; nothing about whether a proven building still stands afterwards, nor that the proving order was executed or paid for
+- requires knowledge: none
+- depends on: `event.unit_queued.unit_id`, `event.unit_queued.building_type`, `event.unit_queued.building_objects`, `event.research_queued.technology_id`, `event.research_queued.researching_building`, `event.building_placed.building_id`, `event.clock_ms`, `event.participant`, `event.match_started.participants`
+- validation: feature 008 golden reconstruction fixtures and synthetic order streams (US7)
+- evidence: specs/008-match-reconstruction/spec.md FR-043, FR-044
 
 ## derived (6)
 
@@ -853,10 +1034,10 @@ Computed from other published data.
 
 - status: published
 - source: the display name the named knowledge snapshot gives a technology id
-- method: the snapshot's own name for each technology id the document researched or age-upped, keyed by the stringified id, with the source's line-break markup removed by one rule: a hyphen directly after a letter, followed by a run of line-break tags and whitespace and then a lower-case letter (any Unicode lower-case letter), joins the word, so the hyphen and the whole run go; the same hyphen followed by such a run and then any other character keeps the hyphen and drops the run with no space; a hyphen not directly after a letter is left alone; every other break becomes one space, whitespace collapses and the label is trimmed; a label with no letter or digit left is not served; an id the snapshot does not name, or whose label is not served, is left out, never replaced
+- method: the snapshot's own name for each technology id the document researched, age-upped, states an age of or proves (a state or its proving order), keyed by the stringified id, with the source's line-break markup removed by one rule: a hyphen directly after a letter, followed by a run of line-break tags and whitespace and then a lower-case letter (any Unicode lower-case letter), joins the word, so the hyphen and the whole run go; the same hyphen followed by such a run and then any other character keeps the hyphen and drops the run with no space; a hyphen not directly after a letter is left alone; every other break becomes one space, whitespace collapses and the label is trimmed; a label with no letter or digit left is not served; an id the snapshot does not name, or whose label is not served, is left out, never replaced
 - document path: `knowledge_names.technology.*`
 - requires knowledge: `name`
-- depends on: `participant.researches.technology_id`, `participant.age_up_commands`
+- depends on: `participant.researches.technology_id`, `participant.age_up_commands`, `participant.age_reached`, `reconstruction.proven_state`
 - validation: apps/analyzer/tests/test_names.py
 - evidence: docs/data-sources.md §6
 
@@ -864,10 +1045,10 @@ Computed from other published data.
 
 - status: published
 - source: the display name the named knowledge snapshot gives a unit id
-- method: the snapshot's own name for each unit id the document trained, keyed by the stringified id, with the source's line-break markup removed by one rule: a hyphen directly after a letter, followed by a run of line-break tags and whitespace and then a lower-case letter (any Unicode lower-case letter), joins the word, so the hyphen and the whole run go; the same hyphen followed by such a run and then any other character keeps the hyphen and drops the run with no space; a hyphen not directly after a letter is left alone; every other break becomes one space, whitespace collapses and the label is trimmed; a label with no letter or digit left is not served; an id the snapshot does not name, or whose label is not served, is left out, never replaced
+- method: the snapshot's own name for each unit id the document trained or names as a proving order, keyed by the stringified id, with the source's line-break markup removed by one rule: a hyphen directly after a letter, followed by a run of line-break tags and whitespace and then a lower-case letter (any Unicode lower-case letter), joins the word, so the hyphen and the whole run go; the same hyphen followed by such a run and then any other character keeps the hyphen and drops the run with no space; a hyphen not directly after a letter is left alone; every other break becomes one space, whitespace collapses and the label is trimmed; a label with no letter or digit left is not served; an id the snapshot does not name, or whose label is not served, is left out, never replaced
 - document path: `knowledge_names.unit.*`
 - requires knowledge: `name`
-- depends on: `participant.trainings.unit_id`
+- depends on: `participant.trainings.unit_id`, `reconstruction.proven_state`
 - validation: apps/analyzer/tests/test_names.py
 - evidence: docs/data-sources.md §6
 
@@ -875,16 +1056,17 @@ Computed from other published data.
 
 - status: published
 - source: the display name the named knowledge snapshot gives a building id
-- method: the snapshot's own name for each building id the document built, keyed by the stringified id, with the source's line-break markup removed by one rule: a hyphen directly after a letter, followed by a run of line-break tags and whitespace and then a lower-case letter (any Unicode lower-case letter), joins the word, so the hyphen and the whole run go; the same hyphen followed by such a run and then any other character keeps the hyphen and drops the run with no space; a hyphen not directly after a letter is left alone; every other break becomes one space, whitespace collapses and the label is trimmed; a label with no letter or digit left is not served; an id the snapshot does not name, or whose label is not served, is left out, never replaced
+- method: the snapshot's own name for each building id the document built or proves (a state or its proving order), keyed by the stringified id, with the source's line-break markup removed by one rule: a hyphen directly after a letter, followed by a run of line-break tags and whitespace and then a lower-case letter (any Unicode lower-case letter), joins the word, so the hyphen and the whole run go; the same hyphen followed by such a run and then any other character keeps the hyphen and drops the run with no space; a hyphen not directly after a letter is left alone; every other break becomes one space, whitespace collapses and the label is trimmed; a label with no letter or digit left is not served; an id the snapshot does not name, or whose label is not served, is left out, never replaced
 - document path: `knowledge_names.building.*`
 - requires knowledge: `name`
-- depends on: `participant.builds.building_id`
+- depends on: `participant.builds.building_id`, `reconstruction.proven_state`
 - validation: apps/analyzer/tests/test_names.py
 - evidence: docs/data-sources.md §6
 
 ### `reconstruction.ordered_army_cost`
 
-- status: planned
+- status: blocked
+- blocked on: the owner's pause of 2026-12-27: engine 1 publishes only what the recording proves, and this datum needs a hypothesis (specs/008-match-reconstruction/spec.md, Two engines)
 - source: the reconstructed resources spent on military units ordered
 - method: resources spent restricted to units the knowledge base classes as military; a spending figure, not an army value, since losses are unknowable
 - requires knowledge: `cost`
@@ -900,7 +1082,7 @@ A signal read from behaviour, not a recorded fact.
 
 - status: published
 - source: unit object identifiers named by move, interact and order commands, the match clock, participant-resigned and match-ended
-- method: group-silence.banding v1 (T633): a group is two or more unit object ids named together by one participant's move, interact or order command (the only classes carrying decoded ids), seen together on at least REPEAT_MIN=2 separate occasions, then never named together again before that participant's exit or the match's end. An episode publishes only when the resulting silence lasts at least MIN_SILENCE_MS=180000 ms. Confidence basis: intensity is the occurrence count above; duration_ratio is the observed silence length divided by the time remaining in the match after the group's last command, measured to the true match end even when the participant resigned first — an observed silence cut short by resignation is therefore a weaker signal than one that ran to the match's own end. Confidence bands: medium when intensity>=MEDIUM_INTENSITY=4 and duration_ratio>=MEDIUM_DURATION_RATIO=0.5, low otherwise. High is never assigned: this method sees only three command kinds — move, interact and order carry decoded unit ids; formation, stance, patrol and stop do not — so a group parked by one of those commands is indistinguishable here from one truly abandoned, and that blind spot caps the level this banding may assign at medium, structurally, not as a per-instance judgement. These four thresholds are read by the implementation from this sentence, not from a Python constant: changing one is a register edit and a regenerated view (packages/replay-engine/src/aoe2stats_replay_engine/silence.py)
+- method: group-silence.banding v1 (T633): a group is two or more unit object ids named together by one participant's move, interact or order command (the only classes this method reads), seen together on at least REPEAT_MIN=2 separate occasions, then never named together again before that participant's exit or the match's end. An episode publishes only when the resulting silence lasts at least MIN_SILENCE_MS=180000 ms. Confidence basis: intensity is the occurrence count above; duration_ratio is the observed silence length divided by the time remaining in the match after the group's last command, measured to the true match end even when the participant resigned first — an observed silence cut short by resignation is therefore a weaker signal than one that ran to the match's own end. Confidence bands: medium when intensity>=MEDIUM_INTENSITY=4 and duration_ratio>=MEDIUM_DURATION_RATIO=0.5, low otherwise. High is never assigned: this method reads only three command kinds — move, interact and order, and not formation, stance, patrol, stop or the rest, although their unit ids are decoded — so a group parked by one of those commands is indistinguishable here from one truly abandoned, and that blind spot caps the level this banding may assign at medium, structurally, not as a per-instance judgement. These four thresholds are read by the implementation from this sentence, not from a Python constant: changing one is a register edit and a regenerated view (packages/replay-engine/src/aoe2stats_replay_engine/silence.py)
 - non-claim: this is not a casualty count and not a count of units lost: a unit leaves the command log when its owner stops selecting it, alive or dead, and a unit never individually selected is never in the log at all; a group told to hold, patrol or stop reads as silent
 - confidence method: the ratio of the observed silence length to the match time remaining after the group's last command (duration_ratio), combined with the number of times the group was commanded together before it (intensity), banded per the method's MEDIUM_INTENSITY and MEDIUM_DURATION_RATIO thresholds; medium or low only, never high, per the method's blind-spot cap
 - requires knowledge: none
@@ -910,31 +1092,34 @@ A signal read from behaviour, not a recorded fact.
 
 ### `participant.estimated_unit_losses`
 
-- status: planned
+- status: blocked
+- blocked on: the owner's pause of 2026-12-27: engine 1 publishes only what the recording proves, and this datum needs a hypothesis (specs/008-match-reconstruction/spec.md, Two engines)
 - source: enemy commands that target a unit object id, and the participant's own commands naming it
 - method: estimated-unit-losses v1: a unit is an identified estimated loss when a command of a participant of another team targets its object id after the last command of its owner naming it and before the owner's resignation, dated at the last such command; a later command of the owner naming it counts no loss; a unit another participant later names as their own is not a loss (FR-032); explicit deletions are not read (FR-036); interim policies of research R17: none applies, since this estimate reads no queue model, so neither execution, distribution, state nor occupancy is in force
 - non-claim: an estimate, never a count of units lost: it finds a minority of the units that died, a unit that was attacked and then silent is counted lost whether or not it died, a deleted unit stays alive in the living population and a deleted object an enemy command had targeted is counted lost
 - confidence method: level is low until playback readings have measured the estimate's error and the entry names them as its calibration (FR-029); what level a measured error earns is written here in the change that records the error
 - requires knowledge: none
-- depends on: `participant.units_seen`, `event.units_commanded.unit_object_ids`, `event.clock_ms`, `event.participant`
+- depends on: `participant.units_seen.object`, `participant.units_seen.last_named_ms`, `event.units_commanded.unit_object_ids`, `event.clock_ms`, `event.participant`
 - validation: feature 008 golden seen-data and estimates fixtures (contracts/estimates.md)
 - evidence: specs/008-match-reconstruction/research.md R16, R17
 
 ### `participant.estimated_buildings_destroyed`
 
-- status: planned
+- status: blocked
+- blocked on: the owner's pause of 2026-12-27: engine 1 publishes only what the recording proves, and this datum needs a hypothesis (specs/008-match-reconstruction/spec.md, Two engines)
 - source: enemy commands that target a producing-building object id, and the orders issued from it
 - method: estimated-buildings-destroyed v1: the rule of FR-032 with the orders issued from a building in place of the commands naming a unit; a building never ordered from is never seen and has no estimated destruction; explicit deletions are not read (FR-036); interim policies of research R17: none applies, since this estimate reads no queue model, so neither execution, distribution, state nor occupancy is in force
 - non-claim: an estimate, not a count of buildings destroyed: an attacked building that then orders nothing may have been idle, obsolete or captured; it errs toward counting a surviving building destroyed and toward missing a destroyed one that was never targeted
 - confidence method: level is low until playback readings have measured the estimate's error and the entry names them as its calibration (FR-029); what level a measured error earns is written here in the change that records the error
 - requires knowledge: none
-- depends on: `participant.producing_buildings_seen`, `event.clock_ms`, `event.participant`
+- depends on: `participant.producing_buildings_seen.object`, `participant.producing_buildings_seen.last_order_ms`, `event.clock_ms`, `event.participant`
 - validation: feature 008 golden seen-data and estimates fixtures (contracts/estimates.md)
 - evidence: specs/008-match-reconstruction/research.md R16, R17
 
 ### `participant.estimated_population_excess`
 
-- status: planned
+- status: blocked
+- blocked on: the owner's pause of 2026-12-27: engine 1 publishes only what the recording proves, and this datum needs a hypothesis (specs/008-match-reconstruction/spec.md, Two engines)
 - source: the estimated living population series and the lobby's population limit
 - method: estimated-population-excess v1: where the estimated living population would exceed the lobby's population limit, the excess is published at that clock and removed from the living population; it names no object and no unit type; an identified loss or a change of owner counts for one population (FR-033); interim policies of research R17 in force, all four, because the living population it reads is built by the queue model: execution (research R17: 'every recorded unit order is counted; a research counts once, at its first occurrence (006 FR-018)', until D-EXEC-1); distribution ('each unit of a command goes to the named building whose modelled queue ends soonest', until D-DIST-1); state ('an age is in force from the modelled completion of its age-up item in the same queue model; no other condition changes a production time', until D-AGE-1 and the settled state); occupancy ('an object of no known unit type (an identified loss, a unit that changed owner) occupies one population', until a method that gives an object id a unit type, if one is ever measured)
 - non-claim: an estimate of the population the model counted that the game's limit would not have allowed, not a count of units that died; commands the game refused are counted, so it errs toward a larger excess
@@ -946,24 +1131,26 @@ A signal read from behaviour, not a recorded fact.
 
 ### `participant.estimated_living_population`
 
-- status: planned
+- status: blocked
+- blocked on: the owner's pause of 2026-12-27: engine 1 publishes only what the recording proves, and this datum needs a hypothesis (specs/008-match-reconstruction/spec.md, Two engines)
 - source: the starting state, the queue model, the estimated unit losses and the estimated population excess
 - method: estimated-living-population v1: the value after each change of the starting units, each unit ordered at the modelled completion of its queue item less the cancellations shown, and a unit another participant named first at this participant's first command naming it, less the identified losses, the population excess and the units that changed owner; never negative, withheld with the population excess if it would be (FR-031, FR-034); interim policies of research R17 in force, all four: execution (research R17: 'every recorded unit order is counted; a research counts once, at its first occurrence (006 FR-018)', until D-EXEC-1); distribution ('each unit of a command goes to the named building whose modelled queue ends soonest', until D-DIST-1); state ('an age is in force from the modelled completion of its age-up item in the same queue model; no other condition changes a production time', until D-AGE-1 and the settled state); occupancy ('an object of no known unit type (an identified loss, a unit that changed owner) occupies one population', until a method that gives an object id a unit type, if one is ever measured); explicit deletions are not read (FR-036)
 - non-claim: an estimate, not the game's population: commands the game refused are counted, a deleted unit stays in it, a unit no command names enters only through its queue order and leaves only through the population limit, and a pause for want of housing is not modelled
 - confidence method: level is low until playback readings have measured the estimate's error and the entry names them as its calibration (FR-029); what level a measured error earns is written here in the change that records the error
 - requires knowledge: `production_time`, `produced_at`
-- depends on: `participant.estimated_unit_losses`, `participant.estimated_population_excess`, `participant.units_seen`, `event.match_started.participants`, `event.unit_queued.unit_id`, `event.unit_queued.count`, `event.unit_queued.building_objects`, `event.research_queued.technology_id`, `event.research_queued.researching_building`
+- depends on: `participant.estimated_unit_losses`, `participant.estimated_population_excess`, `participant.units_seen.object`, `participant.units_seen.first_named_ms`, `participant.units_seen.last_named_ms`, `event.match_started.participants`, `event.unit_queued.unit_id`, `event.unit_queued.count`, `event.unit_queued.building_objects`, `event.research_queued.technology_id`, `event.research_queued.researching_building`
 - validation: feature 008 golden seen-data and estimates fixtures (contracts/estimates.md)
 - evidence: specs/008-match-reconstruction/research.md R16, R17
 
 ### `participant.estimated_production_idle`
 
-- status: planned
+- status: blocked
+- blocked on: the owner's pause of 2026-12-27: engine 1 publishes only what the recording proves, and this datum needs a hypothesis (specs/008-match-reconstruction/spec.md, Two engines)
 - source: each producing building's orders and its modelled queue
 - method: estimated-production-idle v1: the stretches between a building's first and last order during which its modelled queue, built by the method of FR-031, is empty; the time from the last order to its estimated destruction, the owner's exit or the match end is published apart as after_last_order and never summed into idle time (FR-035); explicit deletions are not read (FR-036); interim policies of research R17 in force: execution (research R17: 'every recorded unit order is counted; a research counts once, at its first occurrence (006 FR-018)', until D-EXEC-1); distribution ('each unit of a command goes to the named building whose modelled queue ends soonest', until D-DIST-1); state ('an age is in force from the modelled completion of its age-up item in the same queue model; no other condition changes a production time', until D-AGE-1 and the settled state); not in force: occupancy, since no population is counted
 - non-claim: an estimate, not an exact idle time: a pause for want of housing reads as an empty queue, refused commands are counted as production, and the stretch after the last order includes the production of the last items ordered
 - confidence method: level is low until playback readings have measured the estimate's error and the entry names them as its calibration (FR-029); what level a measured error earns is written here in the change that records the error
 - requires knowledge: `production_time`, `produced_at`
-- depends on: `participant.producing_buildings_seen`, `participant.estimated_buildings_destroyed`, `event.unit_queued.unit_id`, `event.unit_queued.count`, `event.unit_queued.building_objects`, `event.research_queued.technology_id`, `event.research_queued.researching_building`
+- depends on: `participant.producing_buildings_seen.object`, `participant.producing_buildings_seen.first_order_ms`, `participant.producing_buildings_seen.last_order_ms`, `participant.estimated_buildings_destroyed`, `event.unit_queued.unit_id`, `event.unit_queued.count`, `event.unit_queued.building_objects`, `event.research_queued.technology_id`, `event.research_queued.researching_building`
 - validation: feature 008 golden seen-data and estimates fixtures (contracts/estimates.md)
 - evidence: specs/008-match-reconstruction/research.md R16, R17

@@ -14,13 +14,11 @@ of the age-up that reaches that age (technology 101, 102, 103 for ages 2, 3, 4) 
 before the order. An entity that needs the first age needs no click. Nothing here restates a
 measurement: the goldens and the knowledge base are read, and the assertion is the rule.
 
-**The one known defect.** One participant orders a Sicilian unit before the Castle Age click, and
-the knowledge base answers Castle Age for it. It is a knowledge defect, fixed by a superseding
-snapshot (006's task T851), not worked around here. It is held as a strict expected failure scoped
-to that single (recording, participant, entity): every other case, and every other entity of that
-participant, asserts normally. The day the superseding snapshot corrects the answer, the strict
-`xfail` XPASSes and the suite turns red; the fix is then to delete `_KNOWN_DEFECT` and the test
-that holds it.
+**The one exemption.** On builds 180059, 185872 and 188329 the knowledge base withdraws the
+`age_requirement` of the Sicilian unit 1658 (the value in force was contradicted by a committed
+recording; the right one is 006's task T851), so it answers a gap, and a gap proves nothing. The
+scan skips that one entity's gap, by name. A gap on any other entity fails, and so does an answer
+for that entity on those builds: the exemption goes when T851 states the value.
 """
 
 from __future__ import annotations
@@ -54,20 +52,10 @@ class _Order:
     required_age: int
 
 
-@dataclass(frozen=True, slots=True)
-class _KnownDefect:
-    recording: str
-    participant: int
-    entity: query.EntityRef
+#: The one entity whose age is withdrawn, and the builds it is withdrawn on.
+_WITHDRAWN: Final[tuple[str, str]] = ("unit", "1658")
+_WITHDRAWN_BUILDS: Final[tuple[int, ...]] = (180059, 185872, 188329)
 
-
-#: The Sicilian unit the knowledge base answers Castle Age for (006's T851). Scoped to exactly one
-#: participant of one recording and one entity.
-_KNOWN_DEFECT: Final[_KnownDefect] = _KnownDefect(
-    recording="AgeIIDE_Replay_511523321",
-    participant=2,
-    entity=query.EntityRef(kind="unit", id="1658", build=185872),
-)
 
 _GOLDENS: Final[tuple[Path, ...]] = tuple(sorted(_FIXTURES.glob("*.canonical.json")))
 
@@ -126,10 +114,14 @@ def _scan(golden: Path, participant: int) -> tuple[list[_Order], list[_Order]]:
         kind, field_name = shape
         entity = query.EntityRef(kind=kind, id=str(event["payload"][field_name]), build=build)
         answer = query.age_requirement(entity, civilisation=civilisation, context=context)
-        assert not isinstance(answer, gaps.KnowledgeGap), (
-            f"{golden.name}: age_requirement of {kind} {entity.id} for {civilisation} is a gap "
-            f"({answer.cause}); the rule cannot be checked on an order it has no answer for"
-        )
+        withdrawn = build in _WITHDRAWN_BUILDS and (kind, entity.id) == _WITHDRAWN
+        if isinstance(answer, gaps.KnowledgeGap):
+            assert withdrawn, (
+                f"{golden.name}: age_requirement of {kind} {entity.id} for {civilisation} is a gap "
+                f"({answer.cause}); the rule cannot be checked on an order it has no answer for"
+            )
+            continue
+        assert not withdrawn, f"{kind} {entity.id} has an age again: remove its exemption"
         needed = answer.value
         if needed <= 1:
             continue
@@ -146,21 +138,10 @@ def _violations(golden: Path, participant: int) -> list[_Order]:
 
 
 def _demanding_ages(golden: Path) -> list[int]:
-    """The age every order above the first needs, over all participants, known defect excluded."""
+    """The age every order above the first needs, over all participants."""
     return [
-        order.required_age
-        for _, slot in _participants(golden)
-        for order in _scan(golden, slot)[1]
-        if not _is_known_defect(golden.name, slot, order)
+        order.required_age for _, slot in _participants(golden) for order in _scan(golden, slot)[1]
     ]
-
-
-def _is_known_defect(golden_name: str, participant: int, order: _Order) -> bool:
-    return (
-        golden_name.removesuffix(".canonical.json") == _KNOWN_DEFECT.recording
-        and participant == _KNOWN_DEFECT.participant
-        and order.entity == _KNOWN_DEFECT.entity
-    )
 
 
 def test_goldens_are_present() -> None:
@@ -184,31 +165,17 @@ def test_some_order_needs_age_three_or_later_across_goldens() -> None:
 
 @pytest.mark.parametrize(("golden_name", "participant"), _cases())
 def test_no_order_requires_an_age_not_yet_clicked(golden_name: str, participant: int) -> None:
-    """Every case asserts normally, the known defect's own entity excepted (it is held below)."""
-    unexplained = [
-        order
-        for order in _violations(_FIXTURES / golden_name, participant)
-        if not _is_known_defect(golden_name, participant, order)
-    ]
-    assert not unexplained, (
-        f"{golden_name} participant {participant}: orders needing an unclicked age: {unexplained}"
+    violations = _violations(_FIXTURES / golden_name, participant)
+    assert not violations, (
+        f"{golden_name} participant {participant}: orders needing an unclicked age: {violations}"
     )
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason=(
-        "knowledge defect, 006's task T851: age_requirement answers Castle Age for a Sicilian "
-        "unit its participant ordered before clicking Castle Age; strict, so the suite turns red "
-        "when the superseding snapshot fixes it"
-    ),
-)
-def test_known_defect_sicilian_unit_age_requirement() -> None:
-    golden_name = f"{_KNOWN_DEFECT.recording}.canonical.json"
-    held = [
-        order
-        for order in _violations(_FIXTURES / golden_name, _KNOWN_DEFECT.participant)
-        if _is_known_defect(golden_name, _KNOWN_DEFECT.participant, order)
-    ]
-    assert not held, f"still orders {_KNOWN_DEFECT.entity.id} before its age: {len(held)} orders"
+@pytest.mark.parametrize("build", _WITHDRAWN_BUILDS)
+def test_the_exempted_age_is_still_a_gap(build: int) -> None:
+    """Fails when the gap is closed, whether or not a golden orders the unit on this build."""
+    kind, entity_id = _WITHDRAWN
+    entity = query.EntityRef(kind=kind, id=entity_id, build=build)
+    answer = query.age_requirement(entity, civilisation="Sicilians")
+    assert isinstance(answer, gaps.KnowledgeGap), "an age is stated again: remove the exemption"
+    assert answer.cause == "field-absent"

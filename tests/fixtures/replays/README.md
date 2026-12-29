@@ -117,6 +117,18 @@ diff it produces has to be read and explained. Do not regenerate to make a faili
 without first understanding why the stream moved: a moved event means something was lost or
 altered, which is the failure the golden exists to catch.
 
+## `AgeIIDE_Replay_<id>.engine1.json` (one per recording)
+
+Engine 1's part of each recording's analysis (specs/008-match-reconstruction,
+contracts/reconstruction-document.md): starting resources, ages reached, stock totals, seen data and
+proven states, with their provenance, one instance per line. Participants are slot numbers and
+objects are ids; there is no name and no message text.
+`apps/analyzer/tests/test_engine1_document.py` compares the analysis to these files byte for byte,
+twice. They are written by `uv run python scripts/ops/engine1_golden.py`, never by hand and never
+from a test. They record what the analysis produces, not an independent expectation: read and
+explain every diff. The proven states move with the knowledge base, the rest with the adapter and
+the reconstruction.
+
 ## `AgeIIDE_Replay_<id>.playback.toml` (one per recording)
 
 What the owner read in the game's own playback of that recording (specs/008-match-reconstruction,

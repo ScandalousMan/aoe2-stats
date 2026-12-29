@@ -83,7 +83,7 @@ What settled one condition (US3, FR-006, FR-007, FR-014).
 
 | Field | Type | Rule |
 | ----- | ---- | ---- |
-| `condition` | closed: every value of a rule's `settles` (section 6) | What this settles: a condition's `kind` (section 4), or `alive`, `refund`, `cancellation`, `tie`, `distribution`, `winner`, `housing`, so a reader can tell it apart from the value's other settlements (FR-025, SC-005). |
+| `condition` | closed: every value of a rule's `settles` (section 6) | What this settles: a condition's `kind` (section 4), or `present`, `alive`, `refund`, `cancellation`, `tie`, `distribution`, `winner`, `housing`, so a reader can tell it apart from the value's other settlements (FR-025, SC-005). |
 | `at_ms` | integer | The moment the condition is asked at (section 4). |
 | `by` | closed: `proof`, `rule` | |
 | `rule` | rule id | A proof names a proof rule (P-family), a rule names a deduction rule (D-family). It must resolve to an **adopted** rule (section 6). |
@@ -103,7 +103,7 @@ A record of the closed rules registry (contracts/rules.md). Lives in
 | ----- | ---- | ---- |
 | `id` | `P<n>` or `D-<NAME>-<n>` | Unique, stable. A changed rule is a new id; the old one is retired, never edited. |
 | `family` | closed: `proof`, `deduction` | |
-| `settles` | closed: the condition kinds of section 4, plus `alive`, `refund`, `cancellation`, `tie`, `distribution`, `winner`, `housing` | What it can settle. |
+| `settles` | closed: the condition kinds of section 4, plus `present`, `alive`, `refund`, `cancellation`, `tie`, `distribution`, `winner`, `housing` | What it can settle. |
 | `statement` | text | The rule, precisely enough to recompute. |
 | `evidence` | reference | Into this research, `docs/data-sources.md`, or a playback reading. Never a restated number. |
 | `ruling` | reference, optional | The owner's ruling it rests on (spec Clarifications, or a later dated ruling). A deduction rule needs `ruling` or `evidence` that the game behaves that way (FR-007). |
@@ -153,7 +153,9 @@ The closed set of FR-017, held in `packages/reconstruction` as an enumeration wi
 | `nothing-after-exit` | no order is attributed after its participant resigned |
 | `military-within-total` | the military share never exceeds the total, per resource |
 | `starting-resources-agree` | the decoded starting resources equal the lobby-and-civilisation derivation |
-| `proof-not-contradicted` | no adopted rule settles a condition that a proof contradicts (an age counted not reached at an order that proves it) |
+| `proof-not-contradicted` | no adopted rule settles a condition that a proof contradicts (an age counted not reached at an order that proves it; an age proven before the game announced it) |
+| `interval-ordered` | no seen interval ends before it starts (added 2026-12-28) |
+| `one-instance-per-key` | no published mapping key, seen object or proven state has two instances for a participant (added 2026-12-28) |
 
 A **breach** records the invariant, the participant, the datum and the offending value. A document
 with a breach is not published; the analysis fails through 003's failure path with the breach as
@@ -199,13 +201,14 @@ period of section 14 is another datum, at another tier, and is not its draft.
 
 ## 12. Seen interval
 
-Per participant and object id (FR-030). Exact, at `observed`: computed from observed commands and
-nothing else, outside the estimates sub-package.
+Per participant and object id (FR-030). Exact: computed from the commands and nothing else, outside
+the estimates sub-package. Units are `decoded`, since some lists are read from raw payloads;
+buildings are `observed` (amended 2026-12-28; FR-030 lists the commands read).
 
 | Field | Type | Rule |
 | ----- | ---- | ---- |
-| `object` | object id | A unit: an id named in a unit list of the participant's commands, from which no order is issued as a building. A building: an id the participant issued an order from, every building of a command counted. |
-| `first_named_ms`, `last_named_ms` | integer | For a unit, the first and last clock at which the participant's commands name it. |
+| `object` | object id | A unit: an id named in a unit list of the participant's commands, builders included, that no unit or research order is issued from and that no gather point or back to work command names. A building: an id the participant issued an order from, every building of a command and every repeated research counted. |
+| `first_named_ms`, `last_named_ms` | integer | For a unit, the first and last clock at which the participant's commands name it: in a unit list, or by a delete or ungarrison command. |
 | `first_order_ms`, `last_order_ms` | integer | For a building, the first and last clock of the orders that name it. |
 | `later_named_by` | participant and clock, optional | For a unit, the other participant whose commands name it afterwards, and from when. |
 

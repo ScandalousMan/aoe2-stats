@@ -48,6 +48,7 @@ from aoe2stats_knowledge.snapshot import (
     load_current_snapshots,
     load_resolvable_snapshots,
 )
+from aoe2stats_reconstruction.rules import RULES
 from aoe2stats_replay_engine.aoe2rec import Aoe2RecExtractor
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -302,6 +303,8 @@ def test_a_document_built_from_a_real_recording_is_named_by_its_own_snapshot(
         "building": {str(e["building_id"]) for p in document["participants"] for e in p["builds"]},
         "unit": {str(e["unit_id"]) for p in document["participants"] for e in p["trainings"]},
     }
+    for kind, identifier in _engine_1_ids(document):
+        ids[kind].add(str(identifier))
     for kind, ids_of_kind in ids.items():
         assert set(names[kind]) <= ids_of_kind
 
@@ -540,7 +543,7 @@ def test_the_stored_documents_own_provenance_is_untouched_and_still_validates() 
 
     served = json.loads(with_names(stored))
 
-    validate(json.loads(stored), REGISTER.entries)
+    validate(json.loads(stored), REGISTER.entries, rules=RULES.entries)
     assert served["provenance"] == json.loads(stored)["provenance"]
     assert not any(datum.startswith("names.") for datum in json.loads(stored)["provenance"])
     assert {k: v for k, v in served.items() if k != NAMES_KEY} == json.loads(stored)
@@ -795,3 +798,78 @@ def test_the_same_id_with_a_normal_name_is_served_with_its_datum(
     assert block["unit"] == {"83": "Villager"}
     assert "names.unit" in block["provenance"]
     assert _served_shape_violations(served) == []
+
+
+# --- 008 T994: every unit, building and technology id engine 1 publishes is named -----------------
+
+_AGE_TECHNOLOGY = {2: 101, 3: 102, 4: 103}
+_KIND_OF_ORDER = {"unit": "unit", "research": "technology", "placement": "building"}
+
+
+def _engine_1_ids(document: dict[str, Any]) -> set[tuple[str, int]]:
+    ids: set[tuple[str, int]] = set()
+    for participant in document["participants"]:
+        ids |= {
+            ("technology", _AGE_TECHNOLOGY[int(a)]) for a in participant.get("ages_reached", {})
+        }
+    for state in document["reconstructed"]["reconstruction.proven_state"]:
+        if state["state"] == "age":
+            ids.add(("technology", _AGE_TECHNOLOGY[state["entity"]]))
+        else:
+            ids.add((state["state"], state["entity"]))
+        facts = state["settled_by"][0]["facts"]
+        ids.add((_KIND_OF_ORDER[facts["order_kind"]], facts["order_entity"]))
+    return ids
+
+
+@pytest.mark.parametrize(
+    "game_id", [500_546_441, 504_695_319, 511_523_321], ids=["1v1", "team", "arabian"]
+)
+def test_every_id_engine_1_publishes_has_a_name(game_id: int) -> None:
+    document = build_document(
+        Aoe2RecExtractor(max_raw_bytes=_MAX_RAW_BYTES),
+        (_REPLAYS / f"AgeIIDE_Replay_{game_id}.zip").read_bytes(),
+        game_id=game_id,
+        object_key=f"retained-recordings/{game_id}/1.zip",
+        zip_sha256="ab" * 32,
+        extracted_at=datetime(2026, 12, 28, 12, 0, tzinfo=UTC),
+    )
+
+    served = json.loads(with_names(canonical_bytes(document)))
+
+    wanted = _engine_1_ids(document)
+    assert wanted
+    unnamed = {(k, i) for k, i in wanted if str(i) not in served[NAMES_KEY][k]}
+    assert unnamed == set()
+
+
+def test_an_age_with_no_click_and_a_state_nobody_ordered_are_named() -> None:
+    document = {
+        "participants": [{"ages_reached": {"3": 10}}],
+        "reconstructed": {
+            "reconstruction.proven_state": [
+                {
+                    "state": "age",
+                    "entity": 4,
+                    "settled_by": [{"facts": {"order_kind": "placement", "order_entity": 82}}],
+                },
+                {"state": "building", "entity": 109, "settled_by": []},
+                {
+                    "state": "technology",
+                    "entity": 22,
+                    "settled_by": [{"facts": {"order_kind": "research", "order_entity": 202}}],
+                },
+                {
+                    "state": "building",
+                    "entity": 12,
+                    "settled_by": [{"facts": {"order_kind": "unit", "order_entity": 74}}],
+                },
+            ]
+        },
+    }
+
+    assert names_module._ids(document) == {
+        "technology": {"102", "103", "22", "202"},
+        "unit": {"74"},
+        "building": {"82", "109", "12"},
+    }

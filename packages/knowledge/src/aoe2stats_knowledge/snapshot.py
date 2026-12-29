@@ -88,6 +88,21 @@ request to the owner and never a default. `load_snapshot` refuses a malformed ta
 the digest it always was when absent. This module only loads and validates the table; whether a
 (civilisation, preset) pair is answered or open is `Snapshot.starting_objects_for`'s.
 
+**Withdrawals (008 T989)**: a snapshot may carry `withdrawals.toml`, one `[[withdrawal]]` per value
+`rules.json` states that this project no longer answers: `kind`, `id`, `field` (one of
+`WITHDRAWABLE_FIELDS`), `reason`, `owner_task` (the task that owns the right value) and
+`withdrawn_on`. `rules.json` stays the normaliser's own output; the query gaps instead of reading
+the withdrawn value. `load_snapshot` refuses a malformed table (see `parse_withdrawals`); the
+digest covers the file when present, after `starting_objects.toml`.
+
+**Prerequisites (008 T989, FR-044)**: a snapshot may carry `prerequisites.toml`. Each
+`[[prerequisite]]` states what one entity certainly requires, for the civilisations it lists:
+`requires` names every building or technology needed (all of them; an empty list states that none
+is), and `sources` the pack help strings, key and sentence verbatim, that say so. Each `[[open]]`
+is an entity and civilisations for which no row is stated, with the reason. An entity and
+civilisation in neither is just as unstated. `load_snapshot` refuses a malformed table (see
+`parse_prerequisites`); the digest covers the file when present, after `withdrawals.toml`.
+
 **Reproduction (FR-043, T658)**: `pinned_snapshot(snapshot)` is the one way a demoted snapshot is
 answerable by build, and only for the duration of a block the caller opens on purpose — it names the
 snapshot, it never searches for one. `load_all_snapshots` is how a caller finds the snapshot an
@@ -136,6 +151,40 @@ ALIASES_FILENAME: Final[str] = "aliases.toml"
 
 #: The optional fourth file (T925): covered by the digest, after `aliases.toml`, when present.
 STARTING_OBJECTS_FILENAME: Final[str] = "starting_objects.toml"
+
+#: The optional fifth file (008 T989): covered by the digest, after `starting_objects.toml`, when
+#: present.
+WITHDRAWALS_FILENAME: Final[str] = "withdrawals.toml"
+
+#: The optional sixth file (008 T989): covered by the digest, after `withdrawals.toml`, when
+#: present.
+PREREQUISITES_FILENAME: Final[str] = "prerequisites.toml"
+
+#: What a prerequisite may be: a building the player placed or a technology the player researched.
+REQUIREMENT_KINDS: Final[tuple[str, ...]] = ("building", "technology")
+
+_PREREQUISITE_KEYS: Final[tuple[str, ...]] = (
+    "kind",
+    "id",
+    "requires",
+    "civilisations",
+    "sources",
+    "read_on",
+)
+_PREREQUISITE_OPEN_KEYS: Final[tuple[str, ...]] = ("kind", "id", "civilisations", "reason")
+
+#: The query-level fields a snapshot may withdraw a value of.
+WITHDRAWABLE_FIELDS: Final[tuple[str, ...]] = ("age_requirement",)
+
+#: A `[[withdrawal]]` table's keys, all required and all non-blank strings.
+_WITHDRAWAL_KEYS: Final[tuple[str, ...]] = (
+    "kind",
+    "id",
+    "field",
+    "reason",
+    "owner_task",
+    "withdrawn_on",
+)
 
 #: `rules.json`'s three entity kinds, which an alias's `kind` must be one of.
 ALIAS_KINDS: Final[tuple[str, ...]] = ("unit", "building", "technology")
@@ -360,6 +409,50 @@ class StartingObjectsAnswer:
 
 
 @dataclass(frozen=True, slots=True)
+class Withdrawal:
+    """A value of `rules.json` this snapshot does not answer: the `field` of one entity, why, and
+    the task that owns the right value."""
+
+    kind: str
+    id: str
+    field: str
+    reason: str
+    owner_task: str
+    withdrawn_on: str
+
+
+@dataclass(frozen=True, slots=True)
+class Citation:
+    """One sentence of a pack help string, verbatim under its key."""
+
+    source_key: str
+    source_text: str
+    read_on: str
+
+
+@dataclass(frozen=True, slots=True)
+class Prerequisite:
+    """What the entity (`kind`, `id`) certainly requires for each of `civilisations`: every
+    `(kind, id)` of `requires`, none when it is empty. `citations` say so."""
+
+    kind: str
+    id: str
+    civilisations: tuple[str, ...]
+    requires: tuple[tuple[str, str], ...]
+    citations: tuple[Citation, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class PrerequisiteOpen:
+    """An entity and civilisations for which no prerequisite row is stated, and why."""
+
+    kind: str
+    id: str
+    civilisations: tuple[str, ...]
+    reason: str
+
+
+@dataclass(frozen=True, slots=True)
 class Snapshot:
     """One packaged knowledge snapshot, verified against its own content on load.
 
@@ -386,6 +479,32 @@ class Snapshot:
     starting_objects: tuple[StartingObject, ...] = ()
     starting_objects_open: tuple[StartingObjectOpen, ...] = ()
     has_starting_objects: bool = False
+    withdrawals: tuple[Withdrawal, ...] = ()
+    prerequisites: tuple[Prerequisite, ...] = ()
+    prerequisites_open: tuple[PrerequisiteOpen, ...] = ()
+
+    def prerequisite_for(self, kind: str, entity_id: str, civilisation: str) -> Prerequisite | None:
+        """The row stating the entity's prerequisites for `civilisation`, or `None`."""
+        for row in self.prerequisites:
+            if (row.kind, row.id) == (kind, entity_id) and civilisation in row.civilisations:
+                return row
+        return None
+
+    def prerequisite_open_for(
+        self, kind: str, entity_id: str, civilisation: str
+    ) -> PrerequisiteOpen | None:
+        """The open row naming the entity for `civilisation`, or `None`."""
+        for row in self.prerequisites_open:
+            if (row.kind, row.id) == (kind, entity_id) and civilisation in row.civilisations:
+                return row
+        return None
+
+    def withdrawal_for(self, kind: str, entity_id: str, field_name: str) -> Withdrawal | None:
+        """The withdrawal of `field_name` on this entity, or `None`."""
+        for row in self.withdrawals:
+            if (row.kind, row.id, row.field) == (kind, entity_id, field_name):
+                return row
+        return None
 
     def starting_objects_for(self, civilisation: str, preset: str) -> StartingObjectsAnswer:
         """The table's answer for `civilisation` under `preset`: the rows whose civilisation
@@ -424,6 +543,8 @@ def compute_digest(
     effects_toml: bytes,
     aliases_toml: bytes | None = None,
     starting_objects_toml: bytes | None = None,
+    withdrawals_toml: bytes | None = None,
+    prerequisites_toml: bytes | None = None,
 ) -> str:
     """The FR-024 digest over a snapshot's canonical content: `rules.json` then `effects.toml`,
     then `aliases.toml` when the snapshot has one (T761), then `starting_objects.toml` when it has
@@ -443,6 +564,10 @@ def compute_digest(
         parts.append((ALIASES_FILENAME, aliases_toml))
     if starting_objects_toml is not None:
         parts.append((STARTING_OBJECTS_FILENAME, starting_objects_toml))
+    if withdrawals_toml is not None:
+        parts.append((WITHDRAWALS_FILENAME, withdrawals_toml))
+    if prerequisites_toml is not None:
+        parts.append((PREREQUISITES_FILENAME, prerequisites_toml))
     for filename, content in parts:
         hasher.update(filename.encode("utf-8"))
         hasher.update(b"\0")
@@ -966,6 +1091,147 @@ def parse_starting_objects(
     return tuple(rows), tuple(owed)
 
 
+def parse_withdrawals(text: str, rules: Mapping[str, Any]) -> tuple[Withdrawal, ...]:
+    """Parse and validate `withdrawals.toml` against the `rules.json` body `rules`.
+
+    Refused with `SnapshotError`: invalid TOML; a top-level key other than `withdrawal`; an entry
+    that is not a table of exactly `_WITHDRAWAL_KEYS`, each a non-blank string; a `field` outside
+    `WITHDRAWABLE_FIELDS`; an entity `rules.json` does not name; and a second row for one
+    (kind, id, field).
+    """
+    try:
+        data = tomllib.loads(text)
+    except tomllib.TOMLDecodeError as exc:
+        raise SnapshotError(f"{WITHDRAWALS_FILENAME} is not valid TOML: {exc}") from exc
+    entries = data.get("withdrawal")
+    if set(data) != {"withdrawal"} or not isinstance(entries, list):
+        raise SnapshotError(f"{WITHDRAWALS_FILENAME}: only [[withdrawal]] tables are allowed")
+    rows: list[Withdrawal] = []
+    seen: set[tuple[str, str, str]] = set()
+    for position, entry in enumerate(entries, start=1):
+        where = f"{WITHDRAWALS_FILENAME}: [[withdrawal]] number {position}"
+        if not isinstance(entry, dict) or set(entry) - set(_WITHDRAWAL_KEYS):
+            raise SnapshotError(f"{where} must be a table of {list(_WITHDRAWAL_KEYS)}")
+        row = Withdrawal(**{key: _non_blank(where, entry, key) for key in _WITHDRAWAL_KEYS})
+        if row.field not in WITHDRAWABLE_FIELDS:
+            raise SnapshotError(f"{where}: field {row.field!r} cannot be withdrawn")
+        if row.id not in rules.get("entities", {}).get(row.kind, {}):
+            raise SnapshotError(f"{where}: rules.json names no {row.kind} {row.id!r}")
+        key = (row.kind, row.id, row.field)
+        if key in seen:
+            raise SnapshotError(f"{where}: more than one row for {list(key)}")
+        seen.add(key)
+        rows.append(row)
+    return tuple(rows)
+
+
+def _named_entity(where: str, entry: object, rules: Mapping[str, Any]) -> tuple[str, str]:
+    """The `(kind, id)` of `entry`, which must be an entity `rules.json` names."""
+    if not isinstance(entry, dict):
+        raise SnapshotError(f"{where} must be a table")
+    kind, entity_id = _non_blank(where, entry, "kind"), _non_blank(where, entry, "id")
+    if entity_id not in rules.get("entities", {}).get(kind, {}):
+        raise SnapshotError(f"{where}: rules.json names no {kind} {entity_id!r}")
+    return kind, entity_id
+
+
+def _array(where: str, entry: Mapping[str, Any], key: str) -> list[Any]:
+    value = entry.get(key)
+    if not isinstance(value, list):
+        raise SnapshotError(f"{where}: {key!r} must be an array")
+    return value
+
+
+def _covered_civilisations(
+    where: str, entry: Mapping[str, Any], rules: Mapping[str, Any]
+) -> tuple[str, ...]:
+    """A non-empty list of distinct civilisations `rules.json` models."""
+    names = _array(where, entry, "civilisations")
+    known = rules.get("civilisations", {})
+    if not names or not all(isinstance(name, str) and name in known for name in names):
+        raise SnapshotError(f"{where}: civilisations must be names rules.json models, not {names}")
+    if len(set(names)) != len(names):
+        raise SnapshotError(f"{where}: a civilisation is listed twice")
+    return tuple(names)
+
+
+def parse_prerequisites(
+    text: str, rules: Mapping[str, Any]
+) -> tuple[tuple[Prerequisite, ...], tuple[PrerequisiteOpen, ...]]:
+    """Parse and validate `prerequisites.toml` against the `rules.json` body `rules`.
+
+    Refused with `SnapshotError`: invalid TOML; a top-level key other than the `prerequisite` and
+    `open` arrays; an entry that is not a table of exactly its key set; a blank string; an entity
+    or a required entity `rules.json` does not name; a requirement outside `REQUIREMENT_KINDS`,
+    repeated, or naming the row's own entity; `civilisations` empty, repeated or not modelled;
+    `sources` empty or not tables of `source_key` and `source_text`; and a second row, answered or
+    open, for one (entity, civilisation). That a `source_text` is in the pack is not checkable
+    here (the loader reads no pack); the package's tests check it.
+    """
+    try:
+        data = tomllib.loads(text)
+    except tomllib.TOMLDecodeError as exc:
+        raise SnapshotError(f"{PREREQUISITES_FILENAME} is not valid TOML: {exc}") from exc
+    if set(data) - {"prerequisite", "open"}:
+        raise SnapshotError(f"{PREREQUISITES_FILENAME}: only [[prerequisite]] and [[open]] tables")
+    seen: set[tuple[str, str, str]] = set()
+
+    def _claim(where: str, entity: tuple[str, str], civilisations: tuple[str, ...]) -> None:
+        for civilisation in civilisations:
+            if (*entity, civilisation) in seen:
+                raise SnapshotError(f"{where}: a second row for {entity} and {civilisation}")
+            seen.add((*entity, civilisation))
+
+    def _entries(table: str, keys: tuple[str, ...]) -> Iterator[tuple[str, Mapping[str, Any]]]:
+        for position, entry in enumerate(_array(PREREQUISITES_FILENAME, data, table), start=1):
+            where = f"{PREREQUISITES_FILENAME}: [[{table}]] number {position}"
+            if not isinstance(entry, dict) or set(entry) != set(keys):
+                raise SnapshotError(f"{where} must be a table of exactly {list(keys)}")
+            yield where, entry
+
+    rows: list[Prerequisite] = []
+    if "prerequisite" in data:
+        for where, entry in _entries("prerequisite", _PREREQUISITE_KEYS):
+            entity = _named_entity(where, entry, rules)
+            civilisations = _covered_civilisations(where, entry, rules)
+            requires: list[tuple[str, str]] = []
+            for item in _array(where, entry, "requires"):
+                required = _named_entity(f"{where}: requires", item, rules)
+                if (
+                    set(item) != {"kind", "id"}
+                    or required[0] not in REQUIREMENT_KINDS
+                    or required == entity
+                    or required in requires
+                ):
+                    raise SnapshotError(f"{where}: requirement {item!r} is not allowed")
+                requires.append(required)
+            read_on = _non_blank(where, entry, "read_on")
+            citations: list[Citation] = []
+            for item in _array(where, entry, "sources"):
+                if not isinstance(item, dict) or set(item) != {"source_key", "source_text"}:
+                    raise SnapshotError(f"{where}: a source is a source_key and a source_text")
+                citations.append(
+                    Citation(
+                        source_key=_non_blank(where, item, "source_key"),
+                        source_text=_non_blank(where, item, "source_text"),
+                        read_on=read_on,
+                    )
+                )
+            if not citations:
+                raise SnapshotError(f"{where}: sources must not be empty")
+            _claim(where, entity, civilisations)
+            rows.append(Prerequisite(*entity, civilisations, tuple(requires), tuple(citations)))
+    owed: list[PrerequisiteOpen] = []
+    if "open" in data:
+        for where, entry in _entries("open", _PREREQUISITE_OPEN_KEYS):
+            entity = _named_entity(where, entry, rules)
+            civilisations = _covered_civilisations(where, entry, rules)
+            _claim(where, entity, civilisations)
+            reason = _non_blank(where, entry, "reason")
+            owed.append(PrerequisiteOpen(*entity, civilisations, reason))
+    return tuple(rows), tuple(owed)
+
+
 def _check_added_buildings(
     directory: str, effects_toml: bytes, rules_json: bytes, aliases: Sequence[Alias]
 ) -> None:
@@ -1027,12 +1293,25 @@ def load_snapshot(directory: str) -> Snapshot:
     aliases_toml = aliases_file.read_bytes() if aliases_file.is_file() else None
     starting_file = snapshot_dir.joinpath(STARTING_OBJECTS_FILENAME)
     starting_toml = starting_file.read_bytes() if starting_file.is_file() else None
-    recomputed = compute_digest(rules_json, effects_toml, aliases_toml, starting_toml)
+    withdrawals_file = snapshot_dir.joinpath(WITHDRAWALS_FILENAME)
+    withdrawals_toml = withdrawals_file.read_bytes() if withdrawals_file.is_file() else None
+    prerequisites_file = snapshot_dir.joinpath(PREREQUISITES_FILENAME)
+    prerequisites_toml = prerequisites_file.read_bytes() if prerequisites_file.is_file() else None
+    recomputed = compute_digest(
+        rules_json,
+        effects_toml,
+        aliases_toml,
+        starting_toml,
+        withdrawals_toml,
+        prerequisites_toml,
+    )
     if recomputed != identity.digest:
         covered = (
             "rules.json and effects.toml"
             + (" and aliases.toml" if aliases_toml is not None else "")
             + (f" and {STARTING_OBJECTS_FILENAME}" if starting_toml is not None else "")
+            + (f" and {WITHDRAWALS_FILENAME}" if withdrawals_toml is not None else "")
+            + (f" and {PREREQUISITES_FILENAME}" if prerequisites_toml is not None else "")
         )
         raise SnapshotDigestMismatch(
             f"{directory}: recorded digest {identity.digest} does not match the digest "
@@ -1067,6 +1346,27 @@ def load_snapshot(directory: str) -> Snapshot:
         except ValueError as exc:
             # `SnapshotError` is a `ValueError`; a bare one is a text or JSON fault.
             raise SnapshotError(f"{directory}: {exc}") from exc
+    withdrawals: tuple[Withdrawal, ...] = ()
+    if withdrawals_toml is not None:
+        try:
+            withdrawal_rules = json.loads(rules_json)
+            if not isinstance(withdrawal_rules, dict):
+                raise SnapshotError("rules.json must be a JSON object")
+            withdrawals = parse_withdrawals(withdrawals_toml.decode("utf-8"), withdrawal_rules)
+        except ValueError as exc:
+            raise SnapshotError(f"{directory}: {exc}") from exc
+    prerequisites: tuple[Prerequisite, ...] = ()
+    prerequisites_open: tuple[PrerequisiteOpen, ...] = ()
+    if prerequisites_toml is not None:
+        try:
+            prerequisite_rules = json.loads(rules_json)
+            if not isinstance(prerequisite_rules, dict):
+                raise SnapshotError("rules.json must be a JSON object")
+            prerequisites, prerequisites_open = parse_prerequisites(
+                prerequisites_toml.decode("utf-8"), prerequisite_rules
+            )
+        except ValueError as exc:
+            raise SnapshotError(f"{directory}: {exc}") from exc
     _check_added_buildings(directory, effects_toml, rules_json, aliases)
     normaliser_version = parse_normaliser_version(identity_text)
     _check_rules_shape(directory, normaliser_version, rules_json)
@@ -1081,6 +1381,9 @@ def load_snapshot(directory: str) -> Snapshot:
         starting_objects=starting,
         starting_objects_open=starting_open,
         has_starting_objects=starting_toml is not None,
+        withdrawals=withdrawals,
+        prerequisites=prerequisites,
+        prerequisites_open=prerequisites_open,
     )
 
 

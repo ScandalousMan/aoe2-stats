@@ -140,7 +140,7 @@ from aoe2stats_knowledge import effects, snapshot
 # itself) never mistakes it for an eighth query to check against the answer-or-gap union.
 from aoe2stats_knowledge.effects import Context
 from aoe2stats_knowledge.gaps import KnowledgeGap
-from aoe2stats_knowledge.snapshot import Alias, Snapshot, SnapshotIdentity
+from aoe2stats_knowledge.snapshot import Alias, Citation, Snapshot, SnapshotIdentity
 
 #: The package this module's data is anchored to — the same anchor `snapshot.py` and
 #: `normalise.py` use, so a snapshot is resolved identically from a wheel or an editable checkout.
@@ -181,6 +181,9 @@ class Answer[T]:
     from, or `None` when the identifier asked for is one `rules.json` names. `source` is then the
     target's, and `alias.source_name`, `alias.source` and `alias.read_on` are the provenance of the
     step from the asked identifier to it.
+
+    `citations` are the pack sentences a `prerequisites` answer rests on; empty for every other
+    query.
     """
 
     value: T
@@ -188,6 +191,7 @@ class Answer[T]:
     source: str
     effects: Sequence[Any] = field(default_factory=tuple)
     alias: Alias | None = None
+    citations: Sequence[Citation] = ()
 
 
 @functools.cache
@@ -260,6 +264,7 @@ def _field_present(record: Mapping[str, Any], field_name: str) -> bool:
     field reads from at all — checked *before* `_raw_value_for_field` reads it, so a field a
     `rules_overrides` mutation genuinely deleted is reported as missing (`cause="field-absent"`)
     rather than silently read back as `_raw_value_for_field`'s own default (`{}`, `[]`, `None`).
+    `prerequisites` is not read from `rules.json` and never reaches this check.
     `available_to` has no stored field of its own at all (its baseline is the civilisation's tree,
     read by `_tree_membership`, which reports a missing tree itself), so it is never reported
     absent here.
@@ -270,8 +275,6 @@ def _field_present(record: Mapping[str, Any], field_name: str) -> bool:
         return any(time_field in record for time_field in _TIME_FIELDS)
     if field_name == "age_requirement":
         return "age_requirement" in record
-    if field_name == "prerequisites":
-        return "prerequisites" in record
     if field_name == "produced_at":
         return "produced_at" in record
     if field_name == "available_to":
@@ -392,6 +395,33 @@ def _raw_value_for_field(record: Mapping[str, Any], field_name: str) -> Any:
     raise AssertionError(f"unreachable: unknown field_name {field_name!r}")  # pragma: no cover
 
 
+def _stated_prerequisites(
+    snap: Snapshot, entity: EntityRef, *, civilisation: str, alias: Alias | None
+) -> Answer[Any] | KnowledgeGap:
+    """The snapshot's `prerequisites.toml` row for the entity and civilisation, or a
+    `field-absent` gap: a row left open, with its reason, or no row at all (FR-044)."""
+    entity_id = alias.target if alias is not None else entity.id
+    row = snap.prerequisite_for(entity.kind, entity_id, civilisation)
+    if row is None:
+        owed = snap.prerequisite_open_for(entity.kind, entity_id, civilisation)
+        return KnowledgeGap(
+            cause="field-absent",
+            build=entity.build,
+            entity_kind=entity.kind,
+            entity_id=entity.id,
+            field="prerequisites",
+            civilisation=civilisation,
+            detail=owed.reason if owed is not None else "no row states it",
+        )
+    return Answer(
+        value=tuple(EntityRef(kind=k, id=i, build=entity.build) for k, i in row.requires),
+        snapshot_identity=snap.identity,
+        source=snapshot.PREREQUISITES_FILENAME,
+        alias=alias,
+        citations=row.citations,
+    )
+
+
 def _civilisation_qualified(
     entity: EntityRef, *, civilisation: str, field_name: str, context: Context | None = None
 ) -> Answer[Any] | KnowledgeGap:
@@ -450,6 +480,8 @@ def _civilisation_qualified(
                     field=field_name,
                     civilisation=teammate,
                 )
+    if field_name == "prerequisites":
+        return _stated_prerequisites(snap, entity, civilisation=civilisation, alias=alias)
     if not _field_present(record, field_name):
         return KnowledgeGap(
             cause="field-absent",
@@ -458,6 +490,19 @@ def _civilisation_qualified(
             entity_id=entity.id,
             field=field_name,
             civilisation=civilisation,
+        )
+    withdrawal = snap.withdrawal_for(
+        entity.kind, alias.target if alias is not None else entity.id, field_name
+    )
+    if withdrawal is not None:
+        return KnowledgeGap(
+            cause="field-absent",
+            build=entity.build,
+            entity_kind=entity.kind,
+            entity_id=entity.id,
+            field=field_name,
+            civilisation=civilisation,
+            detail=f"withdrawn, {withdrawal.owner_task}: {withdrawal.reason}",
         )
     baseline = _raw_value_for_field(record, field_name)
     if field_name == "available_to":
@@ -558,6 +603,9 @@ def age_requirement(
     conditional effect without the input that decides it raises `effects.ContextRequired`, as
     `cost` does. An unmodelled civilisation in `context.team` refuses the query, naming the
     teammate (step 1 of "Civilisation qualification"). See `cost`'s own docstring.
+
+    A value the snapshot withdraws (`withdrawals.toml`) answers a `field-absent` gap whose `detail`
+    states why.
     """
     return _civilisation_qualified(
         entity, civilisation=civilisation, field_name="age_requirement", context=context
@@ -567,13 +615,11 @@ def age_requirement(
 def prerequisites(
     entity: EntityRef, *, civilisation: str
 ) -> Answer[Sequence[EntityRef]] | KnowledgeGap:
-    """**Always refuses.** `rules.json` carries no `prerequisites` field (T652y): the one lawful
-    source's tree entries name the tech-tree screen's display link, not the game's own prerequisite
-    rule — Hand Cannoneer links to node 6 in Bohemians' tree alone, where the game requires
-    Chemistry in every civilisation (research.md D3). So every entity the snapshot names answers a
-    `field-absent` gap here; an id the snapshot does not name still answers `entity-absent`, ahead
-    of the field check. The signature stays — kind, id and civilisation, the same shape every other
-    query in this module uses — so a future lawful source changes no caller."""
+    """Every building and technology `entity` certainly requires for `civilisation`, as the
+    snapshot's `prerequisites.toml` states it, with the sentences that say so in
+    `Answer.citations` (FR-044). The empty sequence states that nothing is required. An entity and
+    civilisation no row states, open or absent, is a `field-absent` gap: nothing is read from the
+    tech tree's display links (research.md D3) and nothing is assumed."""
     return _civilisation_qualified(entity, civilisation=civilisation, field_name="prerequisites")
 
 

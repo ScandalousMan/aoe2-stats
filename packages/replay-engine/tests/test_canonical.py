@@ -559,7 +559,9 @@ def test_placement_decodes_position_and_building_from_the_raw_bytes() -> None:
 # --- no silent drop (T626, FR-019) -------------------------------------------------------------
 
 
-def test_conservation_every_operation_is_an_event_or_a_counted_category(parsed: _Parsed) -> None:
+def test_conservation_every_operation_is_an_event_or_a_counted_category(
+    recording_path: Path, parsed: _Parsed
+) -> None:
     """events + syncs + viewlocks + pregames + collapsed + after_exit + unseated +
     unknown_operation == operations.
 
@@ -567,6 +569,9 @@ def test_conservation_every_operation_is_an_event_or_a_counted_category(parsed: 
     the generator's own `Accounting`, so a new way to lose an operation has to be named to pass.
     `match-started` (T629a) comes from the header and corresponds to no operation: it is
     subtracted from the event count by name, never folded in by widening the equation's tolerance.
+    The recording's bytes are given, so that the events decoded from them are there to be named the
+    same way: `starting-attributes` (008) and `stock-checkpoint` (008 T988) correspond to no
+    operation either.
     Both committed recordings carry no operation kind the adapter lacks a case for, so
     `unknown_operation` is 0 here and is exercised on a fabricated stream instead (T652d).
 
@@ -576,8 +581,12 @@ def test_conservation_every_operation_is_an_event_or_a_counted_category(parsed: 
     instead without losing the thing it asserts on.
     """
     accounting = Accounting()
-    events = list(canonical_events(parsed, accounting))
+    _, recording = _read_member_bytes(recording_path.read_bytes())
+    events = list(canonical_events(parsed, accounting, recording=recording))
     match_started = sum(1 for e in events if e.kind is EventKind.MATCH_STARTED)
+    outside = sum(
+        1 for e in events if e.kind in (EventKind.STARTING_ATTRIBUTES, EventKind.STOCK_CHECKPOINT)
+    )
     operations = _operations(parsed)
     syncs = sum(1 for op in operations if "Sync" in op)
     viewlocks = sum(1 for op in operations if "Viewlock" in op)
@@ -589,6 +598,7 @@ def test_conservation_every_operation_is_an_event_or_a_counted_category(parsed: 
     assert (
         len(events)
         - match_started
+        - outside
         + syncs
         + viewlocks
         + pregames
@@ -615,11 +625,16 @@ def test_every_recorded_action_is_an_event_or_a_named_drop(parsed: _Parsed) -> N
     )
 
 
-def test_a_collapsed_research_is_counted_as_collapsed() -> None:
+def test_a_repeated_research_is_an_event_of_its_own_kind_and_nothing_is_counted() -> None:
     accounting = Accounting()
     stream = _stream(_research(1, 101), _research(1, 101), _research(1, 102))
-    assert len(_drop_match_started(canonical_events(stream, accounting))) == 2
-    assert accounting == Accounting(collapsed=1)
+    events = _drop_match_started(canonical_events(stream, accounting))
+    assert [e.kind for e in events] == [
+        EventKind.RESEARCH_QUEUED,
+        EventKind.RESEARCH_REPEATED,
+        EventKind.RESEARCH_QUEUED,
+    ]
+    assert accounting == Accounting()
 
 
 def test_an_unfamiliar_top_level_operation_kind_is_counted_not_aborted() -> None:
@@ -646,7 +661,7 @@ def test_the_action_kind_the_wheel_cannot_name_is_emitted_undecoded() -> None:
         [
             (label, payload)
             for _, label, payload in _timed_actions(parsed_)
-            if label.startswith("Unknown")
+            if label.startswith("Unknown") and label != "Unknown44"  # read since 008
         ]
         for parsed_ in recordings
     ]
@@ -673,25 +688,24 @@ def test_undecoded_carries_the_engines_label_and_the_payload_length(
     assert labels <= got
 
 
-def test_command_kinds_without_decoded_ids_are_commanded_with_an_empty_list(
+def test_a_command_lists_units_only_when_units_are_what_it_is_given_to(
     parsed: _Parsed, canonical_stream: list[CanonicalEvent]
 ) -> None:
-    empty = Counter(
-        cast(UnitsCommandedPayload, e.payload).command_class
+    payloads = [
+        cast(UnitsCommandedPayload, e.payload)
         for e in canonical_stream
         if e.kind is EventKind.UNITS_COMMANDED
-        and cast(UnitsCommandedPayload, e.payload).command_class
-        not in ("move", "interact", "order")
-    )
-    assert empty["formation"] == _count(parsed, "Formation")
-    assert empty["stance"] == _count(parsed, "Stance")
-    assert empty["stop"] == _count(parsed, "Stop")
-    for e in canonical_stream:
-        if e.kind is EventKind.UNITS_COMMANDED:
-            payload = cast(UnitsCommandedPayload, e.payload)
-            if payload.command_class not in ("move", "interact", "order"):
-                assert payload.unit_objects == ()
-                assert payload.target is None
+    ]
+    by_class = Counter(p.command_class for p in payloads)
+    assert by_class["formation"] == _count(parsed, "Formation")
+    assert by_class["stance"] == _count(parsed, "Stance")
+    assert by_class["stop"] == _count(parsed, "Stop")
+    for payload in payloads:
+        if payload.command_class in ("gatherpoint", "back-to-work", "release"):
+            assert payload.unit_objects == ()
+        elif payload.command_class not in ("move", "interact", "order"):
+            assert payload.unit_objects
+            assert payload.target is None
 
 
 def test_a_game_command_is_undecoded_under_the_wheels_inner_name() -> None:
@@ -1050,8 +1064,10 @@ def test_no_chat_text_reaches_any_event_or_log_line_of_either_recording(
         events = list(extractor.events(recording_path.read_bytes()))
     assert not any(_leaks(event, texts) for event in events)
     assert caplog.records == []
+    # Chat operations reached the stream, as `chat` or as the arrival that replaces one (008 T987):
+    # every message of 504695319 is an announcement, so it holds no `chat` event.
+    assert any(e.kind in (EventKind.CHAT, EventKind.AGE_REACHED) for e in events)
     chats = [e for e in events if e.kind is EventKind.CHAT]
-    assert chats
     # The channel is the game's integer as a decimal string: the first two recordings only show
     # channel 0, the third (build 185872) has one message on channel 1.
     assert all(cast(ChatPayload, e.payload).channel in {"0", "1"} for e in chats)

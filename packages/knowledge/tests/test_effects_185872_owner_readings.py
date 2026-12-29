@@ -43,6 +43,8 @@ from aoe2stats_knowledge import effects, gaps, query, snapshot
 
 _PACKAGE = "aoe2stats_knowledge"
 _DIRECTORY = "aoe2techtree-185872-owner-readings"
+#: What the build resolves to since 008 T989.
+_CURRENT = "aoe2techtree-185872-prerequisites"
 _SIXTH_DIRECTORY = "aoe2techtree-185872-civilisations-56"
 _SIXTH_DIGEST = "sha256:b247190134e69b46e5111487db0ff98514df9ceb41bcd4f926a7278fbedd952f"
 _BUILD = 185872
@@ -165,14 +167,18 @@ def _time(kind: str, entity_id: int | str, civilisation: str, context: effects.C
 # ---------------------------------------------------------------------------------- the chain
 
 
-def test_the_build_resolves_to_the_seventh_snapshot_and_the_chain_validates() -> None:
+def test_the_seventh_snapshot_stays_in_a_chain_that_validates() -> None:
     resolved = snapshot.snapshot_for(_BUILD)
     assert isinstance(resolved, snapshot.Snapshot)
-    assert resolved.directory == _DIRECTORY
-    assert resolved.promoted
-    assert resolved.supersedes == _SIXTH_DIGEST
-    assert resolved.identity.describes_build == _BUILD
-    assert resolved.normaliser_version == 2
+    assert resolved.directory == _CURRENT
+    seventh = snapshot.load_snapshot(_DIRECTORY)
+    withdrawal = snapshot.load_snapshot("aoe2techtree-185872-age-withdrawal")
+    assert resolved.supersedes == withdrawal.identity.digest
+    assert withdrawal.supersedes == seventh.identity.digest
+    assert seventh.promoted
+    assert seventh.supersedes == _SIXTH_DIGEST
+    assert seventh.identity.describes_build == _BUILD
+    assert seventh.normaliser_version == 2
 
     installed = snapshot.load_all_snapshots()  # raises when the supersession chain is malformed
     (sixth,) = (s for s in installed if s.identity.digest == _SIXTH_DIGEST)
@@ -181,13 +187,12 @@ def test_the_build_resolves_to_the_seventh_snapshot_and_the_chain_validates() ->
     current_185872 = [
         s for s in snapshot.load_current_snapshots() if s.identity.describes_build == _BUILD
     ]
-    assert [s.directory for s in current_185872] == [_DIRECTORY]
+    assert [s.directory for s in current_185872] == [_CURRENT]
     snapshot.verify_installed_snapshots()
 
 
 def test_the_recorded_digest_is_the_one_the_files_compute() -> None:
-    resolved = snapshot.snapshot_for(_BUILD)
-    assert isinstance(resolved, snapshot.Snapshot)
+    resolved = snapshot.load_snapshot(_DIRECTORY)
     computed = snapshot.compute_digest(
         _snapshot_root().joinpath("rules.json").read_bytes(),
         _snapshot_root().joinpath("effects.toml").read_bytes(),
@@ -770,8 +775,7 @@ def test_the_two_sample_readings_agree_with_the_snapshot_so_no_row_is_corrected(
 
 
 def _validation() -> snapshot.ValidationRecord:
-    resolved = snapshot.snapshot_for(_BUILD)
-    assert isinstance(resolved, snapshot.Snapshot)
+    resolved = snapshot.load_snapshot(_DIRECTORY)
     assert resolved.validation is not None
     return resolved.validation
 

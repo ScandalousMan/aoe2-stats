@@ -341,12 +341,14 @@ def test_a_snapshot_without_aliases_toml_keeps_the_digest_it_has() -> None:
     assert snapshot_module.compute_digest(rules, effects_bytes, b"") != two_files
 
 
-def test_every_installed_snapshot_still_verifies_and_only_nine_carry_aliases() -> None:
-    """The committed tree, through the real resolver: nothing recorded changed, and exactly nine
-    promoted snapshots carry the file: five of build 185872 (T767's is the first; T768's, T769's,
-    T770's and T772's carry it forward), build 180059's second and third (T773, read again for
-    its own pack, and T774, which carries it forward) build 188329's (T835, checked against its
-    own pack) and the starting-objects snapshot that supersedes it (T925, byte for byte)."""
+def test_every_installed_snapshot_still_verifies_and_only_these_carry_aliases() -> None:
+    """The committed tree, through the real resolver: nothing recorded changed, and exactly the
+    listed promoted snapshots carry the file: five of build 185872 (T767's is the first; T768's,
+    T769's, T770's and T772's carry it forward), build 180059's second and third (T773, read again
+    for its own pack, and T774, which carries it forward), build 188329's (T835, checked against
+    its own pack), the starting-objects snapshot that supersedes it (T925, byte for byte) and the
+    two age-withdrawal and three prerequisites snapshots that follow (008 T989, byte for byte).
+    """
     installed = snapshot_module.load_all_snapshots()
 
     assert installed
@@ -354,12 +356,17 @@ def test_every_installed_snapshot_still_verifies_and_only_nine_carry_aliases() -
     assert carrying == [
         "aoe2techtree-180059-civilisations-53",
         "aoe2techtree-180059-owner-readings",
+        "aoe2techtree-180059-prerequisites",
+        "aoe2techtree-185872-age-withdrawal",
         "aoe2techtree-185872-civilisations-20",
         "aoe2techtree-185872-civilisations-32",
         "aoe2techtree-185872-civilisations-44",
         "aoe2techtree-185872-civilisations-56",
         "aoe2techtree-185872-owner-readings",
+        "aoe2techtree-185872-prerequisites",
+        "aoe2techtree-188329-age-withdrawal",
         "aoe2techtree-188329-civilisations-56",
+        "aoe2techtree-188329-prerequisites",
         "aoe2techtree-188329-starting-objects",
     ]
 

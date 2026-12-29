@@ -98,6 +98,15 @@ _SNAPSHOT_DATA: Final[tuple[str, ...]] = ("names.snapshot.describes_build", "nam
 #: The entity kinds a page shows a name for, as `rules.json` keys them.
 _KINDS: Final[tuple[str, ...]] = ("technology", "unit", "building")
 
+#: An age's number, as the document spells it, to the age technology the snapshot names.
+_AGE_TECHNOLOGIES: Final[Mapping[str, str]] = {"2": "101", "3": "102", "4": "103"}
+#: A proving order's kind to the kind of entity it orders.
+_ORDER_KINDS: Final[Mapping[str, str]] = {
+    "unit": "unit",
+    "research": "technology",
+    "placement": "building",
+}
+
 
 #: A hyphen directly after a letter and followed by a break (a `<br>`, whitespace, or a run of
 #: both) and then another character. The next character decides it (`_unwrap`): a lower-case letter
@@ -201,7 +210,37 @@ def _ids(document: Mapping[str, Any]) -> dict[str, set[str]]:
         _collect(found["technology"], participant.get("researches"), "technology_id")
         _collect(found["unit"], participant.get("trainings"), "unit_id")
         _collect(found["building"], participant.get("builds"), "building_id")
+        reached = participant.get("ages_reached")
+        if isinstance(reached, Mapping):
+            found["technology"].update(
+                _AGE_TECHNOLOGIES[a] for a in reached if a in _AGE_TECHNOLOGIES
+            )
+    block = document.get("reconstructed")
+    proven = block.get("reconstruction.proven_state") if isinstance(block, Mapping) else None
+    for state in proven if isinstance(proven, list) else ():
+        _collect_proven(found, state)
     return found
+
+
+def _collect_proven(found: dict[str, set[str]], state: Any) -> None:
+    """A proven state's own id, and the id of each order that proves it."""
+    if not isinstance(state, Mapping):
+        return
+    kind, entity = state.get("state"), state.get("entity")
+    if isinstance(entity, int):
+        if kind == "age" and str(entity) in _AGE_TECHNOLOGIES:
+            found["technology"].add(_AGE_TECHNOLOGIES[str(entity)])
+        elif kind in ("building", "technology"):
+            found[kind].add(str(entity))
+    settlements = state.get("settled_by")
+    for settlement in settlements if isinstance(settlements, list) else ():
+        facts = settlement.get("facts") if isinstance(settlement, Mapping) else None
+        if not isinstance(facts, Mapping):
+            continue
+        order_kind = facts.get("order_kind")
+        ordered = _ORDER_KINDS.get(order_kind) if isinstance(order_kind, str) else None
+        if ordered is not None:
+            _collect(found[ordered], [facts], "order_entity")
 
 
 def _collect(into: set[str], events: Any, key: str) -> None:

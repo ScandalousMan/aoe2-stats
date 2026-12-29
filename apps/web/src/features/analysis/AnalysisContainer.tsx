@@ -8,6 +8,7 @@ import { parseGameId } from '../replays/gameId'
 import {
   analysisDocumentQueryOptions,
   extractAnalysisSummary,
+  isProvenDocument,
   requestAnalysis,
   type ApiAnalysisSummary,
 } from './api'
@@ -268,6 +269,7 @@ export function AnalysisContainer({ gameId }: AnalysisContainerProps) {
         engineVersion={documentQuery.data.engine.version}
         analysedAtLabel={formatPlayedAtAbsolute(documentQuery.data.extracted_at)}
         teams={toAnalysisTeamGroups(documentQuery.data, matchQuery.data.participants)}
+        proven={isProvenDocument(documentQuery.data)}
         // FR-041: offered only while `stale` — `AnalysisTimeline` itself already renders
         // `StaleRecomputeNotice` exactly when `stale` is true and never otherwise, so this handler
         // is passed unconditionally and simply goes unused when `stale` is `false`.

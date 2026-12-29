@@ -46,6 +46,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from tests.paused_register import before_the_pause
 
 from aoe2stats_core.truth.tiers import Tier
 from aoe2stats_core.truth.validate import identity_digest
@@ -60,6 +61,7 @@ class Entry:
     status: str = "published"
     non_claim: str | None = None
     requires_knowledge: tuple[str, ...] = ()
+    engine: int | None = None
 
 
 def _register(*, silence_status: str = "published") -> dict[str, Entry]:
@@ -326,16 +328,26 @@ def _extractor() -> Any:
 
 
 def _real_document(recording: Path) -> dict[str, Any]:
-    from aoe2stats_analyzer.extract import build_document
+    """The real document, its gaps' severity computed against the register before the owner's pause
+    of 2026-12-27 (`tests/paused_register.py`): the cases below are about real blocking gaps and
+    their absence, and today's register makes no per-field gap blocking."""
+    from aoe2stats_analyzer import extract
 
-    return build_document(
-        _extractor(),
-        recording.read_bytes(),
-        game_id=1,
-        object_key="retained-recordings/1/1.zip",
-        zip_sha256="ab" * 32,
-        extracted_at=datetime(2026, 10, 3, 12, 0, tzinfo=UTC),
-    )
+    real_coverage = extract.coverage
+    with pytest.MonkeyPatch.context() as patched:
+        patched.setattr(
+            extract,
+            "coverage",
+            lambda events: tuple(before_the_pause(gap) for gap in real_coverage(events)),
+        )
+        return extract.build_document(
+            _extractor(),
+            recording.read_bytes(),
+            game_id=1,
+            object_key="retained-recordings/1/1.zip",
+            zip_sha256="ab" * 32,
+            extracted_at=datetime(2026, 10, 3, 12, 0, tzinfo=UTC),
+        )
 
 
 @pytest.fixture(scope="module")
@@ -371,23 +383,14 @@ def _packaged_with_a_published_knowledge_datum(path: str | None = None) -> dict[
     return register
 
 
-@dataclasses.dataclass(frozen=True)
-class _AdoptedRule:
-    status: str = "adopted"
-    family: str = "deduction"
-
-
-_RULES = {"D-AGE-1": _AdoptedRule()}
-
-
 def _validate(document: dict[str, Any], register: dict[str, Any] | None = None) -> None:
-    """The core validator with a small, fixed rules registry, so the planted-settlement cases
-    below isolate one rule each. ``validate_document`` itself passes the packaged registry (T931,
-    tested at the end of this file)."""
+    """The core validator with the packaged rules registry and no engine check, so the cases below
+    can name a synthetic engine. ``validate_document`` itself is tested at the end of this file."""
     from aoe2stats_analyzer.extract import _packaged_register
     from aoe2stats_core.truth.validate import validate
+    from aoe2stats_reconstruction.rules import RULES
 
-    validate(document, _packaged_register() if register is None else register, rules=_RULES)
+    validate(document, _packaged_register() if register is None else register, rules=RULES.entries)
 
 
 def _publishing_the_knowledge_datum(document: dict[str, Any]) -> dict[str, Any]:
@@ -397,6 +400,9 @@ def _publishing_the_knowledge_datum(document: dict[str, Any]) -> dict[str, Any]:
     from aoe2stats_core.truth.validate import identity_digest
 
     planted = copy.deepcopy(document)
+    # The plant replaces the block, so what it held leaves the provenance with it.
+    for datum in planted["reconstructed"]:
+        del planted["provenance"][datum]
     planted["reconstructed"] = {
         _KNOWLEDGE_DATUM: [
             {
@@ -408,7 +414,7 @@ def _publishing_the_knowledge_datum(document: dict[str, Any]) -> dict[str, Any]:
                         "condition": "age",
                         "at_ms": 0,
                         "by": "rule",
-                        "rule": "D-AGE-1",
+                        "rule": "D-WIN-1",
                         "orders": [0],
                         "facts": {"computed_arrival_ms": 0},
                     }

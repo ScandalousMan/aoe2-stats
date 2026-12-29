@@ -124,6 +124,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from tests.paused_register import before_the_pause
 
 from aoe2stats_knowledge import effects, normalise, query, snapshot
 from aoe2stats_knowledge.gaps import KnowledgeGap
@@ -476,20 +477,18 @@ def test_an_entity_id_absent_from_the_snapshot_entirely_gaps_and_never_crashes()
 # ------------------------------------------------------------------------------- prerequisites()
 
 
-def test_prerequisites_always_refuses_field_absent_for_a_named_entity() -> None:
-    """T652y: `rules.json` carries no `prerequisites` field at all — the pack's own tree
-    `link_id`/`link_node_type` is the tech-tree screen's display link, not a rule of the game
-    (research.md D3), so `prerequisites()` gaps every entity the snapshot names, with the same
-    `field-absent` cause `_field_present` already produces for any other missing field. The
-    register's one entry that named this field, `reconstruction.prerequisite_order_check`, is
-    `blocked` (T652y), so D7 computes this gap `informational`, never `blocking`."""
+def test_prerequisites_gaps_field_absent_for_an_entity_with_no_row() -> None:
+    """No row of `prerequisites.toml` states what a Pikeman requires (008 T989), so the query
+    gaps `field-absent`. The register's one entry that names this field,
+    `reconstruction.prerequisite_order_check`, is `blocked`, so D7 computes the gap
+    `informational`, never `blocking`."""
     from aoe2stats_knowledge import gaps, query
 
     entity = query.EntityRef(kind="unit", id=_PIKEMAN_ID, build=_CARRY_FORWARD_BUILD)
 
     result = query.prerequisites(entity, civilisation="Franks")
 
-    assert not hasattr(result, "value"), f"prerequisites must always gap, got {result!r}"
+    assert not hasattr(result, "value"), f"no row is stated, got {result!r}"
     assert isinstance(result, gaps.KnowledgeGap)
     assert result.cause == "field-absent"
     assert result.entity_kind == "unit"
@@ -497,12 +496,13 @@ def test_prerequisites_always_refuses_field_absent_for_a_named_entity() -> None:
     assert result.field == "prerequisites"
     assert result.civilisation == "Franks"
     assert result.severity == "informational"
+    assert before_the_pause(result).severity == "informational"
 
 
 def test_prerequisites_still_answers_entity_absent_for_an_unknown_id() -> None:
     """The contrast the same task asks for: an id the snapshot does not name at all answers
     `entity-absent`, ahead of the field-presence check — `prerequisites` never masks a genuinely
-    unknown entity behind the always-refusing `field-absent` cause."""
+    unknown entity behind the `field-absent` cause."""
     from aoe2stats_knowledge import gaps, query
 
     entity = query.EntityRef(kind="unit", id=_UNKNOWN_UNIT_ID, build=_CARRY_FORWARD_BUILD)

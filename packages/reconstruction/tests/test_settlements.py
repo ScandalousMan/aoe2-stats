@@ -232,6 +232,7 @@ class _Entry:
     status: str = "published"
     non_claim: str | None = None
     requires_knowledge: tuple[str, ...] = ()
+    engine: int | None = None
 
 
 @dataclasses.dataclass(frozen=True)
@@ -272,12 +273,12 @@ def _validate(document: dict[str, Any]) -> None:
     register = {"document.schema_version": _Entry("schema_version", Tier.OBSERVED)}
     for datum in (_SPENT, _AGE_UP):
         register[datum] = _Entry(None, Tier.RECONSTRUCTED)
-    validate(document, register, rules={"D-AGE-1": _RuleEntry("adopted", "deduction")})
+    validate(document, register, rules={"D-WIN-1": _RuleEntry("adopted", "deduction")})
 
 
 def _published_instances(state: Any) -> dict[str, list[dict[str, Any]]]:
     settlement = state.Settlement(
-        condition="age", at_ms=0, by="rule", rule="D-AGE-1", orders=(0,), facts={"arrival": 0}
+        condition="age", at_ms=0, by="rule", rule="D-WIN-1", orders=(0,), facts={"arrival": 0}
     )
     effect = state.EffectRef(civilisation="Britons", source_key="k")
     common: dict[str, Any] = {

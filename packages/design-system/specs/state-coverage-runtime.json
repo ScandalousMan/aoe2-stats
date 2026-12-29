@@ -83,6 +83,121 @@
       "1280": { "clip": false, "fullPage": false, "mounts": [], "focus": null }
     }
   },
+  "composite-analysistimeline--proven-age-states": {
+    "importPath": "./src/composites/AnalysisTimeline/AnalysisTimeline.stories.tsx",
+    "exportName": "ProvenAgeStates",
+    "files": [
+      "packages/design-system/src/composites/AnalysisTimeline/index.tsx",
+      "packages/design-system/src/composites/MatchDetailPanel/index.tsx",
+      "packages/design-system/src/primitives/StatValue/index.tsx"
+    ],
+    "widths": {
+      "375": { "clip": false, "fullPage": false, "mounts": [] },
+      "768": { "clip": false, "fullPage": false, "mounts": [] },
+      "1280": { "clip": false, "fullPage": false, "mounts": [] }
+    }
+  },
+  "composite-analysistimeline--proven-nothing-known": {
+    "importPath": "./src/composites/AnalysisTimeline/AnalysisTimeline.stories.tsx",
+    "exportName": "ProvenNothingKnown",
+    "files": [
+      "packages/design-system/src/composites/AnalysisTimeline/index.tsx",
+      "packages/design-system/src/composites/MatchDetailPanel/index.tsx",
+      "packages/design-system/src/primitives/StatValue/index.tsx"
+    ],
+    "widths": {
+      "375": { "clip": false, "fullPage": false, "mounts": [] },
+      "768": { "clip": false, "fullPage": false, "mounts": [] },
+      "1280": { "clip": false, "fullPage": false, "mounts": [] }
+    }
+  },
+  "composite-analysistimeline--proven-units-open": {
+    "importPath": "./src/composites/AnalysisTimeline/AnalysisTimeline.stories.tsx",
+    "exportName": "ProvenUnitsOpen",
+    "files": [
+      "packages/design-system/src/composites/AnalysisTimeline/index.tsx",
+      "packages/design-system/src/composites/MatchDetailPanel/index.tsx",
+      "packages/design-system/src/primitives/Button/index.tsx",
+      "packages/design-system/src/primitives/StatValue/index.tsx"
+    ],
+    "widths": {
+      "375": {
+        "clip": false,
+        "fullPage": false,
+        "mounts": [
+          { "component": "Button", "variant": "secondary", "size": "lg", "disabledAt": [] }
+        ],
+        "focus": null
+      },
+      "768": {
+        "clip": false,
+        "fullPage": false,
+        "mounts": [
+          { "component": "Button", "variant": "secondary", "size": "lg", "disabledAt": [] }
+        ],
+        "focus": null
+      },
+      "1280": {
+        "clip": false,
+        "fullPage": false,
+        "mounts": [
+          { "component": "Button", "variant": "secondary", "size": "lg", "disabledAt": [] }
+        ],
+        "focus": null
+      }
+    }
+  },
+  "composite-analysistimeline--proven-unresolved-names": {
+    "importPath": "./src/composites/AnalysisTimeline/AnalysisTimeline.stories.tsx",
+    "exportName": "ProvenUnresolvedNames",
+    "files": [
+      "packages/design-system/src/composites/AnalysisTimeline/index.tsx",
+      "packages/design-system/src/composites/MatchDetailPanel/index.tsx",
+      "packages/design-system/src/primitives/StatValue/index.tsx"
+    ],
+    "widths": {
+      "375": { "clip": false, "fullPage": false, "mounts": [] },
+      "768": { "clip": false, "fullPage": false, "mounts": [] },
+      "1280": { "clip": false, "fullPage": false, "mounts": [] }
+    }
+  },
+  "composite-analysistimeline--proven-values": {
+    "importPath": "./src/composites/AnalysisTimeline/AnalysisTimeline.stories.tsx",
+    "exportName": "ProvenValues",
+    "files": [
+      "packages/design-system/src/composites/AnalysisTimeline/index.tsx",
+      "packages/design-system/src/composites/MatchDetailPanel/index.tsx",
+      "packages/design-system/src/primitives/Button/index.tsx",
+      "packages/design-system/src/primitives/StatValue/index.tsx",
+      "packages/design-system/src/primitives/Table/index.tsx"
+    ],
+    "widths": {
+      "375": {
+        "clip": false,
+        "fullPage": false,
+        "mounts": [
+          { "component": "Button", "variant": "secondary", "size": "lg", "disabledAt": [] },
+          { "component": "Button", "variant": "secondary", "size": "lg", "disabledAt": [] }
+        ]
+      },
+      "768": {
+        "clip": false,
+        "fullPage": false,
+        "mounts": [
+          { "component": "Button", "variant": "secondary", "size": "lg", "disabledAt": [] },
+          { "component": "Button", "variant": "secondary", "size": "lg", "disabledAt": [] }
+        ]
+      },
+      "1280": {
+        "clip": false,
+        "fullPage": false,
+        "mounts": [
+          { "component": "Button", "variant": "secondary", "size": "lg", "disabledAt": [] },
+          { "component": "Button", "variant": "secondary", "size": "lg", "disabledAt": [] }
+        ]
+      }
+    }
+  },
   "composite-analysistimeline--published": {
     "importPath": "./src/composites/AnalysisTimeline/AnalysisTimeline.stories.tsx",
     "exportName": "Published",
@@ -198,6 +313,75 @@
       "375": { "clip": false, "fullPage": false, "mounts": [] },
       "768": { "clip": false, "fullPage": false, "mounts": [] },
       "1280": { "clip": false, "fullPage": false, "mounts": [] }
+    }
+  },
+  "composite-analysistimeline--stock-eight-players": {
+    "importPath": "./src/composites/AnalysisTimeline/AnalysisTimeline.stories.tsx",
+    "exportName": "StockEightPlayers",
+    "files": [
+      "packages/design-system/src/composites/AnalysisTimeline/index.tsx",
+      "packages/design-system/src/primitives/Button/index.tsx",
+      "packages/design-system/src/primitives/StatValue/index.tsx",
+      "packages/design-system/src/primitives/Table/index.tsx"
+    ],
+    "widths": {
+      "375": {
+        "clip": false,
+        "fullPage": false,
+        "mounts": [
+          { "component": "Button", "variant": "secondary", "size": "lg", "disabledAt": [] }
+        ]
+      },
+      "768": {
+        "clip": false,
+        "fullPage": false,
+        "mounts": [
+          { "component": "Button", "variant": "secondary", "size": "lg", "disabledAt": [] }
+        ]
+      },
+      "1280": {
+        "clip": false,
+        "fullPage": false,
+        "mounts": [
+          { "component": "Button", "variant": "secondary", "size": "lg", "disabledAt": [] }
+        ]
+      }
+    }
+  },
+  "composite-analysistimeline--stock-every-checkpoint": {
+    "importPath": "./src/composites/AnalysisTimeline/AnalysisTimeline.stories.tsx",
+    "exportName": "StockEveryCheckpoint",
+    "files": [
+      "packages/design-system/src/composites/AnalysisTimeline/index.tsx",
+      "packages/design-system/src/primitives/Button/index.tsx",
+      "packages/design-system/src/primitives/StatValue/index.tsx",
+      "packages/design-system/src/primitives/Table/index.tsx"
+    ],
+    "widths": {
+      "375": {
+        "clip": false,
+        "fullPage": false,
+        "mounts": [
+          { "component": "Button", "variant": "secondary", "size": "lg", "disabledAt": [] }
+        ],
+        "focus": null
+      },
+      "768": {
+        "clip": false,
+        "fullPage": false,
+        "mounts": [
+          { "component": "Button", "variant": "secondary", "size": "lg", "disabledAt": [] }
+        ],
+        "focus": null
+      },
+      "1280": {
+        "clip": false,
+        "fullPage": false,
+        "mounts": [
+          { "component": "Button", "variant": "secondary", "size": "lg", "disabledAt": [] }
+        ],
+        "focus": null
+      }
     }
   },
   "composite-analysistimeline--unavailable": {

@@ -48,6 +48,8 @@ from test_effects_180059_civilisations_53 import (  # type: ignore[import-not-fo
 from aoe2stats_knowledge import effects, gaps, query, snapshot
 
 _DIRECTORY = "aoe2techtree-180059-owner-readings"
+#: What the build resolves to since 008 T989.
+_CURRENT = "aoe2techtree-180059-prerequisites"
 _SECOND_DIRECTORY = "aoe2techtree-180059-civilisations-53"
 _FIRST_DIRECTORY = "aoe2techtree-180059"
 _SIXTH_DIRECTORY = "aoe2techtree-185872-civilisations-56"
@@ -192,28 +194,29 @@ def _added() -> list[dict[str, object]]:
 # ---------------------------------------------------------------------------------- the chain
 
 
-def test_the_build_resolves_to_the_third_snapshot_and_the_chain_validates() -> None:
+def test_the_third_snapshot_stays_in_a_chain_that_validates() -> None:
     resolved = snapshot.snapshot_for(_BUILD)
     assert isinstance(resolved, snapshot.Snapshot)
-    assert resolved.directory == _DIRECTORY
-    assert resolved.promoted
-    assert resolved.supersedes == _SECOND_DIGEST
-    assert resolved.identity.describes_build == _BUILD
+    assert resolved.directory == _CURRENT
+    third = snapshot.load_snapshot(_DIRECTORY)
+    assert resolved.supersedes == third.identity.digest
+    assert third.promoted
+    assert third.supersedes == _SECOND_DIGEST
+    assert third.identity.describes_build == _BUILD
     by_digest = {s.identity.digest: s for s in snapshot.load_all_snapshots()}
     second = by_digest[_SECOND_DIGEST]
     assert second.directory == _SECOND_DIRECTORY
     assert second.supersedes == _FIRST_DIGEST
     first = by_digest[_FIRST_DIGEST]
     assert first.directory == _FIRST_DIRECTORY
-    assert resolved.identity.digest not in (_SECOND_DIGEST, _FIRST_DIGEST)
-    assert resolved.identity.source_version == second.identity.source_version
-    assert resolved.identity.digest != _SOURCE_DIGEST
+    assert third.identity.digest not in (_SECOND_DIGEST, _FIRST_DIGEST)
+    assert third.identity.source_version == second.identity.source_version
+    assert third.identity.digest != _SOURCE_DIGEST
 
 
 def test_the_recorded_digest_is_the_one_the_files_compute() -> None:
     root = _snapshot_root(_DIRECTORY)
-    recorded = snapshot.snapshot_for(_BUILD)
-    assert isinstance(recorded, snapshot.Snapshot)
+    recorded = snapshot.load_snapshot(_DIRECTORY)
     assert recorded.identity.digest == snapshot.compute_digest(
         root.joinpath("rules.json").read_bytes(),
         root.joinpath("effects.toml").read_bytes(),
@@ -721,8 +724,7 @@ def test_every_entity_a_carried_row_selects_answers_what_build_185872_answers() 
 
 
 def test_the_validation_record_names_the_carry_and_what_was_not_checked() -> None:
-    resolved = snapshot.snapshot_for(_BUILD)
-    assert isinstance(resolved, snapshot.Snapshot)
+    resolved = snapshot.load_snapshot(_DIRECTORY)
     assert resolved.validation is not None
     record = resolved.validation
     assert record.performed_at == "2026-11-01"

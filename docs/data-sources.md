@@ -391,6 +391,9 @@ a recording carries no per-object outcome and no event, but it does carry an exa
 per-player sample of engine state. Assessment and consequences:
 `docs/research/native-simulation-feasibility.md` §6.
 
+Note, 2026-12-27: "no event" no longer holds as written. The arrival of an age is announced in the
+chat stream (see "every age clicked is announced" below).
+
 ### Settled: each human player's starting-attribute array is reachable at a self-verifying anchor in the header
 
 **Settled, within the scope below.** The recording's initial state is not unreadable. The header is
@@ -444,6 +447,45 @@ records that the data is present and where, not a decoder: that is not built her
 attributes are reachable at the anchor above, and objects at a standing per-patch cost. D1 in the
 research file above is the historical record of how this was first found and is frozen; this
 section is the living text.
+
+### Settled: every age clicked is announced in the recording's chat stream
+
+**Settled, within the scope below.** A recording carries, among its chat operations, an announcement
+for each age a player clicked up to. It is told from a player's message without reading its text: the
+operation's JSON carries a second text field, `messageAGP`, and an announcement's begins
+`@#N<player_id,N`, both numbers being the participant who sends it.
+`packages/replay-engine/tests/test_age_reached.py` asserts the following over the archives committed
+under `tests/fixtures/replays/`, described in `tests/fixtures/replays/README.md`, and that test, not
+this section, is the evidence. It holds the clocks, participants and ages.
+
+**Asserted by the test.**
+
+- Every age-up a participant clicked is followed by a message so marked from that participant: for
+  each recording, the clicked (participant, age) pairs and the announced ones are the same set.
+- The age is not in the mark. It is that of the participant's earliest age-up click not yet
+  announced, and the clock is the announcement's.
+- One message that imitates an announcement, in one of the recordings, is not taken for one.
+
+**Not asserted by any test.**
+
+- That the game, and not something else, writes the announcement. A player could conceivably write
+  the mark; this is not established either way.
+- That no message without a click before it carries the mark in the committed recordings. The test
+  ignores such a message, it does not look for one.
+- Why the imitation is there. Observed on 2026-12-27: its `messageAGP` is empty, and it comes at
+  0.1 s, before any click.
+- That the announcement's text is in the recorder's language. Observed on 2026-12-27 (one recording
+  is in German). The text is not needed: synthetic cases in the same test show the rule ignores it.
+- The delay after the click. Observed on 2026-12-27: for 11 announcements it was the unmodified
+  research time of the age (130, 160 or 190 seconds) to the tenth of a second, counted from the
+  participant's first click for that age. The others came later, as a queue ahead of the research
+  would make them, or earlier, as a research-speed bonus would; neither cause was checked.
+
+**What the finding does not cover.** Game builds, match sizes and modes other than those the fixtures
+README describes, and whether a later patch keeps the mark.
+
+**What the answer decides.** The arrival of an age is read, not estimated. The announcement says
+nothing about which other queued items the game executed.
 
 ### Publication delay: distribution
 
@@ -767,7 +809,14 @@ against keeping one measurement in two homes.
   assessment. Each tree entry's `link_id`/`link_node_type` is the tech-tree screen's display link,
   not the game's own prerequisite rule: Hand Cannoneer links to node 6 in Bohemians' tree alone,
   where the game requires Chemistry in every civilisation (research.md D3, T652y).
-  `packages/knowledge` does not carry a `prerequisites` field for this reason.
+  `packages/knowledge` derives no prerequisite from them.
+- **Prerequisites (amended 2026-12-27, 008 T989)**: the vendored packs' help strings
+  (`strings.en.json`) state some prerequisites in words: what one building or technology is
+  required for or unlocks, and a civilisation that needs no building. `packages/knowledge`
+  transcribes those, per build, in each current snapshot's `prerequisites.toml`; every other
+  prerequisite is not stated. The ruling above, that tree links are not prerequisites, stands.
+  Liquipedia and the Fandom wiki refused automated reading on 2026-12-27 (403 and 402), so nothing
+  was taken from either.
 - **Starting objects (read 2026-11-17, T925)**: the vendored pack's `data.json` carries no
   starting units or buildings, and no lobby preset. Its civilisation help strings
   (`strings.en.json`, the commit that implements build 188329) state, in words, the starting

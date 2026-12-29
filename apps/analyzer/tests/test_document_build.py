@@ -78,8 +78,8 @@ class _Wrapped:
     def extract(self, zip_bytes: bytes) -> Any:
         return self._inner.extract(zip_bytes)
 
-    def events(self, zip_bytes: bytes) -> Iterator[CanonicalEvent]:
-        for event in self._inner.events(zip_bytes):
+    def events(self, zip_bytes: bytes, report: Any = None) -> Iterator[CanonicalEvent]:
+        for event in self._inner.events(zip_bytes, report):
             if self._build is not None and event.kind is EventKind.MATCH_STARTED:
                 assert isinstance(event.payload, MatchStartedPayload)
                 event = dataclasses.replace(
@@ -146,9 +146,23 @@ def test_the_committed_golden_timeline_is_still_reproduced_field_for_field(
     document: dict[str, Any],
 ) -> None:
     golden = json.loads(_FIXTURE_TIMELINE.read_text(encoding="utf-8"))
+    # The reconstruction's data (008) sit beside the timeline's fields on each participant;
+    # `test_starting_resources.py` and `test_engine1_document.py` check them.
+    added = {
+        "starting_resources",
+        "ages_reached",
+        "stock_totals",
+        "units_seen",
+        "producing_buildings_seen",
+    }
+    participants = [
+        {key: value for key, value in participant.items() if key not in added}
+        for participant in document["participants"]
+    ]
+    published = {**document, "participants": participants}
     for key, value in golden.items():
-        if key in document:
-            assert document[key] == value, key
+        if key in published:
+            assert published[key] == value, key
 
 
 def test_the_document_is_json_native_so_the_validator_sees_what_the_reader_parses(
@@ -257,7 +271,8 @@ def test_every_provenance_entry_carries_its_register_tier_a_method_and_known_inp
         assert entry["tier"] == register_entry.tier.value
         assert re.fullmatch(r"[a-z][a-z0-9_.-]*@\d+(\.\d+)*", entry["method"]), entry["method"]
         assert all(source in REGISTER.entries for source in entry["inputs"])
-        assert not entry["inputs"] or entry["tier"] != Tier.OBSERVED.value
+        if entry["tier"] == Tier.OBSERVED.value:
+            assert all(REGISTER[source].tier is Tier.OBSERVED for source in entry["inputs"])
 
 
 def test_every_published_datum_the_document_carries_has_a_provenance_entry(
@@ -347,10 +362,10 @@ def test_a_stream_with_no_episode_publishes_no_inferred_instance_and_no_provenan
     extractor: Aoe2RecExtractor,
 ) -> None:
     class _NoEpisodes(_Wrapped):
-        def events(self, zip_bytes: bytes) -> Iterator[CanonicalEvent]:
+        def events(self, zip_bytes: bytes, report: Any = None) -> Iterator[CanonicalEvent]:
             return (
                 event
-                for event in super().events(zip_bytes)
+                for event in super().events(zip_bytes, report)
                 if event.kind is not EventKind.UNITS_COMMANDED
             )
 
@@ -537,14 +552,13 @@ def test_the_builders_provenance_names_exactly_the_data_the_validator_finds_pres
         validate_document(_with_provenance_rebuilt(candidate))
 
 
-# --- T930 (US5, FR-021, FR-022): version 3, the empty reconstructed block, the engine identity ---
+# --- T930 (US5, FR-021, FR-022): version 3, the reconstructed block, the engine identity ---
 #
 # Written test-first (T930), implemented by T931. **Identity shape assumed** (contracts/
 # reconstruction-document.md, "Identity and version"):
 #   reconstruction_engine == f"aoe2stats-reconstruction@{__version__}+rules:sha256:{hex}"
 # where `__version__` is `aoe2stats_reconstruction.__version__` and `hex` is the sha256 of the bytes
-# of the packaged `aoe2stats_reconstruction/rules.toml`. `reconstructed` is `{}` while no rule is
-# wired to a datum (T931 builds the block; the first values arrive with later phases).
+# of the packaged `aoe2stats_reconstruction/rules.toml`.
 
 _COMMITTED_RECORDINGS = tuple(
     sorted((_REPO_ROOT / "tests" / "fixtures" / "replays").glob("AgeIIDE_Replay_*.zip"))
@@ -563,7 +577,7 @@ def _expected_reconstruction_engine() -> str:
 
 
 @pytest.mark.parametrize("recording", _COMMITTED_RECORDINGS, ids=lambda path: path.stem)
-def test_a_document_from_each_committed_recording_is_version_3_with_an_empty_reconstruction(
+def test_a_document_from_each_committed_recording_is_version_3_with_a_reconstruction(
     recording: Path, extractor: Aoe2RecExtractor
 ) -> None:
     game_id = int(recording.stem.rsplit("_", 1)[1])
@@ -577,7 +591,7 @@ def test_a_document_from_each_committed_recording_is_version_3_with_an_empty_rec
     )
 
     assert document["schema_version"] == 3
-    assert document["reconstructed"] == {}
+    assert set(document["reconstructed"]) == {"reconstruction.proven_state"}
     engine = document["identity"]["reconstruction_engine"]
     assert engine == _expected_reconstruction_engine()
     assert engine != NOT_APPLICABLE

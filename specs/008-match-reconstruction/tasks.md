@@ -567,12 +567,12 @@ data, each with a confidence and a non-claim, computed by code the exact path ne
       `packages/reconstruction/tests/test_estimates_policies.py` on synthetic streams. The state
       policy reads the age-up item's modelled completion from the same queue model, never a second
       computation of it. Delete T963's marker.
-- [ ] T966 [P] [US6] Test first, `xfail(strict=True)`, in
+- [x] T966 [P] [US6] Test first, `xfail(strict=True)`, in
       `packages/reconstruction/tests/test_seen.py`, on synthetic streams: US6's scenario 1; an object
       id named in a unit list from which an order is issued is a building and never a unit; every
       building a command names is seen at that order; a unit another participant's commands name
       afterwards carries who and from when; nothing is seen after a resignation (FR-030).
-- [ ] T967 [US6] Implement `packages/reconstruction/src/aoe2stats_reconstruction/seen.py`, outside
+- [x] T967 [US6] Implement `packages/reconstruction/src/aoe2stats_reconstruction/seen.py`, outside
       `estimates/`, reading commands only, and delete T966's markers.
 - [ ] T968 [P] [US6] Test first, `xfail(strict=True)`, in
       `packages/reconstruction/tests/test_estimates_losses.py`, on synthetic streams: US6's scenarios
@@ -685,7 +685,7 @@ total of unspent resources; nothing that rests on a hypothesis.
 
 **Independent test**: US7's six scenarios, on synthetic streams and on the committed recordings.
 
-- [ ] T985 [US7] Add to `packages/core/src/aoe2stats_core/truth/register.toml`, as `planned`:
+- [x] T985 [US7] Add to `packages/core/src/aoe2stats_core/truth/register.toml`, as `planned`:
       `participant.age_reached` (`observed`), `participant.stock_total` (`decoded`) and
       `reconstruction.proven_state` (`reconstructed`), each with its method and what it does not claim.
       `reconstruction.proven_state` declares `requires_knowledge = []`, and its method says why: rule 8
@@ -693,20 +693,20 @@ total of unspent resources; nothing that rests on a hypothesis.
       published value (FR-044). Then
       set the entries this pause suspends to `blocked`, with a `blocked_on` naming the owner's pause of
       2026-12-27; regenerate the view.
-- [ ] T986 [US7] Test first, `xfail(strict=True)`, in `packages/replay-engine/tests/`: the
+- [x] T986 [US7] Test first, `xfail(strict=True)`, in `packages/replay-engine/tests/`: the
       `age-reached` event of contracts/canonical-events-amendment.md. The 22 announcements of the
       committed recordings, the imitation in 511523321 giving none, a marked message with no click
       giving none, the German recording needing no translation, conservation unchanged, and no message
       text in any event, exception or log (FR-042, FR-046, SC-016).
-- [ ] T987 [US7] Implement it in `packages/core/src/aoe2stats_core/replay/events.py` and
+- [x] T987 [US7] Implement it in `packages/core/src/aoe2stats_core/replay/events.py` and
       `packages/replay-engine/src/aoe2stats_replay_engine/canonical.py`, regenerate the canonical
       goldens, delete T986's markers. The chat counts of the goldens fall by 22; check every consumer
       of `chat` events.
-- [ ] T988 [US7] Test first then implement, one commit: the `stock-checkpoint` decoder in
+- [x] T988 [US7] Test first then implement, one commit: the `stock-checkpoint` decoder in
       `packages/replay-engine/src/aoe2stats_replay_engine/checkpoints.py`, behind the engine's
       interface. Tested on the three recordings against the values feature 009 recorded, on a truncated
       block and on a tampered one (FR-045). Regenerates the goldens, so it follows T987.
-- [ ] T989 [P] [US7] Two commits. First, supersede the `age_requirement` of the Sicilian unit research R3
+- [x] T989 [P] [US7] Two commits. First, supersede the `age_requirement` of the Sicilian unit research R3
       names with an open gap on builds 185872 and 188329, and in
       `packages/knowledge/tests/test_age_proof_consistency.py` delete its strict expected failure and
       let the scan skip that one entity's gap, by name: the value in force makes P1 prove an age
@@ -717,17 +717,17 @@ total of unspent resources; nothing that rests on a hypothesis.
       the hand-back which rows are open. `prerequisites` in
       `packages/knowledge/src/aoe2stats_knowledge/query.py` then answers from it (FR-044). Update 006's
       `reconstruction.prerequisite_order_check` entry only if its blocking reason is gone.
-- [ ] T990 [US7] Test in `packages/knowledge/tests/` that no committed recording contradicts a row: no
+- [x] T990 [US7] Test in `packages/knowledge/tests/` that no committed recording contradicts a row: no
       order comes before the participant's first placement or research of what it requires, and no proven
       age precedes its announcement. A required building with no placement before the order is reported
       and is not a contradiction when it was never placed, or when the order itself or an earlier one
       was issued from it (P2), as the starting Town Center's do (FR-044, SC-018). A contradiction is a wrong row or a wrong reading of the recording; report it, never
       exempt it.
-- [ ] T991 [US7] Test first, `xfail(strict=True)`, in `packages/reconstruction/tests/test_proofs.py`:
+- [x] T991 [US7] Test first, `xfail(strict=True)`, in `packages/reconstruction/tests/test_proofs.py`:
       US7's scenarios 2 and 3; the earliest proving order is the one named; a refused duplicate proves
       its prerequisites and no spending; a missing row proves nothing; a proof says nothing after its
       order (FR-005, FR-006, FR-043, SC-019).
-- [ ] T992 [US7] Implement `packages/reconstruction/src/aoe2stats_reconstruction/proofs.py`, each rule a
+- [x] T992 [US7] Implement `packages/reconstruction/src/aoe2stats_reconstruction/proofs.py`, each rule a
       P-family rule in `packages/reconstruction/src/aoe2stats_reconstruction/rules.toml` with its
       evidence. The loader refuses two adopted rules on one condition kind without differing `applies`,
       and D-TECH-1 is adopted on `researched`; no kind says that a building of some type exists. State
@@ -735,23 +735,23 @@ total of unspent resources; nothing that rests on a hypothesis.
       `packages/reconstruction/src/aoe2stats_reconstruction/rules.py` and in contracts/rules.md first.
       D-TECH-1 stays in the registry and settles nothing published. Bump the reconstruction version;
       delete T991's markers.
-- [ ] T993 [US7] Run T966 and T967 (the two seen data) as they are written. Run the starting-resources half of T984, handing nothing to the
+- [x] T993 [US7] Run T966 and T967 (the two seen data) as they are written. Run the starting-resources half of T984, handing nothing to the
       estimates (FR-026, FR-027, FR-030).
-- [ ] T994 [US7] Publish, one commit: ages reached, stock totals, proven states, seen data and starting
+- [x] T994 [US7] Publish, one commit: ages reached, stock totals, proven states, seen data and starting
       resources, in the shape contracts/reconstruction-document.md gives under "Engine 1", with their
       register entries moved to `published`; the seen data need one register entry per leaf, as
       `builds[]` has, and the validator's list of seen data follows the new ids (FR-041, FR-047). A validator rule in `packages/core/src/aoe2stats_core/truth/validate.py` refuses a
       published value settled by any deduction rule but D-WIN-1, or an estimate (SC-017). Golden
       documents for the three recordings, and the time bound of SC-008.
-- [ ] T995 [US7] The `product-designer` agent specifies the proven values in
+- [x] T995 [US7] The `product-designer` agent specifies the proven values in
       `packages/design-system/specs/analysis-timeline.md`: reached, "there by", placed but not proven,
       unknown, and the stock total (FR-048). Specs there are cited by line number: keep the line counts
       of existing sections or update the citations.
-- [ ] T996 [US7] Build it in `packages/design-system/src/composites/AnalysisTimeline/index.tsx` with its
+- [x] T996 [US7] Build it in `packages/design-system/src/composites/AnalysisTimeline/index.tsx` with its
       stories and tests, and read the new data in `apps/web/src/features/analysis/api.ts` and
       `apps/web/src/features/analysis/mappers.ts`. The view computes nothing. The `visual-reviewer`
       agent passes both themes; baselines come from CI's render (FR-048).
-- [ ] T997 [P] [US7] Move R18 into `docs/data-sources.md` §2 under the test that asserts it (T986), as
+- [x] T997 [P] [US7] Move R18 into `docs/data-sources.md` §2 under the test that asserts it (T986), as
       T960 does for the others.
 
 **Checkpoint**: engine 1 is complete. Phase 9 closes the feature.

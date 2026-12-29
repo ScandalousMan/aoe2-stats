@@ -722,13 +722,26 @@ def test_every_committed_snapshot_verifies_against_its_own_recorded_digest() -> 
             .joinpath(loaded.directory)
             .joinpath("starting_objects.toml")
         )
+        withdrawals_toml = (
+            snapshot_module._snapshots_root()
+            .joinpath(loaded.directory)
+            .joinpath("withdrawals.toml")
+        )
+        prerequisites_toml = (
+            snapshot_module._snapshots_root()
+            .joinpath(loaded.directory)
+            .joinpath("prerequisites.toml")
+        )
         # T761: the digest covers `aliases.toml` when the snapshot has one (T767's is the first);
-        # T925: and `starting_objects.toml` likewise.
+        # T925: and `starting_objects.toml` likewise; 008 T989: and `withdrawals.toml` and
+        # `prerequisites.toml`.
         recomputed = compute_digest(
             rules_json.read_bytes(),
             effects_toml.read_bytes(),
             aliases_toml.read_bytes() if aliases_toml.is_file() else None,
             starting_toml.read_bytes() if starting_toml.is_file() else None,
+            withdrawals_toml.read_bytes() if withdrawals_toml.is_file() else None,
+            prerequisites_toml.read_bytes() if prerequisites_toml.is_file() else None,
         )
         assert recomputed == loaded.identity.digest, (
             f"{loaded.directory}: committed rules.json/effects.toml (and aliases.toml, when "
@@ -944,11 +957,11 @@ def test_snapshot_for_resolves_the_committed_promoted_fixture_by_its_real_build(
     the game build the committed reference recordings actually report
     (`tests/fixtures/replays/README.md`), wired there by T642's carry-forward validation record.
     Since T773 a second snapshot supersedes it and since T774 a third supersedes that, so resolving
-    that exact build returns the third (`aoe2techtree-180059-owner-readings`), and the first stays
-    loadable by its directory."""
+    and 008 T989 a fourth that one, so resolving that exact build returns the fourth
+    (`aoe2techtree-180059-prerequisites`), and the first stays loadable by its directory."""
     result = snapshot_for(180059)
     assert isinstance(result, Snapshot)
-    assert result.directory == "aoe2techtree-180059-owner-readings"
+    assert result.directory == "aoe2techtree-180059-prerequisites"
     assert load_snapshot("aoe2techtree-180059").identity.describes_build == 180059
 
 
@@ -1010,7 +1023,7 @@ def test_a_pin_changes_the_answer_for_its_own_build_and_no_other() -> None:
         )
         real = snapshot_for(180059)
         assert isinstance(real, Snapshot)
-        assert real.directory == "aoe2techtree-180059-owner-readings"
+        assert real.directory == "aoe2techtree-180059-prerequisites"
 
 
 def test_the_pin_is_released_when_the_block_raises() -> None:

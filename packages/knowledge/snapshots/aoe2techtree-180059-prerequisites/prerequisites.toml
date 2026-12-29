@@ -1,0 +1,205 @@
+# What each entity certainly requires (008 T989, FR-044), transcribed from the vendored pack's
+# own help strings (docs/data-sources.md section 6). A row lists everything it requires; an empty
+# `requires` states that nothing is. An entity and civilisation with no row, listed under [[open]]
+# or not, is not stated and proves nothing. The rows cover only civilisations whose tree offers the
+# entity and what it requires.
+
+[[prerequisite]]
+kind = "building"
+id = "49"
+requires = [{ kind = "building", id = "103" }]
+civilisations = ["Armenians", "Aztecs", "Bengalis", "Berbers", "Bohemians", "Britons", "Bulgarians", "Burgundians", "Burmese", "Byzantines", "Celts", "Chinese", "Dravidians", "Ethiopians", "Franks", "Georgians", "Goths", "Gurjaras", "Hindustanis", "Huns", "Incas", "Italians", "Japanese", "Jurchens", "Khitans", "Koreans", "Lithuanians", "Magyars", "Malay", "Malians", "Mapuche", "Mayans", "Mongols", "Muisca", "Persians", "Poles", "Portuguese", "Romans", "Saracens", "Shu", "Sicilians", "Slavs", "Spanish", "Tatars", "Teutons", "Tupi", "Turks", "Vietnamese", "Vikings", "Wei", "Wu"]
+sources = [{ source_key = "26131", source_text = "Required for Siege Workshop." }]
+read_on = "2026-12-27"
+
+[[prerequisite]]
+kind = "building"
+id = "87"
+requires = [{ kind = "building", id = "12" }]
+civilisations = ["Armenians", "Aztecs", "Bengalis", "Berbers", "Bohemians", "Britons", "Bulgarians", "Burgundians", "Burmese", "Byzantines", "Celts", "Chinese", "Cumans", "Dravidians", "Ethiopians", "Franks", "Georgians", "Goths", "Gurjaras", "Hindustanis", "Huns", "Incas", "Italians", "Japanese", "Jurchens", "Khitans", "Koreans", "Lithuanians", "Magyars", "Malay", "Malians", "Mapuche", "Mayans", "Mongols", "Muisca", "Persians", "Poles", "Portuguese", "Romans", "Saracens", "Shu", "Slavs", "Spanish", "Tatars", "Teutons", "Tupi", "Turks", "Vietnamese", "Vikings", "Wei", "Wu"]
+sources = [{ source_key = "26135", source_text = "Required for Archery Range and Stable." }]
+read_on = "2026-12-27"
+
+[[prerequisite]]
+kind = "building"
+id = "101"
+requires = [{ kind = "building", id = "12" }]
+civilisations = ["Armenians", "Bengalis", "Berbers", "Bohemians", "Britons", "Bulgarians", "Burgundians", "Burmese", "Byzantines", "Celts", "Chinese", "Cumans", "Dravidians", "Ethiopians", "Franks", "Georgians", "Goths", "Gurjaras", "Hindustanis", "Huns", "Italians", "Japanese", "Jurchens", "Khitans", "Koreans", "Lithuanians", "Magyars", "Malay", "Malians", "Mongols", "Persians", "Poles", "Portuguese", "Romans", "Saracens", "Shu", "Slavs", "Spanish", "Tatars", "Teutons", "Turks", "Vietnamese", "Vikings", "Wei", "Wu"]
+sources = [{ source_key = "26135", source_text = "Required for Archery Range and Stable." }]
+read_on = "2026-12-27"
+
+[[prerequisite]]
+kind = "building"
+id = "50"
+requires = [{ kind = "building", id = "68" }]
+civilisations = ["Armenians", "Aztecs", "Bengalis", "Berbers", "Bohemians", "Britons", "Bulgarians", "Burgundians", "Burmese", "Byzantines", "Celts", "Chinese", "Cumans", "Dravidians", "Ethiopians", "Franks", "Georgians", "Goths", "Gurjaras", "Hindustanis", "Huns", "Italians", "Japanese", "Jurchens", "Koreans", "Lithuanians", "Magyars", "Malay", "Malians", "Mayans", "Mongols", "Persians", "Portuguese", "Romans", "Saracens", "Shu", "Sicilians", "Slavs", "Spanish", "Tatars", "Teutons", "Turks", "Vietnamese", "Vikings", "Wei", "Wu"]
+sources = [{ source_key = "26157", source_text = "Required for Farm, Market." }]
+read_on = "2026-12-27"
+
+[[prerequisite]]
+kind = "building"
+id = "50"
+requires = [{ kind = "building", id = "2556" }]
+civilisations = ["Incas", "Mapuche", "Muisca", "Tupi"]
+sources = [{ source_key = "26509", source_text = "Required for Farm, Market." }]
+read_on = "2026-12-27"
+
+[[prerequisite]]
+kind = "building"
+id = "84"
+requires = [{ kind = "building", id = "68" }]
+civilisations = ["Armenians", "Aztecs", "Bengalis", "Berbers", "Bohemians", "Britons", "Bulgarians", "Burgundians", "Burmese", "Byzantines", "Celts", "Chinese", "Cumans", "Dravidians", "Ethiopians", "Franks", "Georgians", "Goths", "Gurjaras", "Hindustanis", "Huns", "Italians", "Japanese", "Jurchens", "Khitans", "Koreans", "Lithuanians", "Magyars", "Malay", "Malians", "Mayans", "Mongols", "Persians", "Portuguese", "Romans", "Saracens", "Shu", "Sicilians", "Slavs", "Spanish", "Tatars", "Teutons", "Turks", "Vietnamese", "Vikings", "Wei", "Wu"]
+sources = [{ source_key = "26157", source_text = "Required for Farm, Market." }]
+read_on = "2026-12-27"
+
+[[prerequisite]]
+kind = "building"
+id = "84"
+requires = [{ kind = "building", id = "2556" }]
+civilisations = ["Incas", "Mapuche", "Muisca", "Tupi"]
+sources = [{ source_key = "26509", source_text = "Required for Farm, Market." }]
+read_on = "2026-12-27"
+
+[[prerequisite]]
+kind = "building"
+id = "49"
+requires = []
+civilisations = ["Khmer"]
+sources = [{ source_key = "120177", source_text = "No buildings required to advance to the next Age or to unlock other buildings" }]
+read_on = "2026-12-27"
+
+[[prerequisite]]
+kind = "building"
+id = "87"
+requires = []
+civilisations = ["Khmer"]
+sources = [{ source_key = "120177", source_text = "No buildings required to advance to the next Age or to unlock other buildings" }]
+read_on = "2026-12-27"
+
+[[prerequisite]]
+kind = "building"
+id = "101"
+requires = []
+civilisations = ["Khmer"]
+sources = [{ source_key = "120177", source_text = "No buildings required to advance to the next Age or to unlock other buildings" }]
+read_on = "2026-12-27"
+
+[[prerequisite]]
+kind = "building"
+id = "50"
+requires = []
+civilisations = ["Khmer"]
+sources = [{ source_key = "120177", source_text = "No buildings required to advance to the next Age or to unlock other buildings" }]
+read_on = "2026-12-27"
+
+[[prerequisite]]
+kind = "building"
+id = "84"
+requires = []
+civilisations = ["Khmer"]
+sources = [{ source_key = "120177", source_text = "No buildings required to advance to the next Age or to unlock other buildings" }]
+read_on = "2026-12-27"
+
+[[prerequisite]]
+kind = "unit"
+id = "5"
+requires = [{ kind = "technology", id = "47" }]
+civilisations = ["Berbers", "Bohemians", "Burgundians", "Byzantines", "Dravidians", "Franks", "Georgians", "Goths", "Gurjaras", "Hindustanis", "Italians", "Japanese", "Khmer", "Koreans", "Lithuanians", "Malians", "Persians", "Portuguese", "Saracens", "Spanish", "Tatars", "Teutons", "Turks"]
+sources = [{ source_key = "28047", source_text = "Required for Gunpowder Units (Hand Cannoneer, Cannon Galleon, Bombard Cannon, Bombard Tower)." }]
+read_on = "2026-12-27"
+
+[[prerequisite]]
+kind = "unit"
+id = "36"
+requires = [{ kind = "technology", id = "47" }]
+civilisations = ["Berbers", "Bohemians", "Burgundians", "Burmese", "Byzantines", "Dravidians", "Ethiopians", "Franks", "Goths", "Gurjaras", "Hindustanis", "Italians", "Jurchens", "Koreans", "Lithuanians", "Malay", "Malians", "Persians", "Poles", "Portuguese", "Saracens", "Spanish", "Teutons", "Turks", "Vietnamese"]
+sources = [{ source_key = "28047", source_text = "Required for Gunpowder Units (Hand Cannoneer, Cannon Galleon, Bombard Cannon, Bombard Tower)." }]
+read_on = "2026-12-27"
+
+[[prerequisite]]
+kind = "unit"
+id = "420"
+requires = [{ kind = "technology", id = "47" }]
+civilisations = ["Bengalis", "Berbers", "Bohemians", "Britons", "Bulgarians", "Burgundians", "Burmese", "Celts", "Dravidians", "Ethiopians", "Franks", "Georgians", "Gurjaras", "Hindustanis", "Italians", "Japanese", "Khitans", "Khmer", "Koreans", "Lithuanians", "Magyars", "Malay", "Malians", "Mongols", "Persians", "Poles", "Portuguese", "Saracens", "Sicilians", "Slavs", "Spanish", "Tatars", "Teutons", "Turks", "Vietnamese", "Vikings"]
+sources = [{ source_key = "28047", source_text = "Required for Gunpowder Units (Hand Cannoneer, Cannon Galleon, Bombard Cannon, Bombard Tower)." }]
+read_on = "2026-12-27"
+
+[[prerequisite]]
+kind = "building"
+id = "236"
+requires = [{ kind = "technology", id = "47" }, { kind = "technology", id = "64" }]
+civilisations = ["Armenians", "Bohemians", "Burgundians", "Byzantines", "Chinese", "Dravidians", "Italians", "Koreans", "Lithuanians", "Malay", "Mapuche", "Poles", "Portuguese", "Spanish", "Tatars", "Teutons", "Turks", "Vietnamese"]
+sources = [{ source_key = "28047", source_text = "Required for Gunpowder Units (Hand Cannoneer, Cannon Galleon, Bombard Cannon, Bombard Tower)." }, { source_key = "28320", source_text = "Unlocks Bombard Towers." }]
+read_on = "2026-12-27"
+
+[[open]]
+kind = "building"
+id = "87"
+civilisations = ["Sicilians"]
+reason = "a Barracks or a Donjon unlocks it (help strings 26135 and 26544), so neither is certainly required"
+
+[[open]]
+kind = "building"
+id = "101"
+civilisations = ["Sicilians"]
+reason = "a Barracks or a Donjon unlocks it (help strings 26135 and 26544), so neither is certainly required"
+
+[[open]]
+kind = "building"
+id = "49"
+civilisations = ["Cumans"]
+reason = "the bonus opens the Siege Workshop in the Feudal Age (help string 120183) and no string says whether the Blacksmith is still required for it"
+
+[[open]]
+kind = "building"
+id = "50"
+civilisations = ["Poles"]
+reason = "the Folwark replaces the Mill (help string 120187) and no string says it is required for this"
+
+[[open]]
+kind = "building"
+id = "84"
+civilisations = ["Poles"]
+reason = "the Folwark replaces the Mill (help string 120187) and no string says it is required for this"
+
+[[open]]
+kind = "building"
+id = "1889"
+civilisations = ["Khitans"]
+reason = "Pastures replace Farms (help string 120202) and no string says what a Pasture requires"
+
+[[open]]
+kind = "technology"
+id = "101"
+civilisations = ["Armenians", "Aztecs", "Bengalis", "Berbers", "Bohemians", "Britons", "Bulgarians", "Burgundians", "Burmese", "Byzantines", "Celts", "Chinese", "Cumans", "Dravidians", "Ethiopians", "Franks", "Georgians", "Goths", "Gurjaras", "Hindustanis", "Huns", "Incas", "Italians", "Japanese", "Jurchens", "Khitans", "Koreans", "Lithuanians", "Magyars", "Malay", "Malians", "Mapuche", "Mayans", "Mongols", "Muisca", "Persians", "Poles", "Portuguese", "Romans", "Saracens", "Shu", "Sicilians", "Slavs", "Spanish", "Tatars", "Teutons", "Tupi", "Turks", "Vietnamese", "Vikings", "Wei", "Wu"]
+reason = "a choice among several buildings (help strings 28101 to 28103), never one named building"
+
+[[open]]
+kind = "technology"
+id = "101"
+civilisations = ["Khmer"]
+reason = "not transcribed: the Khmer bonus states no building is required (help string 120177), and an empty row would prove nothing"
+
+[[open]]
+kind = "technology"
+id = "102"
+civilisations = ["Armenians", "Aztecs", "Bengalis", "Berbers", "Bohemians", "Britons", "Bulgarians", "Burgundians", "Burmese", "Byzantines", "Celts", "Chinese", "Cumans", "Dravidians", "Ethiopians", "Franks", "Georgians", "Goths", "Gurjaras", "Hindustanis", "Huns", "Incas", "Italians", "Japanese", "Jurchens", "Khitans", "Koreans", "Lithuanians", "Magyars", "Malay", "Malians", "Mapuche", "Mayans", "Mongols", "Muisca", "Persians", "Poles", "Portuguese", "Romans", "Saracens", "Shu", "Sicilians", "Slavs", "Spanish", "Tatars", "Teutons", "Tupi", "Turks", "Vietnamese", "Vikings", "Wei", "Wu"]
+reason = "a choice among several buildings (help strings 28101 to 28103), never one named building"
+
+[[open]]
+kind = "technology"
+id = "102"
+civilisations = ["Khmer"]
+reason = "not transcribed: the Khmer bonus states no building is required (help string 120177), and an empty row would prove nothing"
+
+[[open]]
+kind = "technology"
+id = "103"
+civilisations = ["Armenians", "Aztecs", "Bengalis", "Berbers", "Bohemians", "Britons", "Bulgarians", "Burgundians", "Burmese", "Byzantines", "Celts", "Chinese", "Cumans", "Dravidians", "Ethiopians", "Franks", "Georgians", "Goths", "Gurjaras", "Hindustanis", "Huns", "Incas", "Italians", "Japanese", "Jurchens", "Khitans", "Koreans", "Lithuanians", "Magyars", "Malay", "Malians", "Mapuche", "Mayans", "Mongols", "Muisca", "Persians", "Poles", "Portuguese", "Romans", "Saracens", "Shu", "Sicilians", "Slavs", "Spanish", "Tatars", "Teutons", "Tupi", "Turks", "Vietnamese", "Vikings", "Wei", "Wu"]
+reason = "a choice among several buildings (help strings 28101 to 28103), never one named building"
+
+[[open]]
+kind = "technology"
+id = "103"
+civilisations = ["Khmer"]
+reason = "not transcribed: the Khmer bonus states no building is required (help string 120177), and an empty row would prove nothing"

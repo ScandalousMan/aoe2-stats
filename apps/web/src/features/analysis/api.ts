@@ -151,7 +151,54 @@ export interface ApiAnalysisDocumentParticipant {
   actions: number
   actions_per_minute: number
   resigned_at_ms: number | null
+  /** 008 engine 1, all five optional: a document published before it carries none of them. */
+  ages_reached?: Record<string, number>
+  /** Keyed by the checkpoint's clock, valued by the total of the four stocks. */
+  stock_totals?: Record<string, number>
+  starting_resources?: ApiStartingResources
+  units_seen?: ApiSeenUnit[]
+  producing_buildings_seen?: ApiSeenBuilding[]
 }
+
+export interface ApiStartingResources {
+  food?: number | null
+  wood?: number | null
+  stone?: number | null
+  gold?: number | null
+}
+
+export interface ApiSeenUnit {
+  object: number
+  first_named_ms: number
+  last_named_ms: number
+  /** `participant` is a `player_number`. */
+  later_named_by?: { participant: number; from_ms: number } | null
+}
+
+export interface ApiSeenBuilding {
+  object: number
+  first_order_ms: number
+  last_order_ms: number
+}
+
+/** `reconstructed["reconstruction.proven_state"]` (008, contracts/reconstruction-document.md
+ * "Engine 1"). `participant` is a `player_number`. `facts` is typed `unknown`-valued: a fact that is
+ * missing costs the proof line the order's name (`analysis-timeline.md` §11.4), not the page. */
+export interface ApiProvenState {
+  participant: number
+  state: 'age' | 'building' | 'technology'
+  entity: number
+  value: number
+  settled_by: [ApiSettlement, ...ApiSettlement[]]
+}
+
+export interface ApiSettlement {
+  rule: string
+  at_ms: number
+  facts?: Record<string, unknown> | null
+}
+
+const PROVEN_STATE_DATUM = 'reconstruction.proven_state'
 
 export interface ApiAnalysisEngine {
   name: string
@@ -274,6 +321,27 @@ export interface ApiAnalysisDocument {
    * empty while no rule is wired to a datum, and absent from a version 1 or 2 document. Typed only
    * as a mapping here: US4's view reads each datum through its own typed assertions. */
   reconstructed?: Record<string, unknown>
+  /** Each datum's tier, method, inputs and, for engine 1's, `engine`. Read only through
+   * `isProvenDocument`. */
+  provenance?: unknown
+}
+
+/** `analysis-timeline.md` §11.1: at least one `provenance` entry carries `"engine": 1`. */
+export function isProvenDocument(document: Pick<ApiAnalysisDocument, 'provenance'>): boolean {
+  const provenance = document.provenance
+  return (
+    typeof provenance === 'object' &&
+    provenance !== null &&
+    Object.values(provenance).some(
+      (entry) =>
+        typeof entry === 'object' && entry !== null && (entry as { engine?: unknown }).engine === 1,
+    )
+  )
+}
+
+/** The proven states of a document `assertAnalysisDocument` accepted, empty when it has none. */
+export function provenStatesOf(document: ApiAnalysisDocument): ApiProvenState[] {
+  return (document.reconstructed?.[PROVEN_STATE_DATUM] as ApiProvenState[] | undefined) ?? []
 }
 
 function assertAnalysisBuildEvent(
@@ -344,6 +412,86 @@ function assertAgeUpCommands(
   }
 }
 
+function assertObject(value: unknown, path: string): Record<string, unknown> {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    throw new AnalysisResponseShapeError(`${path} was not an object`)
+  }
+  return value as Record<string, unknown>
+}
+
+function assertArray(value: unknown, path: string): unknown[] {
+  if (!Array.isArray(value)) {
+    throw new AnalysisResponseShapeError(`${path} was not an array`)
+  }
+  return value
+}
+
+function assertNumbers(value: Record<string, unknown>, keys: string[], path: string): void {
+  for (const key of keys) {
+    if (typeof value[key] !== 'number') {
+      throw new AnalysisResponseShapeError(`${path}.${key} was not a number`)
+    }
+  }
+}
+
+/** Engine 1's participant fields: each may be absent, and one that is present has its shape. */
+function assertEngineOneFields(participant: Record<string, unknown>, path: string): void {
+  for (const field of ['ages_reached', 'stock_totals'] as const) {
+    if (participant[field] !== undefined) {
+      const mapping = assertObject(participant[field], `${path}.${field}`)
+      assertNumbers(mapping, Object.keys(mapping), `${path}.${field}`)
+    }
+  }
+  if (participant.stock_totals !== undefined) {
+    if (Object.keys(participant.stock_totals as object).some((key) => !/^\d+$/.test(key))) {
+      throw new AnalysisResponseShapeError(`${path}.stock_totals had a key that is not a clock`)
+    }
+  }
+  if (participant.starting_resources !== undefined) {
+    const resources = assertObject(participant.starting_resources, `${path}.starting_resources`)
+    for (const key of ['food', 'wood', 'stone', 'gold']) {
+      if (resources[key] !== undefined && !isNullableNumber(resources[key])) {
+        throw new AnalysisResponseShapeError(`${path}.starting_resources.${key} was not a number`)
+      }
+    }
+  }
+  if (participant.units_seen !== undefined) {
+    assertArray(participant.units_seen, `${path}.units_seen`).forEach((entry, i) => {
+      const at = `${path}.units_seen[${i}]`
+      const unit = assertObject(entry, at)
+      assertNumbers(unit, ['object', 'first_named_ms', 'last_named_ms'], at)
+      if (unit.later_named_by !== undefined && unit.later_named_by !== null) {
+        const later = assertObject(unit.later_named_by, `${at}.later_named_by`)
+        assertNumbers(later, ['participant', 'from_ms'], `${at}.later_named_by`)
+      }
+    })
+  }
+  if (participant.producing_buildings_seen !== undefined) {
+    const field = `${path}.producing_buildings_seen`
+    assertArray(participant.producing_buildings_seen, field).forEach((entry, i) => {
+      const building = assertObject(entry, `${field}[${i}]`)
+      assertNumbers(building, ['object', 'first_order_ms', 'last_order_ms'], `${field}[${i}]`)
+    })
+  }
+}
+
+function assertProvenStates(value: unknown): void {
+  const path = `reconstructed["${PROVEN_STATE_DATUM}"]`
+  assertArray(value, path).forEach((entry, i) => {
+    const at = `${path}[${i}]`
+    const state = assertObject(entry, at)
+    assertNumbers(state, ['participant', 'entity', 'value'], at)
+    if (state.state !== 'age' && state.state !== 'building' && state.state !== 'technology') {
+      throw new AnalysisResponseShapeError(`${at}.state was not age, building or technology`)
+    }
+    const settlement = assertObject(assertArray(state.settled_by, `${at}.settled_by`)[0], at)
+    assertNumbers(settlement, ['at_ms'], `${at}.settled_by[0]`)
+    if (typeof settlement.rule !== 'string') {
+      throw new AnalysisResponseShapeError(`${at}.settled_by[0].rule was not a string`)
+    }
+  })
+}
+
 function assertAnalysisDocumentParticipant(
   value: unknown,
   index: number,
@@ -394,6 +542,7 @@ function assertAnalysisDocumentParticipant(
   if (!isNullableNumber(participant.resigned_at_ms)) {
     throw new AnalysisResponseShapeError(`${path}.resigned_at_ms was not number|null`)
   }
+  assertEngineOneFields(participant, path)
 }
 
 export function assertAnalysisDocument(payload: unknown): asserts payload is ApiAnalysisDocument {
@@ -436,6 +585,10 @@ export function assertAnalysisDocument(payload: unknown): asserts payload is Api
       Array.isArray(body.reconstructed))
   ) {
     throw new AnalysisResponseShapeError('"reconstructed" was not an object')
+  }
+  const reconstructed = body.reconstructed as Record<string, unknown> | undefined
+  if (reconstructed?.[PROVEN_STATE_DATUM] !== undefined) {
+    assertProvenStates(reconstructed[PROVEN_STATE_DATUM])
   }
   body.participants.forEach((participant, index) =>
     assertAnalysisDocumentParticipant(participant, index),

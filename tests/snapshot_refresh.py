@@ -27,9 +27,10 @@ import pytest
 
 from aoe2stats_knowledge import effects, query, snapshot
 
-#: The packaged snapshot the fixture recording's build (180059) resolves against (T774's, the
-#: third of the build, which carries an `aliases.toml`).
-REAL_SNAPSHOT_DIRECTORY = "aoe2techtree-180059-owner-readings"
+#: The packaged snapshot the fixture recording's build (180059) resolves against (008 T989's, the
+#: fourth of the build, which carries an `aliases.toml`, a `withdrawals.toml` and a
+#: `prerequisites.toml`).
+REAL_SNAPSHOT_DIRECTORY = "aoe2techtree-180059-prerequisites"
 REFRESHED_SNAPSHOT_DIRECTORY = "aoe2techtree-180059-refresh"
 
 
@@ -54,9 +55,9 @@ def clear_snapshot_resolution_caches() -> None:
 
 def copy_real_snapshot(root: Path) -> Path:
     """Copy the snapshot the fixture recording resolves against into `root`, and return its
-    directory. It is the third snapshot of its build (T774), which supersedes the second; a copy
+    directory. It is the fourth snapshot of its build, which supersedes the third; a copy
     alone in a throwaway root has nothing to supersede, so its `supersedes` line is dropped. That
-    line is not part of the digest (`rules.json`, `effects.toml` and `aliases.toml` are), so the
+    line is not part of the digest (the data files are), so the
     copy keeps the identity the committed snapshot has."""
     copy = root / REAL_SNAPSHOT_DIRECTORY
     shutil.copytree(Path(str(snapshot._snapshots_root())) / REAL_SNAPSHOT_DIRECTORY, copy)
@@ -110,10 +111,16 @@ def promote_a_refreshed_snapshot(
         del rules["entities"][kind][entity_id]
         rules_file.write_text(json.dumps(rules, indent=2, sort_keys=True), encoding="utf-8")
     aliases_file = refreshed / snapshot.ALIASES_FILENAME
+    withdrawals_file = refreshed / snapshot.WITHDRAWALS_FILENAME
+    prerequisites_file = refreshed / snapshot.PREREQUISITES_FILENAME
     new_digest = snapshot.compute_digest(
         (refreshed / "rules.json").read_bytes(),
         effects_file.read_bytes(),
         aliases_file.read_bytes() if aliases_file.is_file() else None,
+        withdrawals_toml=(withdrawals_file.read_bytes() if withdrawals_file.is_file() else None),
+        prerequisites_toml=(
+            prerequisites_file.read_bytes() if prerequisites_file.is_file() else None
+        ),
     )
 
     identity_file = refreshed / snapshot.IDENTITY_FILENAME

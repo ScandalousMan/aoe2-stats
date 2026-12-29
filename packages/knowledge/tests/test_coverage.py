@@ -113,8 +113,10 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from tests.paused_register import before_the_pause
 
 from aoe2stats_core.replay.events import (
+    AgeReachedPayload,
     BuildingPlacedPayload,
     CanonicalEvent,
     ChatPayload,
@@ -126,7 +128,9 @@ from aoe2stats_core.replay.events import (
     ParticipantEntry,
     Position,
     ResearchQueuedPayload,
+    ResearchRepeatedPayload,
     StartingAttributesPayload,
+    StockCheckpointPayload,
     UndecodedPayload,
     UnitQueuedPayload,
     UnitsCommandedPayload,
@@ -190,14 +194,20 @@ def _payload_from_json(kind: EventKind, raw: Mapping[str, Any] | None) -> Any:
         )
     if kind is EventKind.BUILDING_PLACED:
         return BuildingPlacedPayload(
-            building_id=raw["building_id"], position=Position(**raw["position"])
+            building_id=raw["building_id"],
+            position=Position(**raw["position"]),
+            builder_objects=tuple(raw["builder_objects"]),
         )
     if kind is EventKind.UNIT_QUEUED:
         return UnitQueuedPayload(**{**raw, "building_objects": tuple(raw["building_objects"])})
     if kind is EventKind.UNIT_UNQUEUED:
         return UnitUnqueuedPayload(**raw)
     if kind is EventKind.RESEARCH_QUEUED:
-        return ResearchQueuedPayload(**raw)
+        return ResearchQueuedPayload(**{**raw, "building_objects": tuple(raw["building_objects"])})
+    if kind is EventKind.RESEARCH_REPEATED:
+        return ResearchRepeatedPayload(
+            **{**raw, "building_objects": tuple(raw["building_objects"])}
+        )
     if kind is EventKind.UNITS_COMMANDED:
         return UnitsCommandedPayload(
             command_class=raw["command_class"],
@@ -210,6 +220,10 @@ def _payload_from_json(kind: EventKind, raw: Mapping[str, Any] | None) -> Any:
         return ObjectDeletedPayload(**raw)
     if kind is EventKind.CHAT:
         return ChatPayload(**raw)
+    if kind is EventKind.AGE_REACHED:
+        return AgeReachedPayload(**raw)
+    if kind is EventKind.STOCK_CHECKPOINT:
+        return StockCheckpointPayload(**raw)
     if kind is EventKind.MATCH_ENDED:
         return MatchEndedPayload(**raw)
     if kind is EventKind.UNDECODED:
@@ -419,7 +433,8 @@ def test_each_committed_recording_reports_zero_blocking_gaps(
 
     events = _load_golden_stream(golden_path)
 
-    result = coverage.coverage(events)
+    # Severity is judged against the register before the pause (`tests/paused_register.py`).
+    result = [before_the_pause(gap) for gap in coverage.coverage(events)]
 
     blocking = [gap for gap in result if gap.severity == gaps.BLOCKING]
     observed_blocking = frozenset(
@@ -443,7 +458,7 @@ def test_recording_3_resolves_to_the_snapshot_that_closed_its_last_blocker() -> 
 
     resolved = snapshot.snapshot_for(185872)
     assert isinstance(resolved, snapshot.Snapshot)
-    assert resolved.directory == "aoe2techtree-185872-owner-readings"
+    assert resolved.directory == "aoe2techtree-185872-prerequisites"
     assert not _RECORDING_3_ENUMERATED_BLOCKING_GAPS
 
 
@@ -455,7 +470,7 @@ def test_recordings_1_and_2_resolve_to_the_snapshot_that_carried_the_readings_ba
 
     resolved = snapshot.snapshot_for(_BUILD)
     assert isinstance(resolved, snapshot.Snapshot)
-    assert resolved.directory == "aoe2techtree-180059-owner-readings"
+    assert resolved.directory == "aoe2techtree-180059-prerequisites"
     assert not _RECORDING_1_ENUMERATED_BLOCKING_GAPS
     assert not _RECORDING_2_ENUMERATED_BLOCKING_GAPS
 
@@ -512,9 +527,8 @@ def test_removing_a_required_field_withholds_only_its_dependent_values() -> None
     output is the gap list the document publishes") — it does not also hand back the values that
     *did* resolve. So "every independent value is still produced" is proven the only way the
     return value can prove it: the gap list contains the Market's missing cost for Saracens, plus
-    (T652y) one structural `prerequisites` gap per entity queried — `rules.json` carries no
-    `prerequisites` field at all any more, so `_field_present` refuses it for every entity,
-    independent of this mutation, the Mill's own untouched query included. Every other query the
+    one `prerequisites` gap for the Mill, for which no prerequisite row is stated (008 T989; the
+    Market's row is), independent of this mutation. Every other query the
     pass must have made — the Market's four other fields, and the Mill's other five — produced no
     gap at all, which is only possible if each one resolved to a real answer.
     """
@@ -562,14 +576,16 @@ def test_removing_a_required_field_withholds_only_its_dependent_values() -> None
         rules_overrides={_BUILD: mutated_rules},
     )
 
+    # Severity is judged against the register before the pause (`tests/paused_register.py`): the
+    # claim is the withholding mechanism, and today no planned datum requires `cost`.
+    result = [before_the_pause(g) for g in result]
+
     prerequisites_gaps = [g for g in result if g.field == "prerequisites"]
     other_gaps = [g for g in result if g.field != "prerequisites"]
 
-    # T652y: `prerequisites` always refuses — see this test's own docstring — so both entities
-    # queried (Market, Mill) gap it regardless of the mutation, `informational` (D7: the one
-    # register entry that named the field is `blocked`), never the mutation's own signal.
+    # 008 T989: the Market's prerequisite is stated and the Mill's is not, whatever the mutation;
+    # `informational` (D7: the one register entry that named the field is `blocked`).
     assert {(g.entity_id, g.severity) for g in prerequisites_gaps} == {
-        (_MARKET_ID, "informational"),
         (_MILL_ID, "informational"),
     }, f"got {prerequisites_gaps!r}"
 
@@ -591,7 +607,7 @@ def test_removing_a_required_field_withholds_only_its_dependent_values() -> None
     assert gap.civilisation == "Saracens"
     assert gap.severity == gaps.BLOCKING, (
         "reconstruction.resources_spent and reconstruction.ordered_army_cost both require "
-        "'cost' and are neither blocked nor non-determinable (register.toml), so this gap must "
+        "'cost' and are planned in the register as it stood before the pause, so this gap must "
         "compute as blocking (research.md D7) — dependent values really are withheld"
     )
 
@@ -932,7 +948,8 @@ def test_an_unmodelled_ally_in_a_committed_recording_gaps_produced_at_and_availa
     expected = _franks_resolved_entities(events)
     assert expected, "Franks must reference entities the pack names, or this proves nothing"
 
-    result = coverage.coverage(events)
+    # The register's severity as it stood before the pause (`tests/paused_register.py`).
+    result = [before_the_pause(g) for g in coverage.coverage(events)]
 
     for field_name, severity in (
         ("produced_at", gaps.BLOCKING),

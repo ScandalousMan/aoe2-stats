@@ -1306,15 +1306,18 @@ def test_the_second_committed_recordings_two_unnamed_buildings_are_the_gate() ->
 def test_the_second_snapshot_is_superseded_by_the_third_and_the_first_reproduces_by_identity() -> (
     None
 ):
-    """Since T774 the build resolves to the third snapshot (`aoe2techtree-180059-owner-readings`),
-    which names this one's digest; this one stays loadable by identity and still answers its own
-    refusals, and the first still reproduces. The value tests below state claims that hold for the
-    carried and transcribed rows both snapshots share, so they run against the current one."""
+    """The third snapshot (T774, `aoe2techtree-180059-owner-readings`) names this one's digest, and
+    since 008 T989 the build resolves to the fourth, which names the third's. This one stays
+    loadable by identity and still answers its own refusals, and the first still reproduces. The
+    value tests below state claims that hold for the carried and transcribed rows both snapshots
+    share, so they run against the current one."""
     resolved = snapshot.snapshot_for(_BUILD)
     assert isinstance(resolved, snapshot.Snapshot)
-    assert resolved.directory == "aoe2techtree-180059-owner-readings"
+    assert resolved.directory == "aoe2techtree-180059-prerequisites"
     second = next(s for s in snapshot.load_all_snapshots() if s.directory == _DIRECTORY)
-    assert resolved.supersedes == second.identity.digest
+    third = snapshot.load_snapshot("aoe2techtree-180059-owner-readings")
+    assert resolved.supersedes == third.identity.digest
+    assert third.supersedes == second.identity.digest
     assert second.promoted
     assert second.supersedes == _FIRST_DIGEST
     detinets = effects.Context(researched=frozenset({"455"}))

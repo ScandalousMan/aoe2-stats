@@ -29,6 +29,7 @@ from __future__ import annotations
 import inspect
 
 import pytest
+from tests.paused_register import before_the_pause
 
 from aoe2stats_core.truth.register import REGISTER, Register, load_register_text
 from aoe2stats_knowledge import gaps
@@ -230,17 +231,19 @@ def test_the_real_register_already_distinguishes_the_two_readings_on_line_of_sig
     assert gap.severity == "informational"
 
 
-def test_the_real_register_makes_a_cost_gap_blocking() -> None:
-    """Contrast case, against the same real register: several `reconstructed`/`derived` entries at
-    `status = "planned"` (not blocked, not non-determinable) name `cost` in `requires_knowledge`, so
-    a gap on `field="cost"` is blocking against today's real register — SC-007a's "a real test on
-    day one" (research.md D7)."""
+def test_a_cost_gap_is_informational_today_and_blocking_without_the_pause() -> None:
+    """Contrast case, against the real register. Today the `planned` data that named `cost` are
+    `blocked` by the owner's pause of 2026-12-27, so a gap on `field="cost"` prevents nothing.
+    With those entries put back to `planned` (`tests/paused_register.py`) the same gap is
+    blocking."""
     gap = gaps.KnowledgeGap(
         cause="entity-absent", build=1, entity_kind="unit", entity_id="1", field="cost"
     )
 
-    assert gap.severity == "blocking"
-    assert "reconstruction.resources_spent" in gap.prevents
+    assert gap.severity == "informational"
+    assert gap.prevents == ()
+    assert before_the_pause(gap).severity == "blocking"
+    assert "reconstruction.resources_spent" in before_the_pause(gap).prevents
 
 
 # ------------------------------------------- the whole-build cause: no field, computed nonetheless
@@ -258,12 +261,14 @@ def test_no_snapshot_for_build_names_no_entity_field_or_civilisation() -> None:
 def test_no_snapshot_for_build_is_blocking_against_the_real_register() -> None:
     """spec.md's edge case: "The build is not silently mapped to the nearest available snapshot;
     it is a gap of blocking severity." Proven here as a *consequence* of computation against the
-    real register (several `planned` reconstruction data require some knowledge, so an unresolvable
-    build blocks all of them at once), not asserted as a hard-coded exception to FR-037."""
+    real register, not asserted as a hard-coded exception to FR-037. Since the owner's pause of
+    2026-12-27 what it prevents today is the published display names, which require `name`."""
     gap = gaps.KnowledgeGap(cause="no-snapshot-for-build", build=999999)
 
     assert gap.severity == "blocking"
-    assert gap.prevents  # non-empty: several planned data require some knowledge today
+    assert gap.prevents  # non-empty: the published display names require knowledge
+    assert all(datum.startswith("names.") for datum in gap.prevents)
+    assert "reconstruction.resources_spent" in before_the_pause(gap).prevents
 
 
 def test_no_snapshot_for_build_is_informational_against_a_register_that_needs_nothing() -> None:

@@ -3,8 +3,9 @@
 `canonical_events` is a generator over the `operations` the wheel has already materialised. That
 materialisation is where R3's resident memory comes from and nothing here can remove it (FR-021);
 what this module guarantees is that it adds no second copy: each operation is read where it sits,
-turned into at most one `CanonicalEvent`, and yielded. The only state carried across operations is
-the clock and two small sets that implement the first-occurrence rules below — never events.
+turned into at most one `CanonicalEvent`, and yielded (a sync carrying a checkpoint excepted,
+below). The only state carried across operations is the clock, the two small sets that implement the
+first-occurrence rules below, and each participant's clicked ages not yet announced — never events.
 
 The clock
 ---------
@@ -19,8 +20,10 @@ Collapse (FR-018)
 -----------------
 Only the idempotent kinds collapse, each to its first occurrence over the whole match, no window:
 research (an age-up is a research of technology 101/102/103, so it is the same rule) and
-resignation. Queueing, placement and movement never collapse: the first recording's unit-queue
-commands reduce to a few dozen distinct tuples, and collapsing them would erase the villager count.
+resignation. A later research order is not `research-queued` again: it is `research-repeated`, so
+that what names its buildings is not lost, and no reader of researches sees it. Queueing,
+placement and movement never collapse: the first recording's unit-queue commands reduce to a few
+dozen distinct tuples, and collapsing them would erase the villager count.
 
 Exit discipline
 ---------------
@@ -49,14 +52,34 @@ is an equation a test can check rather than an assurance:
   carries no established shape to read one from. This is the FR-019 outcome for a kind, not a
   command: never an abort, and never a guess at a participant.
 
-Chat (T626b) is an operation like any other: it yields one `chat` event, or is counted as
-`after_exit` / `unseated` by the participant its JSON names, exactly as an action would be.
+Chat (T626b) is an operation like any other: it yields one `chat` event, or one `age-reached`
+event in its place (below), or is counted as `after_exit` / `unseated` by the participant its JSON
+names, exactly as an action would be.
+
+Age announcements (008 FR-042)
+------------------------------
+The game announces an age in the chat stream. A chat operation is an announcement when its
+`messageAGP` field begins `@#N<player_id,N`, N being the sender and no digit following, and that
+participant has an age-up click before it that is not yet announced. A click is an age-up
+`research-queued` event this module emitted, so a repeated click of one age counts once. The age is
+that of the earliest such click, in click order; the message text is not read for it. Any other chat
+operation stays `chat`, a marked one with no click before it included.
+
+Stock checkpoints (008 FR-045)
+------------------------------
+When the recording's bytes are given, `checkpoints.CheckpointReader` walks them in step with the
+`Sync` operations, and a sync that carries a checkpoint is followed by one `stock-checkpoint` event
+per participant still playing, in slot order, at the clock right after that sync. These correspond
+to no operation of their own and sit outside the equation above. Where the reading stops, the
+clock is recorded as `Accounting.checkpoints_stopped_at_ms` and the rest of the stream is
+unchanged.
 
 Chat and the message text
 -------------------------
 A chat operation is one JSON string holding the sender, the channel and the message. The text
-cannot be avoided on the way to the other two, so it is parsed and then discarded here: it is bound
-to no name that outlives `_decode_chat`, appears in no event, no exception message and no log line
+cannot be avoided on the way to the other two, so it is parsed and then discarded here: neither it
+nor `messageAGP`, of which only whether it carries the sender's mark is kept, is bound to a name
+that outlives `_decode_chat`, and neither appears in an event, an exception message or a log line
 (this module logs nothing). A string that is not the expected JSON object is counted as
 `unseated` (it names no seated participant, and `undecoded` requires one), never quoted. The
 channel is the game's integer, carried as its decimal string; the first two recordings only show
@@ -65,9 +88,10 @@ cannot be established from them, so none is invented.
 
 Every action the adapter does not decode is emitted as `undecoded`, carrying the engine's own label
 (for a `Game` command, the wheel's name for the inner command) and the payload length the wheel
-reports — never dropped, never guessed at. Command kinds that name no decoded unit ids are
-`units-commanded` with an empty id list. Market and deletion are decoded (T626a) from raw
-payloads, and fall back to `undecoded` when a payload does not fit the layout found empirically.
+reports — never dropped, never guessed at. The object lists of the unit commands are read by
+`object_lists` (008 FR-030); a payload that does not fit its layout yields an empty list. Market
+and deletion are decoded (T626a) from raw payloads, and fall back to `undecoded` when a payload
+does not fit the layout found empirically.
 """
 
 from __future__ import annotations
@@ -79,6 +103,7 @@ from dataclasses import dataclass, field
 from typing import Final, cast
 
 from aoe2stats_core.replay.events import (
+    AgeReachedPayload,
     BuildingPlacedPayload,
     CanonicalEvent,
     ChatPayload,
@@ -90,13 +115,22 @@ from aoe2stats_core.replay.events import (
     ParticipantEntry,
     Position,
     ResearchQueuedPayload,
+    ResearchRepeatedPayload,
     StartingAttributesPayload,
+    StockCheckpointPayload,
     UndecodedPayload,
     UnitQueuedPayload,
     UnitsCommandedPayload,
     UnitUnqueuedPayload,
 )
 from aoe2stats_core.replay.validation import EngineParseError
+from aoe2stats_replay_engine.checkpoints import CheckpointReader
+from aoe2stats_replay_engine.object_lists import (
+    BUILDING_LABELS,
+    CONTAINER_LABELS,
+    object_list,
+    raw_payload,
+)
 from aoe2stats_replay_engine.starting import decode_starting_attributes, inflate_header
 
 # `Build.data[4:12]` is the placement position, two little-endian 32-bit floats in tiles. Found
@@ -149,10 +183,14 @@ _ORDER = "order"
 
 _Payload = Mapping[str, object]
 
-# Command kinds that command units but whose unit ids the adapter does not decode. Each becomes
-# `units-commanded` with an empty id list and no target. Deliberately absent: `Transform` (not
-# established to be a unit command), `Sell`/`Buy`/`Delete` (decoded, T626a), `Flare`, `TownBell`,
-# `Game` and anything the wheel cannot name, which stay `undecoded`.
+# The research that is a click for an age, by technology identifier.
+_AGE_OF_TECHNOLOGY: Mapping[int, str] = {101: "feudal", 102: "castle", 103: "imperial"}
+
+# Command kinds given to units whose ids are not among the fields the wheel decodes: each becomes
+# `units-commanded`, its ids read from the raw payload. Deliberately absent: `Transform` (what its
+# object is, is not established), `Sell`/`Buy`/`Delete` (decoded, T626a), `Flare`, `TownBell`,
+# `ToggleGate`, `Unknown45` (a gather point set on several buildings), `Game` and anything the
+# wheel cannot name, which stay `undecoded`.
 _UNIT_COMMANDS: Mapping[str, str] = {
     "Formation": "formation",
     "Stance": "stance",
@@ -166,12 +204,17 @@ _UNIT_COMMANDS: Mapping[str, str] = {
     "Autoscout": "autoscout",
     "DeAttackMove": "attack-move",
     "AttackGround": "attack-ground",
+    "Follow": "follow",
+    "Unknown44": "command-44",
 }
 
 
 @dataclass(slots=True)
 class Accounting:
-    """Counts of the operations that yield no event, by reason. See the module docstring."""
+    """Counts of the operations that yield no event, by reason. See the module docstring.
+
+    Since a repeated research is an event (008), only a repeated resignation could collapse.
+    """
 
     collapsed: int = 0
     after_exit: int = 0
@@ -183,14 +226,27 @@ class Accounting:
     # It is a measurement, not a drop reason, so it is left out of equality and of the equation.
     # The timeline's published `actions` figure is this count, which no event stream can supply.
     raw_actions: dict[int, int] = field(default_factory=dict, compare=False)
+    # The clock from which the recording's stock checkpoints could not be read, or `None` when
+    # they all were, or none was asked for. It drops no operation, so it too stays out.
+    checkpoints_stopped_at_ms: int | None = field(default=None, compare=False)
 
 
 class _Exits:
-    """The two first-occurrence rules and the exit rule, as the only cross-operation state."""
+    """What is carried across operations besides the clock: the two first-occurrence rules, the
+    exit rule, and the clicked ages awaiting their announcement."""
 
     def __init__(self) -> None:
         self._researched: set[tuple[int, int]] = set()
         self._resigned: set[int] = set()
+        self._unannounced: dict[int, list[str]] = {}
+
+    def clicked_age(self, participant: int, age: str) -> None:
+        self._unannounced.setdefault(participant, []).append(age)
+
+    def announce_age(self, participant: int) -> str | None:
+        """The age of the participant's earliest click not yet announced, now announced."""
+        ages = self._unannounced.get(participant)
+        return ages.pop(0) if ages else None
 
     def has_exited(self, participant: int) -> bool:
         return participant in self._resigned
@@ -214,14 +270,20 @@ def _ints(value: object) -> tuple[int, ...]:
 
 
 def _building_placed(clock: int, player: int, payload: _Payload, _: _Exits) -> CanonicalEvent:
-    data = bytes(cast(Sequence[int], payload["data"]))
+    data = raw_payload(payload)
+    if len(data) < _BUILD_ID_OFFSET + _BUILD_ID_STRUCT.size:
+        return _undecoded("Build", clock, player, payload)
     x, y = _BUILD_POSITION_STRUCT.unpack_from(data, _BUILD_POSITION_OFFSET)
     (building_id,) = _BUILD_ID_STRUCT.unpack_from(data, _BUILD_ID_OFFSET)
     return CanonicalEvent(
         clock_ms=clock,
         kind=EventKind.BUILDING_PLACED,
         participant=player,
-        payload=BuildingPlacedPayload(building_id=building_id, position=Position(x=x, y=y)),
+        payload=BuildingPlacedPayload(
+            building_id=building_id,
+            position=Position(x=x, y=y),
+            builder_objects=object_list("Build", data),
+        ),
     )
 
 
@@ -265,19 +327,25 @@ def _is_int(value: object) -> bool:
     return isinstance(value, int) and not isinstance(value, bool)
 
 
-def _research_queued(
-    clock: int, player: int, payload: _Payload, state: _Exits
-) -> CanonicalEvent | None:
+def _research_queued(clock: int, player: int, payload: _Payload, state: _Exits) -> CanonicalEvent:
     technology_id = cast(int, payload["technology_type"])
+    building = cast(int, payload["building_id"])
+    buildings = _ints(payload.get("building_ids") or (building,))
     if not state.first_research(player, technology_id):
-        return None
+        return CanonicalEvent(
+            clock_ms=clock,
+            kind=EventKind.RESEARCH_REPEATED,
+            participant=player,
+            payload=ResearchRepeatedPayload(technology_id, building, buildings),
+        )
+    age = _AGE_OF_TECHNOLOGY.get(technology_id)
+    if age is not None:
+        state.clicked_age(player, age)
     return CanonicalEvent(
         clock_ms=clock,
         kind=EventKind.RESEARCH_QUEUED,
         participant=player,
-        payload=ResearchQueuedPayload(
-            technology_id=technology_id, building_object=cast(int, payload["building_id"])
-        ),
+        payload=ResearchQueuedPayload(technology_id, building, buildings),
     )
 
 
@@ -387,7 +455,18 @@ def _unmapped_action(clock: int, player: int, label: str, payload: _Payload) -> 
     """Every action the adapter does not decode: never dropped, never guessed at (FR-019)."""
     command_class = _UNIT_COMMANDS.get(label)
     if command_class is not None:
-        return _commanded(clock, player, command_class, (), None)
+        ids = object_list(label, raw_payload(payload))
+        return CanonicalEvent(
+            clock_ms=clock,
+            kind=EventKind.UNITS_COMMANDED,
+            participant=player,
+            payload=UnitsCommandedPayload(
+                command_class=command_class,
+                unit_objects=ids if label not in BUILDING_LABELS | CONTAINER_LABELS else (),
+                building_objects=ids if label in BUILDING_LABELS else (),
+                container_objects=ids if label in CONTAINER_LABELS else (),
+            ),
+        )
     if label == "Game":
         # The wheel's own name for the inner command (`FarmAutoqueue`, ...) is the engine's label.
         inner = cast(Mapping[str, object], payload["game_command"])
@@ -395,8 +474,18 @@ def _unmapped_action(clock: int, player: int, label: str, payload: _Payload) -> 
     return _undecoded(label, clock, player, payload)
 
 
-def _decode_chat(body: _Payload) -> tuple[int, str] | None:
-    """Parse a chat operation into `(sender, channel)`, discarding the message text.
+def _carries_mark(value: object, sender: int) -> bool:
+    """Whether `messageAGP` begins with the game's mark naming `sender` (module docstring)."""
+    mark = f"@#{sender}<player_id,{sender}"
+    return (
+        isinstance(value, str)
+        and value.startswith(mark)
+        and not value[len(mark) : len(mark) + 1].isdigit()
+    )
+
+
+def _decode_chat(body: _Payload) -> tuple[int, str, bool] | None:
+    """Parse a chat operation into `(sender, channel, marked)`, discarding both text fields.
 
     Returns None when the string is not the expected object. No exception raised here quotes the
     text: `json` errors are swallowed and nothing is logged.
@@ -411,7 +500,11 @@ def _decode_chat(body: _Payload) -> tuple[int, str] | None:
     for value in (sender, channel):
         if not isinstance(value, int) or isinstance(value, bool):
             return None
-    return cast(int, sender), str(channel)
+    return (
+        cast(int, sender),
+        str(channel),
+        _carries_mark(fields.get("messageAGP"), cast(int, sender)),
+    )
 
 
 def _match_ended(clock: int, operation: _Payload) -> CanonicalEvent:
@@ -571,8 +664,8 @@ def canonical_events(
     `match-started` (T629a) is always first, at clock zero: it comes from the header and
     corresponds to no operation, so it is never counted in `tally`. When the `recording`'s bytes
     are given, the `starting-attributes` events follow it (contracts/canonical-events-amendment.md);
-    they correspond to no operation either. Without them none are emitted: the header is not in
-    `parsed`.
+    they correspond to no operation either, and neither do the `stock-checkpoint` events that
+    follow their sync. Without them none of either is emitted: `parsed` holds neither.
     """
     yield _match_started(parsed)
     if recording is not None:
@@ -581,12 +674,23 @@ def canonical_events(
     seated = _seated(parsed)
     state = _Exits()
     clock = 0
+    checkpoints = None if recording is None else CheckpointReader(recording, seated)
     operations = cast(Sequence[Mapping[str, object]], parsed["operations"])
     for position, operation in enumerate(operations):
         kind = next(iter(operation))
         body = cast(_Payload, operation[kind])
         if kind == "Sync":
             clock += cast(int, body["time_increment"])
+            if checkpoints is None:
+                continue
+            for participant, total in checkpoints.at_sync(clock, state.has_exited):
+                yield CanonicalEvent(
+                    clock_ms=clock,
+                    kind=EventKind.STOCK_CHECKPOINT,
+                    participant=participant,
+                    payload=StockCheckpointPayload(total=total),
+                )
+            tally.checkpoints_stopped_at_ms = checkpoints.stopped_at_ms
         elif kind == "Viewlock":
             continue
         elif kind == "Pregame":
@@ -615,11 +719,18 @@ def canonical_events(
                 # No sender can be read, so the chat names no seated participant.
                 tally.unseated += 1
                 continue
-            sender, channel = decoded
+            sender, channel, marked = decoded
             if sender not in seated:
                 tally.unseated += 1
             elif state.has_exited(sender):
                 tally.after_exit += 1
+            elif marked and (age := state.announce_age(sender)) is not None:
+                yield CanonicalEvent(
+                    clock_ms=clock,
+                    kind=EventKind.AGE_REACHED,
+                    participant=sender,
+                    payload=AgeReachedPayload(age=age),
+                )
             else:
                 yield CanonicalEvent(
                     clock_ms=clock,

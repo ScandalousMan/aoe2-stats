@@ -87,6 +87,7 @@ from aoe2stats_core.replay.events import (
     EventKind,
     MatchEndedPayload,
     ResearchQueuedPayload,
+    StreamReport,
     UnitQueuedPayload,
     UnitUnqueuedPayload,
 )
@@ -411,10 +412,14 @@ class Aoe2RecExtractor:
         parsed = self._parsed_or_refuse(zip_bytes)
         return _build_timeline(parsed)
 
-    def events(self, zip_bytes: bytes) -> Iterator[CanonicalEvent]:
+    def events(
+        self, zip_bytes: bytes, report: StreamReport | None = None
+    ) -> Iterator[CanonicalEvent]:
         data = self._read_or_refuse(zip_bytes)
         parsed = _parse_or_raise(data)
-        return canonical_events(parsed, recording=data)
+        if report is None:
+            return canonical_events(parsed, recording=data)
+        return _reported(parsed, data, report)
 
     def _parsed_or_refuse(self, zip_bytes: bytes) -> Mapping[str, object]:
         return _parse_or_raise(self._read_or_refuse(zip_bytes))
@@ -435,6 +440,15 @@ class Aoe2RecExtractor:
             )
         _member, data = _read_member_bytes(zip_bytes)
         return data
+
+
+def _reported(
+    parsed: Mapping[str, object], data: bytes, report: StreamReport
+) -> Iterator[CanonicalEvent]:
+    """The canonical events, `report` filled once they are exhausted."""
+    accounting = Accounting()
+    yield from canonical_events(parsed, accounting, recording=data)
+    report.checkpoints_stopped_at_ms = accounting.checkpoints_stopped_at_ms
 
 
 def _parse_or_raise(data: bytes) -> Mapping[str, object]:

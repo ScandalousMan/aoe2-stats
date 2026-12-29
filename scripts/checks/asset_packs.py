@@ -79,7 +79,12 @@ KNOWLEDGE_PACK_SIZE_BUDGET_BYTES = 24 * 1024 * 1024
 #: `aoe2techtree-188329-civilisations-56` (1,389,692 bytes) the root is 9,455,459 bytes (9.02 MiB).
 #: The new budget is 16 MiB (16,777,216 bytes): 1.77 times that total, room for five more
 #: snapshots at the size of the largest. Revisit the number when a sixth is proposed.
-KNOWLEDGE_SNAPSHOT_SIZE_BUDGET_BYTES = 16 * 1024 * 1024
+#:
+#: **Raised to 24 MiB by 008 T989 (2026-12-27).** Its five superseding snapshots (an age withdrawal
+#: for two builds, the prerequisites table for three) do not fit in 16 MiB, each being a whole copy
+#: of the one it supersedes plus a small file or two. Revisit when a build's snapshot is next
+#: superseded.
+KNOWLEDGE_SNAPSHOT_SIZE_BUDGET_BYTES = 24 * 1024 * 1024
 
 
 @dataclass(frozen=True)

@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { AnalysisTeamGroupData } from './index'
 import { AnalysisTimeline } from './index'
+import * as stories from './AnalysisTimeline.stories'
 
 // jsdom has no layout engine (vitest.config.ts): `getBoundingClientRect` always returns 0 here, so
 // the touch-target assertions below cannot render a real box and measure it. Same precedent as
@@ -407,5 +408,646 @@ describe('AnalysisTimeline', () => {
         getBoundingClientRect.mockRestore()
       }
     })
+  })
+})
+
+// §11 (008 US7): engine 1's proven values.
+type Participant = AnalysisTeamGroupData['participants'][number]
+type Proof = NonNullable<Participant['ageUps'][number]['proof']>
+
+const bare: Participant = {
+  id: 'p1',
+  alias: 'DauT',
+  civId: 5,
+  civName: 'Britons',
+  apm: 100,
+  actions: 1000,
+  villagersOrdered: 40,
+  ageUps: [],
+  builds: [],
+  trainings: [],
+  researches: [],
+}
+
+const archerProof = (reason: Proof['reason'], rule: string): Proof => ({
+  timeMs: 720_000,
+  order: { kind: 'unit', entityId: 4, name: 'Archer', timeMs: 720_000 },
+  reason,
+  rule,
+})
+
+function renderProven(...participants: Partial<Participant>[]) {
+  return render(
+    <AnalysisTimeline
+      state="published"
+      proven
+      teams={[
+        {
+          id: 'team-1',
+          participants: participants.map((given, index) => ({
+            ...bare,
+            id: `p${index + 1}`,
+            ...given,
+          })),
+        },
+      ]}
+    />,
+  )
+}
+
+/** The text of every `<li>` and `<p>` and proof line, whitespace collapsed. */
+const text = (element: Element) => element.textContent?.replace(/\s+/g, ' ').trim() ?? ''
+
+const listItems = (name: string) =>
+  within(screen.getByRole('list', { name })).getAllByRole('listitem').map(text)
+
+const points = (...minutes: number[]) =>
+  minutes.map((minute) => ({ timeMs: minute * 60_000, total: minute * 1000 }))
+
+/** The clocks of the stock table's rows, in order. */
+const rowClocks = () =>
+  within(screen.getByRole('table'))
+    .queryAllByRole('rowheader')
+    .map((header) => header.textContent)
+
+describe('AnalysisTimeline, the proven values (§11)', () => {
+  it('words a placement and a research as such in every document (§11.5), with no note', () => {
+    render(<AnalysisTimeline state="published" teams={teams} />)
+    expect(listItems('Build order')).toEqual(['House placed — 0:15'])
+    expect(listItems('Research')).toEqual(['Loom ordered — 0:20'])
+    expect(screen.queryByText(/Each line is/)).not.toBeInTheDocument()
+  })
+
+  it('renders nothing of §11 without `proven`, the new data included (§11.1)', () => {
+    render(
+      <AnalysisTimeline
+        state="published"
+        teams={[
+          {
+            id: 't',
+            participants: [
+              {
+                ...bare,
+                ageUps: [
+                  {
+                    id: 'a',
+                    technologyId: 101,
+                    ageName: 'Feudal Age',
+                    timeMs: 401_000,
+                    reachedMs: 530_000,
+                    proof: archerProof('needs-age', 'P1'),
+                  },
+                ],
+                stockTotals: points(5),
+                startingResources: { food: 200 },
+              },
+            ],
+          },
+        ]}
+      />,
+    )
+    expect(listItems('Age ups')).toEqual(['Feudal Age ordered — 6:41'])
+    expect(document.body.textContent).not.toMatch(
+      /Unknown|unknown|Reached|There by|Proof|certainly|Unspent|Starting resources|seen|Every value/,
+    )
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  it('states the provenance note and each list note, tied to its list', () => {
+    renderProven({
+      builds: [{ id: 'b', buildingId: 70, buildingName: 'House', timeMs: 15_000 }],
+      researches: [{ id: 'r', technologyId: 22, technologyName: 'Loom', timeMs: 20_000 }],
+    })
+    expect(
+      screen.getByText(
+        'Every value below is read from the recording, counted in it, or proven by an order in it. None is an estimate.',
+      ),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('list', { name: 'Build order' })).toHaveAccessibleDescription(
+      'Each line is a placement. It does not say that the building was ever there. “Buildings certainly there” lists the types an order proves.',
+    )
+    expect(screen.getByRole('list', { name: 'Research' })).toHaveAccessibleDescription(
+      'Each line is an order. It does not say that the technology arrived. “Technologies certainly there” lists the ones an order proves.',
+    )
+  })
+
+  it('says "unknown" or what the recording lacks for every absent value (§11 rule 3)', () => {
+    renderProven({})
+    for (const sentence of [
+      'Unknown. No order in this recording proves a building.',
+      'Unknown. No order in this recording proves a technology.',
+      'This player gave no unit or research order from a building in this recording.',
+      'No command that can be read lists a unit of this player.',
+      'Unknown. This recording has no readable resource checkpoint.',
+      'Starting resources: unknown',
+      'At least one of each was there by the time shown, maybe earlier. Later is unknown.',
+      'Each was there by the time shown, maybe earlier.',
+      'The first and last unit or research order given from each building. Not when it appeared or was lost.',
+      'The first and last command that lists each one, among the commands that can be read. Not when it appeared or died. Its type is unknown, and some may be buildings.',
+    ]) {
+      expect(screen.getByText(sentence)).toBeInTheDocument()
+    }
+    expect(screen.getByRole('heading', { name: 'Unspent resources' })).toBeInTheDocument()
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+    expect(screen.queryByRole('list')).not.toBeInTheDocument()
+  })
+
+  it('reads each missing resource figure on its own (§11.8)', () => {
+    renderProven({ startingResources: { food: 200, stone: 0, gold: 1500 } })
+    expect(screen.getByText(/^Starting resources:/, { selector: 'p' })).toHaveTextContent(
+      'Starting resources: 200 food, unknown wood, 0 stone, 1,500 gold',
+    )
+  })
+
+  describe('the order lists with no row (§11.2)', () => {
+    const empty = [
+      ['Age ups', 'This player ordered no age up in this recording.'],
+      ['Build order', 'This player placed no building in this recording, walls not counted.'],
+      ['Training order', 'No unit order by this player could be read in this recording.'],
+      ['Research', 'This player ordered no technology in this recording, age ups aside.'],
+    ] as const
+
+    it.each(empty)('keeps "%s" with its sentence on a proven document', (label, sentence) => {
+      renderProven({})
+      const paragraph = screen.getByText(sentence)
+      expect(paragraph.previousElementSibling).toHaveTextContent(label)
+      expect(screen.queryByRole('list', { name: label })).not.toBeInTheDocument()
+      expect(screen.queryByText(/Each line is/)).not.toBeInTheDocument()
+    })
+
+    it.each(empty)('omits "%s" from a document without `proven`', (label, sentence) => {
+      render(<AnalysisTimeline state="published" teams={[{ id: 't', participants: [bare] }]} />)
+      expect(screen.queryByText(label)).not.toBeInTheDocument()
+      expect(screen.queryByText(sentence)).not.toBeInTheDocument()
+    })
+  })
+
+  it('sizes an unnamed id in a proof line with the line, and in a row as before', () => {
+    const proof: Proof = {
+      ...archerProof('needs', 'P5'),
+      order: { kind: 'unit', entityId: 9, name: null, timeMs: 720_000 },
+    }
+    renderProven({
+      provenBuildings: [{ id: 'b', entityId: 8, name: null, timeMs: 720_000, proof }],
+    })
+    expect(screen.getByText('Unit ID 9')).not.toHaveClass('text-sm')
+    expect(screen.getByText('Building ID 8')).toHaveClass('text-sm')
+  })
+
+  describe('ages (§11.3)', () => {
+    const age = (given: Partial<Participant['ageUps'][number]>) => ({
+      ageUps: [{ id: 'a', technologyId: 101, ageName: 'Feudal Age', timeMs: 401_000, ...given }],
+    })
+
+    it('gives the click, the announcement and the proof, in that order', () => {
+      renderProven(age({ reachedMs: 530_000, proof: archerProof('needs-age', 'P1') }))
+      expect(listItems('Age ups')).toEqual([
+        'Feudal Age ordered — 6:41Reached — 8:50, announced by the gameThere by 12:00 at the latestProof: Archer ordered at 12:00, which needs this age.',
+      ])
+    })
+
+    it('says that a click has no announced arrival', () => {
+      renderProven(age({}))
+      expect(listItems('Age ups')).toEqual([
+        'Feudal Age ordered — 6:41No arrival announced in this recording',
+      ])
+    })
+
+    it('shows the name alone for a proof with no click, and no unannounced line', () => {
+      renderProven(age({ timeMs: null, proof: archerProof('needs-age', 'P1') }))
+      expect(listItems('Age ups')).toEqual([
+        'Feudal AgeThere by 12:00 at the latestProof: Archer ordered at 12:00, which needs this age.',
+      ])
+    })
+
+    it('words an unresolved age the same way', () => {
+      renderProven(age({ ageName: null }))
+      expect(listItems('Age ups')[0]).toMatch(/^Technology ID 101 ordered — 6:41/)
+    })
+  })
+
+  describe('the proof line, for each rule (SC-019)', () => {
+    const building = (proof: Proof) => ({
+      provenBuildings: [
+        { id: 'b', entityId: 87, name: 'Archery Range', timeMs: proof.timeMs, proof },
+      ],
+    })
+    const technology = (proof: Proof) => ({
+      provenTechnologies: [
+        { id: 't', entityId: 222, name: 'Man-at-Arms', timeMs: proof.timeMs, proof },
+      ],
+    })
+
+    it.each([
+      ['P1', 'needs-age', ', which needs this age'],
+      ['P2', 'issued-from', ', from this building'],
+      ['P7', 'issued-from', ', from this building'],
+      ['P5', 'needs', ', which needs this building'],
+    ] as const)('%s under a building', (rule, reason, why) => {
+      renderProven(building(archerProof(reason, rule)))
+      expect(listItems('Buildings certainly there')).toEqual([
+        `Archery Range — there by 12:00 at the latestProof: Archer ordered at 12:00${why}.`,
+      ])
+    })
+
+    it('P6 under a technology', () => {
+      renderProven(technology(archerProof('needs', 'P6')))
+      expect(listItems('Technologies certainly there')).toEqual([
+        'Man-at-Arms — there by 12:00 at the latestProof: Archer ordered at 12:00, which needs this technology.',
+      ])
+    })
+
+    it('names a placement as placed and a research as ordered', () => {
+      const order = (kind: 'placement' | 'research', name: string): Proof => ({
+        ...archerProof('needs', 'P5'),
+        order: { kind, entityId: 1, name, timeMs: 570_000 },
+      })
+      renderProven(building(order('placement', 'Archery Range')), {
+        ...technology(order('research', 'Supplies')),
+      })
+      expect(document.body.textContent).toContain('Proof: Archery Range placed at 9:30, which')
+      expect(document.body.textContent).toContain('Proof: Supplies ordered at 9:30, which')
+    })
+
+    it('shows the id of any other rule in the machine role', () => {
+      renderProven(building(archerProof(null, 'P9')))
+      expect(listItems('Buildings certainly there')[0]).toMatch(
+        /Proof: Archer ordered at 12:00 \(rule P9\)\.$/,
+      )
+      expect(screen.getByText('P9')).toHaveClass('type-machine')
+    })
+
+    it.each([
+      ['no kind', { kind: null, entityId: 4, timeMs: 720_000 }],
+      ['no entity', { kind: 'unit' as const, entityId: null, timeMs: 720_000 }],
+    ])('falls back to the clock and the rule with %s', (_label, order) => {
+      renderProven(building({ ...archerProof('issued-from', 'P2'), order }))
+      expect(listItems('Buildings certainly there')[0]).toMatch(
+        /Proof: an order at 12:00 \(rule P2\)\.$/,
+      )
+    })
+
+    it.each([
+      ['unit', 'Unit ID 9'],
+      ['research', 'Technology ID 9'],
+      ['placement', 'Building ID 9'],
+    ] as const)('reads an unnamed %s order as an identifier inside the sentence', (kind, shown) => {
+      renderProven(
+        building({
+          ...archerProof('needs', 'P5'),
+          order: { kind, entityId: 9, name: null, timeMs: 720_000 },
+        }),
+      )
+      expect(screen.getByText(shown)).toHaveClass('type-identifier')
+    })
+  })
+
+  describe('seen objects (§11.7)', () => {
+    it('words two clocks, one clock and a later naming, always as "Object ID"', () => {
+      renderProven({
+        buildingsSeen: [
+          { objectId: 2210, firstMs: 2000, lastMs: 90_000 },
+          { objectId: 2211, firstMs: 61_000, lastMs: 61_000 },
+        ],
+      })
+      expect(listItems('Producing buildings seen')).toEqual([
+        'Object ID 2210 — first 0:02, last 1:30',
+        'Object ID 2211 — once, at 1:01',
+      ])
+    })
+
+    it('keeps the units out of the DOM until the button opens them, and closes them again', async () => {
+      const user = userEvent.setup()
+      renderProven({
+        unitsSeen: [
+          { objectId: 7, firstMs: 1000, lastMs: 2000, namedBy: { alias: 'Hera', fromMs: 3000 } },
+          { objectId: 8, firstMs: 4000, lastMs: 4000 },
+        ],
+      })
+      const button = screen.getByRole('button', { name: 'Units (2)' })
+      expect(button).toHaveAttribute('aria-expanded', 'false')
+      expect(button).toHaveAccessibleDescription('DauT')
+      expect(button).toHaveTextContent('▾')
+      const controlled = document.getElementById(button.getAttribute('aria-controls') ?? '')
+      expect(controlled).toBeEmptyDOMElement()
+
+      await user.click(button)
+
+      expect(button).toHaveAttribute('aria-expanded', 'true')
+      expect(button).toHaveTextContent('▴')
+      expect(button).toHaveFocus()
+      expect(listItems('Units seen')).toEqual([
+        "Object ID 7 — first 0:01, last 0:02Named by Hera's commands from 0:03.",
+        'Object ID 8 — once, at 0:04',
+      ])
+
+      await user.keyboard('{Enter}')
+
+      expect(button).toHaveAttribute('aria-expanded', 'false')
+      expect(screen.queryByText(/Object ID/)).not.toBeInTheDocument()
+    })
+  })
+
+  describe('the stock table (§11.6)', () => {
+    it('shows the latest checkpoint at or before each five-minute mark, then the last', () => {
+      renderProven({ stockTotals: points(1, 4, 5, 6, 9, 11, 16, 17) })
+      // 5:00 is its own mark; 9:00 serves 10:00; 11:00 serves 15:00; 17:00 is the last.
+      expect(rowClocks()).toEqual(['5:00', '9:00', '11:00', '17:00'])
+    })
+
+    it('adds no row for a mark with no new checkpoint', () => {
+      renderProven({ stockTotals: points(4, 21, 22) })
+      // 10:00, 15:00 and 20:00 all find 4:00 again.
+      expect(rowClocks()).toEqual(['4:00', '22:00'])
+    })
+
+    it('shows the last clock once when it falls on a mark', () => {
+      renderProven({ stockTotals: points(3, 5, 8, 10) })
+      expect(rowClocks()).toEqual(['5:00', '10:00'])
+    })
+
+    it('takes the clocks of all participants, and reads "Unknown" where one has none', () => {
+      renderProven(
+        { alias: 'DauT', stockTotals: points(5, 10) },
+        { alias: 'Hera', stockTotals: points(4, 9) },
+      )
+      expect(rowClocks()).toEqual(['5:00', '10:00'])
+      expect(
+        within(screen.getByRole('table'))
+          .getAllByRole('row')
+          .slice(1, 3)
+          .map((row) => within(row).getAllByRole('cell').map(text)),
+      ).toEqual([
+        ['5,000', 'Unknown'],
+        ['10,000', 'Unknown'],
+      ])
+      expect(screen.getAllByRole('columnheader').map(text)).toEqual(['Time', 'DauT', 'Hera'])
+      expect(screen.getByRole('table')).toHaveTextContent('After 10:00 the totals are unknown.')
+    })
+
+    // jsdom has no layout: the fit itself is `tests/visual/analysis-timeline-layout.spec.ts`'s.
+    it.each([
+      [2, true],
+      [3, false],
+    ])('lets aliases break anywhere with %i players: %s', (count, fits) => {
+      renderProven(...Array.from({ length: count }, () => ({ stockTotals: points(5) })))
+      const header = screen.getAllByRole('columnheader')[1]!
+      expect(header.querySelector('.wrap-anywhere') !== null).toBe(fits)
+    })
+
+    it('has no button, and says so, when every checkpoint already shows', () => {
+      renderProven({ stockTotals: points(5, 10) })
+      expect(screen.queryByRole('button', { name: /checkpoints/ })).not.toBeInTheDocument()
+      expect(screen.getByText(/Every checkpoint of the recording\.$/)).toBeInTheDocument()
+    })
+
+    it('opens several hundred checkpoints from the rows of §11.6', async () => {
+      const user = userEvent.setup()
+      // 400 checkpoints, one every 8 seconds, ending at 53:20.
+      renderProven({
+        stockTotals: Array.from({ length: 400 }, (_, index) => ({
+          timeMs: (index + 1) * 8000,
+          total: index,
+        })),
+      })
+      expect(rowClocks()).toEqual([
+        '4:56',
+        '10:00',
+        '14:56',
+        '20:00',
+        '24:56',
+        '30:00',
+        '34:56',
+        '40:00',
+        '44:56',
+        '50:00',
+        '53:20',
+      ])
+      expect(screen.getByText(/One row for each five minutes/)).toBeInTheDocument()
+      const button = screen.getByRole('button', { name: 'All checkpoints (400)' })
+      expect(button).toHaveAttribute('aria-expanded', 'false')
+      expect(document.getElementById(button.getAttribute('aria-controls') ?? '')).toContainElement(
+        screen.getByRole('table'),
+      )
+
+      await user.click(button)
+
+      expect(button).toHaveAttribute('aria-expanded', 'true')
+      expect(rowClocks()).toHaveLength(400)
+      expect(screen.getByText(/Every checkpoint of the recording\.$/)).toBeInTheDocument()
+
+      await user.click(button)
+
+      expect(rowClocks()).toHaveLength(11)
+    })
+  })
+
+  // §11.4 "The order's name and time are those of its own row in the lists below".
+  it.each([
+    ['ProvenValues', stories.ProvenValues],
+    ['ProvenAgeStates', stories.ProvenAgeStates],
+    ['ProvenNothingKnown', stories.ProvenNothingKnown],
+    ['ProvenUnresolvedNames', stories.ProvenUnresolvedNames],
+    ['ProvenUnitsOpen', stories.ProvenUnitsOpen],
+    ['StockEveryCheckpoint', stories.StockEveryCheckpoint],
+    ['StockEightPlayers', stories.StockEightPlayers],
+  ])('quotes in a proof only orders its lists hold: %s', (_name, story) => {
+    const missing = (story.args!.teams ?? [])
+      .flatMap((team) => team.participants)
+      .flatMap((participant) => {
+        const rows = {
+          unit: participant.trainings.map((row) => [row.unitId, row.unitName, row.timeMs]),
+          research: [
+            ...participant.researches.map((row) => [
+              row.technologyId,
+              row.technologyName,
+              row.timeMs,
+            ]),
+            ...participant.ageUps.map((row) => [row.technologyId, row.ageName, row.timeMs]),
+          ],
+          placement: participant.builds.map((row) => [
+            row.buildingId,
+            row.buildingName,
+            row.timeMs,
+          ]),
+        }
+        return [
+          ...participant.ageUps.map((row) => row.proof),
+          ...(participant.provenBuildings ?? []).map((row) => row.proof),
+          ...(participant.provenTechnologies ?? []).map((row) => row.proof),
+        ].flatMap((proof) => {
+          const order = proof?.order
+          if (!order?.kind) return []
+          const held = rows[order.kind].some(
+            ([id, name, timeMs]) =>
+              id === order.entityId && name === order.name && timeMs === order.timeMs,
+          )
+          return held ? [] : [`${order.kind} ${order.name ?? order.entityId} at ${order.timeMs}`]
+        })
+      })
+    expect(missing).toEqual([])
+  })
+
+  // A story's data is one recording's, so its figures and lists cannot deny each other. No story
+  // needs an exemption: the missing things these show (a proof with no order, an age with no click,
+  // an unnamed id, an empty list) break none of these rules.
+  it.each([
+    ['ProvenValues', stories.ProvenValues],
+    ['ProvenAgeStates', stories.ProvenAgeStates],
+    ['ProvenNothingKnown', stories.ProvenNothingKnown],
+    ['ProvenUnresolvedNames', stories.ProvenUnresolvedNames],
+    ['ProvenUnitsOpen', stories.ProvenUnitsOpen],
+    ['StockEveryCheckpoint', stories.StockEveryCheckpoint],
+    ['StockEightPlayers', stories.StockEightPlayers],
+  ])('holds story data that does not contradict itself: %s', (_name, story) => {
+    const VILLAGER = 83
+    // The building each ordered unit or technology of these stories comes from. 9997 to 9999 are
+    // the unnamed ids.
+    const PRODUCED_AT: Record<number, number> = {
+      4: 87, // Archer, Archery Range
+      22: 109, // Loom, Town Center
+      63: 209, // Keep, University
+      74: 12, // Militia, Barracks
+      83: 109, // Villager, Town Center
+      222: 12, // Man-at-Arms, Barracks
+      716: 12, // Supplies, Barracks
+      9997: 12,
+      9998: 9999,
+    }
+    const TOWN_CENTER = 109
+    const broken = (story.args!.teams ?? [])
+      .flatMap((team) => team.participants)
+      .flatMap((player) => {
+        const found: string[] = []
+        const say = (what: string) => found.push(`${String(player.alias)}: ${what}`)
+        const ageClicks = player.ageUps.flatMap((row) => (row.timeMs === null ? [] : [row.timeMs]))
+        // The orders a building takes.
+        const orders = [
+          ...player.trainings.map((row) => row.timeMs),
+          ...player.researches.map((row) => row.timeMs),
+          ...ageClicks,
+        ]
+        const seen = player.buildingsSeen ?? []
+        const provenBuildings = player.provenBuildings ?? []
+        const provenTechnologies = player.provenTechnologies ?? []
+
+        const villagers = player.trainings
+          .filter((row) => row.unitId === VILLAGER)
+          .reduce((sum, row) => sum + row.amount, 0)
+        if (player.villagersOrdered !== villagers) {
+          say(`${player.villagersOrdered} villagers ordered, ${villagers} in the training rows`)
+        }
+        if (orders.length > 0 && seen.length === 0) say('orders, and no producing building seen')
+        if (orders.length === 0 && seen.length > 0) say('a producing building seen, and no order')
+        for (const building of seen) {
+          for (const clock of [building.firstMs, building.lastMs]) {
+            if (!orders.includes(clock)) say(`object ${building.objectId} at ${clock}, no order`)
+          }
+        }
+        for (const row of provenBuildings) {
+          const placed = player.builds.some(
+            (build) => build.buildingId === row.entityId && build.timeMs <= row.timeMs,
+          )
+          if (row.entityId !== TOWN_CENTER && !placed) say(`building ${row.entityId} never placed`)
+        }
+        for (const row of provenTechnologies) {
+          const ordered = player.researches.some(
+            (research) => research.technologyId === row.entityId && research.timeMs < row.timeMs,
+          )
+          if (!ordered) say(`technology ${row.entityId} never ordered`)
+        }
+        // An order proves the building it was given from (FR-048, P2 and P7).
+        for (const [id, clock] of [
+          ...player.trainings.map((row) => [row.unitId, row.timeMs] as const),
+          ...player.researches.map((row) => [row.technologyId, row.timeMs] as const),
+        ]) {
+          const producer = PRODUCED_AT[id]
+          const held = provenBuildings.some(
+            (row) => row.entityId === producer && row.timeMs <= clock && row.proof,
+          )
+          if (!held) say(`order ${id} at ${clock}, building ${producer} not proven by then`)
+        }
+        const rows = orders.length + player.builds.length
+        if (player.actions < rows) say(`${player.actions} actions under ${rows} rows`)
+        const clocks = [
+          ...orders,
+          ...player.builds.map((row) => row.timeMs),
+          ...player.ageUps.flatMap((row) => (row.reachedMs == null ? [] : [row.reachedMs])),
+          ...[...player.ageUps.flatMap((row) => row.proof ?? [])].map((proof) => proof.timeMs),
+          ...provenBuildings.map((row) => row.timeMs),
+          ...provenTechnologies.map((row) => row.timeMs),
+          ...seen.flatMap((row) => [row.firstMs, row.lastMs]),
+          ...(player.unitsSeen ?? []).flatMap((row) => [
+            row.firstMs,
+            row.lastMs,
+            ...(row.namedBy ? [row.namedBy.fromMs] : []),
+          ]),
+          ...(player.stockTotals ?? []).map((row) => row.timeMs),
+        ]
+        for (const clock of clocks) {
+          if (clock < 0 || clock > (player.resignedAtMs ?? Infinity)) say(`a clock at ${clock}`)
+        }
+        return found
+      })
+    expect(broken).toEqual([])
+  })
+
+  // §11.12: `ProvenNothingKnown` holds every "Unknown" and empty sentence in one frame.
+  it('shows every unknown and empty sentence in ProvenNothingKnown, and no table', () => {
+    const { container } = render(<AnalysisTimeline {...stories.ProvenNothingKnown.args} />)
+    for (const sentence of [
+      'Unknown. This recording has no readable resource checkpoint.',
+      'Starting resources: unknown',
+      'No arrival announced in this recording',
+      'Unknown. No order in this recording proves a building.',
+      'Unknown. No order in this recording proves a technology.',
+      'This player gave no unit or research order from a building in this recording.',
+      'No command that can be read lists a unit of this player.',
+      'This player ordered no age up in this recording.',
+      'This player placed no building in this recording, walls not counted.',
+      'No unit order by this player could be read in this recording.',
+      'This player ordered no technology in this recording, age ups aside.',
+    ]) {
+      expect(container).toHaveTextContent(sentence)
+    }
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+  })
+
+  describe('over every §11 story', () => {
+    const provenStories = [
+      stories.ProvenValues,
+      stories.ProvenAgeStates,
+      stories.ProvenNothingKnown,
+      stories.ProvenUnresolvedNames,
+      stories.ProvenUnitsOpen,
+      stories.StockEveryCheckpoint,
+      stories.StockEightPlayers,
+    ]
+
+    it.each(provenStories.map((story) => [story.name, story] as const))(
+      'uses none of the refused words and marks no certainty: %s',
+      async (_name, story) => {
+        const user = userEvent.setup()
+        const { container } = render(<AnalysisTimeline {...story.args} />)
+        for (const button of screen.queryAllByRole('button', { expanded: false })) {
+          await user.click(button)
+        }
+        const shown = (container.textContent ?? '').replaceAll(
+          'Not when it appeared or was lost.',
+          '',
+        )
+        expect(shown).not.toMatch(
+          /built at|finished|completed|not reached|estimated|\bidle\b|\bspent\b|\blost\b/i,
+        )
+        expect(shown.match(/Reached/g)?.length ?? 0).toBe(
+          shown.match(/Reached — \d+:\d\d, announced by the game/g)?.length ?? 0,
+        )
+        // No semantic colour and no badge marks a proven, placed or unknown value (§11.2).
+        expect(container.innerHTML).not.toMatch(/(text|bg|border)-(success|warning|danger|info)\b/)
+        expect(container.querySelector('svg')).toBeNull()
+      },
+    )
   })
 })

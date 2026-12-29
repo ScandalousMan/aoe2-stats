@@ -78,9 +78,10 @@ FR-031).
 
 ### Record
 
-| Date       | Component or variant | Kind      | Ground(s)          | Outcome  | Tier      |
-| ---------- | -------------------- | --------- | ------------------ | -------- | --------- |
-| 2026-09-06 | `Page`               | component | reuse, consistency | admitted | primitive |
+| Date       | Component or variant  | Kind      | Ground(s)          | Outcome  | Tier      |
+| ---------- | --------------------- | --------- | ------------------ | -------- | --------- |
+| 2026-09-06 | `Page`                | component | reuse, consistency | admitted | primitive |
+| 2026-12-28 | `Table` `narrowCells` | variant   | one call site      | rejected | primitive |
 
 Reuse: the need (one main landmark, one content width, one page padding) recurs at every route
 spec.md's "Missing foundations" item 10 names, not one call site. Consistency: spec.md's own
@@ -103,6 +104,12 @@ was designed top-down from `packages/design-system/specs/structural-tier.md` (T5
 before `GOVERNANCE.md` existed) rather than proposed bottom-up against an assembled call site, which
 is the shape step 1 assumes. See the promotion-threshold record below for the same feature's other
 half of that same primitive's history._
+
+`narrowCells` was proposed as an optional `Table` prop, narrowing cell inline padding so that
+`AnalysisTimeline`'s two-player stock table fits at 375 (T996). Rejected by step 3: its only
+justification is that one call site. That call site composes `Table` as it is, at the default
+padding, with its first column headed "Time" rather than "Checkpoint" and each alias header wrapped
+so that a long one may break (`analysis-timeline.md` §11.6).
 
 <!-- T574 adds the first rows here, oldest first. Do not renumber or remove a row once recorded. -->
 

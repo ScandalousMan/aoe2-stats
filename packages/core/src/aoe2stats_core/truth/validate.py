@@ -1,9 +1,10 @@
-"""The document validator: the ten rules of ``contracts/analysis-document.md`` and the four of
-``specs/008-match-reconstruction/contracts/reconstruction-document.md`` (rules 11 to 14).
+"""The document validator: the ten rules of ``contracts/analysis-document.md`` and the five of
+``specs/008-match-reconstruction/contracts/reconstruction-document.md`` (rules 11 to 14 and 17).
 
 Run by the analyzer before an analysis is written. It takes the register as a mapping of datum id
-to a duck-typed entry (``path``, ``tier``, ``status``, ``non_claim``, ``requires_knowledge``), so it
-depends on nothing but the tier type. It reports every violated rule, not only the first.
+to a duck-typed entry (``path``, ``tier``, ``status``, ``non_claim``, ``requires_knowledge``,
+``engine``), so it depends on nothing but the tier type. It reports every violated rule, not only
+the first.
 """
 
 from __future__ import annotations
@@ -21,7 +22,10 @@ LEVELS = frozenset({"low", "medium", "high"})
 # ``schema_version`` is deliberately not here: the register publishes it as
 # ``document.schema_version``, so it resolves like any other datum and carries a provenance entry
 # (FR-007).
-_EXEMPT = frozenset({"envelope", "extracted_at", "identity", "provenance", "knowledge_gaps"})
+_CHECKPOINTS_STOPPED = "stock_checkpoints_stopped_at_ms"
+_EXEMPT = frozenset(
+    {"envelope", "extracted_at", "identity", "provenance", "knowledge_gaps", _CHECKPOINTS_STOPPED}
+)
 _INFERRED = "inferred"
 _RECONSTRUCTED = "reconstructed"
 
@@ -41,15 +45,46 @@ _DECLARED_KEYS: dict[str, frozenset[str]] = {
     "reconstruction.untied_deletions": frozenset(
         {"participant", "order", "could_change", "candidates"}
     ),
+    "reconstruction.proven_state": frozenset(
+        {"participant", "state", "entity", "value", "settled_by", "effects"}
+    ),
 }
+_PROVEN_STATE = "reconstruction.proven_state"
+# A proven state's one proof names its order in these facts, since the document carries no stream.
+_ORDER_FACTS = frozenset({"order_kind", "order_entity", "order_clock_ms"})
+_ORDER_KINDS = frozenset({"unit", "research", "placement"})
+# Each proven state, to what a proof rule must settle to prove it.
+_PROVEN_SETTLES = {
+    "age": frozenset({"age"}),
+    "building": frozenset({"controlled", "present"}),
+    "technology": frozenset({"researched"}),
+}
+_AGES = frozenset({2, 3, 4})
 
 # A settlement's ``by`` and the rules-registry family it must name (data-model section 5).
 _FAMILY_OF_BY = {"proof": "proof", "rule": "deduction"}
 
 # The data of ``contracts/estimates.md``: the estimates (every id with this prefix, under
-# ``inferred``) and the two seen data. Their presence names the reconstruction engine (rule 14).
+# ``inferred``) and the leaves of the two seen data. Their presence names the reconstruction engine
+# (rule 14).
 _ESTIMATE_PREFIX = "participant.estimated_"
-_SEEN_DATA = frozenset({"participant.units_seen", "participant.producing_buildings_seen"})
+_SEEN_DATA = frozenset(
+    {
+        "participant.units_seen.object",
+        "participant.units_seen.first_named_ms",
+        "participant.units_seen.last_named_ms",
+        "participant.units_seen.later_named_by.participant",
+        "participant.units_seen.later_named_by.from_ms",
+        "participant.producing_buildings_seen.object",
+        "participant.producing_buildings_seen.first_order_ms",
+        "participant.producing_buildings_seen.last_order_ms",
+    }
+)
+
+# Rule 17 (SC-017): the one deduction rule a published value may name, and the one inferred datum
+# that is not an estimate of this feature (006's own).
+_ADMITTED_DEDUCTION = "D-WIN-1"
+_ADMITTED_INFERRED = "participant.group_silence_episodes"
 
 
 class Entry(Protocol):
@@ -65,6 +100,8 @@ class Entry(Protocol):
     def non_claim(self) -> str | None: ...
     @property
     def requires_knowledge(self) -> tuple[str, ...]: ...
+    @property
+    def engine(self) -> int | None: ...
 
 
 class RuleEntry(Protocol):
@@ -75,6 +112,8 @@ class RuleEntry(Protocol):
     def status(self) -> str: ...
     @property
     def family(self) -> str: ...
+    @property
+    def settles(self) -> str: ...
 
 
 class DocumentInvalid(ValueError):
@@ -96,6 +135,11 @@ class DocumentInvalid(ValueError):
 _WILDCARD_VALUES: dict[str, type] = {
     "engine.deps.*": str,
     "participants[].age_up_commands.*": int,
+    # A resource name to the stockpile the recording states at the start.
+    "participants[].starting_resources.*": int,
+    # An age ("2" to "4") to its announcement's clock, and a checkpoint's clock to its total.
+    "participants[].ages_reached.*": int,
+    "participants[].stock_totals.*": int,
     # The display names served beside a stored document (T709a): an id to the snapshot's name for
     # it, one block per entity kind.
     "knowledge_names.technology.*": str,
@@ -232,6 +276,8 @@ def _check_reconstructed(
         if not isinstance(instances, list):
             fail(13, f"{datum!r} must be a list of instances")
             continue
+        if datum == _PROVEN_STATE:
+            _check_proven(document, instances, rules, fail)
         for i, instance in enumerate(instances):
             where = f"{datum!r} instance {i}"
             if not isinstance(instance, Mapping):
@@ -258,7 +304,97 @@ def _check_reconstructed(
                 continue
             for settlement in settlements:
                 _check_settlement(settlement, rules, f"{where} settlement", fail)
+            if datum == _PROVEN_STATE:
+                _check_proof_order(instance.get("value"), settlements, where, fail)
     return carried
+
+
+def _check_proven(
+    document: Mapping[str, Any],
+    instances: list[object],
+    rules: Mapping[str, RuleEntry] | None,
+    fail: Callable[[int, str], None],
+) -> None:
+    """Rule 13 on what the proven states say: each one possible, proven by a rule that settles
+    it, and stated once. The keys are checked with the other data's."""
+    listed = {
+        p["player_number"]
+        for p in document.get("participants", [])
+        if isinstance(p, Mapping) and _scalar_of_kind(p.get("player_number"), int)
+    }
+    stated: set[tuple[int, str, int]] = set()
+    for i, instance in enumerate(instances):
+        if not isinstance(instance, Mapping):
+            continue
+        where = f"{_PROVEN_STATE!r} instance {i}"
+        participant, state = instance.get("participant"), instance.get("state")
+        entity = instance.get("entity")
+        if not _scalar_of_kind(participant, int) or participant not in listed:
+            fail(13, f"{where} names a participant the document does not list")
+        if not isinstance(state, str) or state not in _PROVEN_SETTLES:
+            fail(13, f"{where} states something outside {sorted(_PROVEN_SETTLES)}")
+            continue
+        if not isinstance(entity, int) or isinstance(entity, bool) or entity < 0:
+            fail(13, f"{where} names an entity that is not a non-negative integer")
+        elif state == "age" and entity not in _AGES:
+            fail(13, f"{where} names an age outside {sorted(_AGES)}")
+        if instance.get("effects") != []:
+            fail(13, f"{where} carries effects, which no proof states")
+        if isinstance(participant, int) and isinstance(entity, int):
+            if (participant, state, entity) in stated:
+                fail(13, f"{where} states the same thing twice")
+            stated.add((participant, state, entity))
+        settlements = instance.get("settled_by")
+        for settlement in settlements if isinstance(settlements, list) else []:
+            if not isinstance(settlement, Mapping):
+                continue
+            if settlement.get("at_ms") != instance.get("value"):
+                fail(13, f"{where} is settled at a clock that is not its value")
+            rule = settlement.get("rule")
+            entry = rules.get(rule) if rules is not None and isinstance(rule, str) else None
+            if entry is not None and entry.settles not in _PROVEN_SETTLES[state]:
+                fail(13, f"{where} is settled by {rule}, which does not prove a {state}")
+
+
+def _check_recorded_mappings(document: Mapping[str, Any], fail: Callable[[int, str], None]) -> None:
+    """Rule 13 on the two mappings read from the recording: ages by number, totals by clock."""
+    for participant in document.get("participants", []):
+        if not isinstance(participant, Mapping):
+            continue
+        for key, admits, what in (
+            ("ages_reached", lambda k: k in {str(age) for age in _AGES}, "an age"),
+            ("stock_totals", lambda k: k.isascii() and k.isdigit(), "a clock"),
+        ):
+            mapping = participant.get(key, {})
+            if not isinstance(mapping, Mapping):
+                fail(13, f"{key} must be a mapping")
+                continue
+            for stated, value in mapping.items():
+                if not isinstance(stated, str) or not admits(stated):
+                    fail(13, f"{key} has a key that is not {what}: {stated!r}")
+                if isinstance(value, int) and value < 0:
+                    fail(13, f"{key} has a negative value under {stated!r}")
+
+
+def _check_proof_order(
+    value: object,
+    settlements: list[object],
+    where: str,
+    fail: Callable[[int, str], None],
+) -> None:
+    """Rule 13 on a proven state: one settlement, naming its order at the published clock."""
+    settlement = settlements[0] if len(settlements) == 1 else None
+    facts = settlement.get("facts") if isinstance(settlement, Mapping) else None
+    if not isinstance(facts, Mapping) or set(facts) != _ORDER_FACTS:
+        fail(13, f"{where} needs one settlement whose facts are {sorted(_ORDER_FACTS)}")
+        return
+    kind, entity, clock = facts["order_kind"], facts["order_entity"], facts["order_clock_ms"]
+    if not isinstance(kind, str) or kind not in _ORDER_KINDS:
+        fail(13, f"{where} names an order kind outside {sorted(_ORDER_KINDS)}")
+    if not _scalar_of_kind(entity, int):
+        fail(13, f"{where} names an ordered entity that is not an integer")
+    if not _scalar_of_kind(clock, int) or clock != value:
+        fail(13, f"{where} names an order clock that is not its value")
 
 
 def _check_settlement(
@@ -273,6 +409,10 @@ def _check_settlement(
         return
     by = settlement.get("by")
     rule_id = settlement.get("rule")
+    known = rules.get(rule_id) if rules is not None and isinstance(rule_id, str) else None
+    deduction = by == "rule" or (known is not None and known.family == "deduction")
+    if deduction and rule_id != _ADMITTED_DEDUCTION:
+        fail(17, f"{where} rests on {rule_id!r}; {_ADMITTED_DEDUCTION} is the only deduction")
     family = _FAMILY_OF_BY.get(by) if isinstance(by, str) else None
     if family is None:
         fail(12, f"{where} has a `by` outside {sorted(_FAMILY_OF_BY)}")
@@ -321,6 +461,8 @@ def validate(
         if not isinstance(instances, list):
             fail(5, f"{datum!r} must be a list of instances")
             continue
+        if datum == _PROVEN_STATE:
+            _check_proven(document, instances, rules, fail)
         for i, instance in enumerate(instances):
             where = f"{datum!r} instance {i}"
             if not isinstance(instance, Mapping):
@@ -339,6 +481,7 @@ def validate(
                 fail(7, f"{where} does not carry the non-claim its register entry declares")
 
     # Rules 11 to 13 on the reconstructed block.
+    _check_recorded_mappings(document, fail)
     reconstructed = _check_reconstructed(document, register, rules, fail)
     for datum in sorted(present):
         if register[datum].tier is Tier.RECONSTRUCTED:
@@ -351,6 +494,16 @@ def validate(
             fail(6, f"{datum!r} is {register[datum].tier.value} and appears outside inferred")
 
     everything = present | inferred_present | reconstructed
+
+    # Rule 17, the estimates.
+    for datum in sorted({*map(str, inferred), *everything}):
+        estimated = datum.startswith(_ESTIMATE_PREFIX)
+        if estimated or (datum in inferred and datum != _ADMITTED_INFERRED):
+            fail(17, f"{datum!r} is an estimate, and none is published")
+
+    stopped = document.get(_CHECKPOINTS_STOPPED, 0)
+    if not _scalar_of_kind(stopped, int):
+        fail(1, f"{_CHECKPOINTS_STOPPED!r} must be a clock in milliseconds")
 
     # Rules 2 to 4 on provenance.
     provenance = document.get("provenance", {})
@@ -370,6 +523,14 @@ def validate(
             continue
         if _blank(prov.get("method")):
             fail(4, f"provenance of {datum!r} names no method")
+        # FR-047: the engine marker is the register's, or absent where the register states none.
+        engine = register[datum].engine
+        marker = prov.get("engine")
+        if engine is None:
+            if "engine" in prov:
+                fail(3, f"provenance of {datum!r} names an engine the register does not")
+        elif type(marker) is not int or marker != engine:
+            fail(3, f"provenance of {datum!r} must carry 'engine': {engine}, not {marker!r}")
         try:
             tier = Tier(prov.get("tier"))
         except ValueError:

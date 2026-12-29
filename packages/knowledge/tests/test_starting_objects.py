@@ -30,6 +30,7 @@ from aoe2stats_knowledge.snapshot import (
 _REPO = Path(__file__).resolve().parents[3]
 _NEW = "aoe2techtree-188329-starting-objects"
 _OLD = "aoe2techtree-188329-civilisations-56"
+_CURRENT = "aoe2techtree-188329-prerequisites"
 _PACK_STRINGS = _REPO / "packages/knowledge/packs/aoe2techtree-e56728e/strings.en.json"
 _OWNER_READINGS = _REPO / "specs/008-match-reconstruction/owner-readings.md"
 
@@ -157,14 +158,19 @@ def _dir(name: str) -> Path:
     return _REPO / "packages/knowledge/snapshots" / name
 
 
-def test_the_snapshot_supersedes_the_one_it_copies_and_resolves_by_build() -> None:
+def test_the_snapshot_supersedes_the_one_it_copies() -> None:
     new, old = load_snapshot(_NEW), load_snapshot(_OLD)
     assert new.promoted
     assert new.supersedes == old.identity.digest
     assert new.identity.describes_build == old.identity.describes_build == 188329
+    # 008 T989 superseded it twice over, carrying the table: resolution by build answers the last.
     resolved = snapshot_module.snapshot_for(188329)
     assert isinstance(resolved, snapshot_module.Snapshot)
-    assert resolved.directory == _NEW
+    assert resolved.directory == _CURRENT
+    withdrawal = load_snapshot("aoe2techtree-188329-age-withdrawal")
+    assert withdrawal.supersedes == new.identity.digest
+    assert resolved.supersedes == withdrawal.identity.digest
+    assert resolved.starting_objects == new.starting_objects
     assert new.has_starting_objects
     assert not old.has_starting_objects
 

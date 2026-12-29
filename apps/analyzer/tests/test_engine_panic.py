@@ -190,7 +190,7 @@ class _Extractor:
         self._max_calls = max_calls
         self.calls = 0
 
-    def events(self, zip_bytes: bytes) -> Iterator[CanonicalEvent]:
+    def events(self, zip_bytes: bytes, report: Any = None) -> Iterator[CanonicalEvent]:
         return iter(())
 
     def extract(self, zip_bytes: bytes) -> _Timeline:

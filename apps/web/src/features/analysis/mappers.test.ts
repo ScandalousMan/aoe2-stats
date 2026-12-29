@@ -118,17 +118,17 @@ describe('toAnalysisParticipantData', () => {
         ],
         trainings: [{ unit_id: 83, amount: 1, building_id: 109, world_time_ms: 42_000 }],
         researches: [
-          { technology_id: 101, world_time_ms: 20_000 },
+          { technology_id: 22, world_time_ms: 20_000 },
           { technology_id: 99_999, world_time_ms: 21_000 },
         ],
         age_up_commands: { '101': 401_000, '102': 720_000, '103': 900_000 },
       }),
       matchParticipant(),
-      names(),
+      names({ technology: { '22': 'Loom', '101': 'Feudal Age', '102': 'Castle Age' } }),
     )
     expect(data.builds.map((row) => row.buildingName)).toEqual(['House', null])
     expect(data.trainings[0]?.unitName).toBe('Villager')
-    expect(data.researches.map((row) => row.technologyName)).toEqual(['Feudal Age', null])
+    expect(data.researches.map((row) => row.technologyName)).toEqual(['Loom', null])
     // 103 is outside this block: it stays unresolved while its neighbours resolve.
     expect(data.ageUps.map((row) => row.ageName)).toEqual(['Feudal Age', 'Castle Age', null])
   })
@@ -248,5 +248,234 @@ describe('toAnalysisTeamGroups', () => {
     ])
     expect(teams).toHaveLength(1)
     expect(teams[0]?.participants).toHaveLength(1)
+  })
+})
+
+describe('the engine 1 joins (analysis-timeline.md §11.11)', () => {
+  const settled = (rule: string, kind: string, entity: number, clock: number) => [
+    {
+      rule,
+      at_ms: clock,
+      facts: { order_kind: kind, order_entity: entity, order_clock_ms: clock },
+    },
+  ]
+  const state = (
+    participant: number,
+    kind: 'age' | 'building' | 'technology',
+    entity: number,
+    rule: string,
+    order: [string, number],
+    value: number,
+  ) => ({
+    participant,
+    state: kind,
+    entity,
+    value,
+    settled_by: settled(rule, order[0], order[1], value),
+  })
+
+  function teams(
+    states: unknown[],
+    first: Partial<ApiAnalysisDocumentParticipant> = {},
+    provenance: unknown = { 'reconstruction.proven_state': { engine: 1 } },
+  ) {
+    const block = names({
+      technology: { '101': 'Feudal Age', '102': 'Castle Age', '103': 'Imperial Age', '22': 'Loom' },
+      unit: { '4': 'Archer' },
+      building: { '70': 'House', '87': 'Archery Range', '12': 'Barracks' },
+    })
+    return toAnalysisTeamGroups(
+      {
+        ...document([
+          docParticipant({ profile_id: 1, player_number: 1, ...first }),
+          docParticipant({ profile_id: 2, player_number: 2, resolved_team_id: 2 }),
+        ]),
+        identity: identityNaming(block),
+        knowledge_names: block,
+        provenance,
+        reconstructed: { 'reconstruction.proven_state': states },
+      },
+      [
+        matchParticipant({ profile_id: 1, alias: 'DauT' }),
+        matchParticipant({ profile_id: 2, alias: 'Hera' }),
+      ],
+    )
+  }
+
+  it('gives each participant its own proven states, by player_number, ordered by time', () => {
+    const groups = teams([
+      state(1, 'building', 87, 'P2', ['unit', 4], 720_000),
+      state(1, 'building', 12, 'P5', ['placement', 87], 605_000),
+      state(2, 'technology', 22, 'P6', ['research', 101], 900_000),
+    ])
+    const [first, second] = [groups[0]!.participants[0]!, groups[1]!.participants[0]!]
+    expect(first.provenTechnologies).toEqual([])
+    expect(first.provenBuildings?.map((row) => [row.name, row.timeMs])).toEqual([
+      ['Barracks', 605_000],
+      ['Archery Range', 720_000],
+    ])
+    expect(first.provenBuildings?.[0]?.proof).toEqual({
+      timeMs: 605_000,
+      order: { kind: 'placement', entityId: 87, name: 'Archery Range', timeMs: 605_000 },
+      reason: 'needs',
+      rule: 'P5',
+    })
+    expect(second.provenBuildings).toEqual([])
+    expect(second.provenTechnologies?.[0]).toMatchObject({
+      entityId: 22,
+      name: 'Loom',
+      proof: { order: { kind: 'research', name: 'Feudal Age' }, reason: 'needs' },
+    })
+  })
+
+  it.each([
+    ['P1', 'needs-age'],
+    ['P2', 'issued-from'],
+    ['P5', 'needs'],
+    ['P6', 'needs'],
+    ['P7', 'issued-from'],
+    ['P9', null],
+  ])('reads rule %s as %s', (rule, reason) => {
+    const groups = teams([state(1, 'building', 87, rule, ['unit', 4], 1)])
+    expect(groups[0]!.participants[0]!.provenBuildings?.[0]?.proof.reason).toBe(reason)
+  })
+
+  it('leaves a missing kind or entity null, keeping the clock of the settlement', () => {
+    const groups = teams([
+      {
+        participant: 1,
+        state: 'building',
+        entity: 9999,
+        value: 5000,
+        settled_by: [{ rule: 'P2', at_ms: 5000 }],
+      },
+    ])
+    expect(groups[0]!.participants[0]!.provenBuildings?.[0]).toMatchObject({
+      name: null,
+      proof: { order: { kind: null, entityId: null, name: null, timeMs: 5000 } },
+    })
+  })
+
+  it('merges the click, the announcement and the proof of each age, and drops the Dark Age', () => {
+    const groups = teams(
+      [
+        state(1, 'age', 1, 'P1', ['unit', 4], 1000),
+        state(1, 'age', 2, 'P1', ['unit', 4], 720_000),
+        state(1, 'age', 4, 'P1', ['research', 22], 2_000_000),
+      ],
+      { age_up_commands: { '101': 401_000 }, ages_reached: { '2': 530_000, '3': 1_200_000 } },
+    )
+    expect(
+      groups[0]!.participants[0]!.ageUps.map((row) => [
+        row.ageName,
+        row.timeMs,
+        row.reachedMs,
+        row.proof?.timeMs,
+      ]),
+    ).toEqual([
+      ['Feudal Age', 401_000, 530_000, 720_000],
+      ['Castle Age', null, 1_200_000, undefined],
+      ['Imperial Age', null, undefined, 2_000_000],
+    ])
+  })
+
+  it('orders stock totals by clock and seen objects by first clock then number', () => {
+    const groups = teams([], {
+      stock_totals: { '100000': 2, '9000': 1 },
+      starting_resources: { food: 200, wood: null },
+      producing_buildings_seen: [
+        { object: 9, first_order_ms: 5, last_order_ms: 6 },
+        { object: 3, first_order_ms: 5, last_order_ms: 5 },
+      ],
+      units_seen: [
+        { object: 40, first_named_ms: 8, last_named_ms: 9 },
+        {
+          object: 41,
+          first_named_ms: 2,
+          last_named_ms: 3,
+          later_named_by: { participant: 2, from_ms: 7 },
+        },
+        {
+          object: 42,
+          first_named_ms: 10,
+          last_named_ms: 10,
+          later_named_by: { participant: 8, from_ms: 11 },
+        },
+      ],
+    })
+    const first = groups[0]!.participants[0]!
+    expect(first.stockTotals).toEqual([
+      { timeMs: 9000, total: 1 },
+      { timeMs: 100_000, total: 2 },
+    ])
+    expect(first.startingResources).toEqual({ food: 200, wood: null })
+    expect(first.buildingsSeen).toEqual([
+      { objectId: 3, firstMs: 5, lastMs: 5 },
+      { objectId: 9, firstMs: 5, lastMs: 6 },
+    ])
+    expect(first.unitsSeen?.map((unit) => [unit.objectId, unit.namedBy])).toEqual([
+      [41, { alias: 'Hera', fromMs: 7 }],
+      [40, undefined],
+      [42, { alias: 'Unknown player', fromMs: 11 }],
+    ])
+  })
+
+  it('reads none of it for a document no provenance entry marks engine 1 (§11.1)', () => {
+    const groups = teams(
+      [state(1, 'age', 2, 'P1', ['unit', 4], 720_000)],
+      { age_up_commands: { '101': 401_000 }, ages_reached: { '3': 1 }, stock_totals: { '1': 1 } },
+      {},
+    )
+    const first = groups[0]!.participants[0]!
+    expect(first.ageUps).toEqual([
+      { id: 'age-101', technologyId: 101, ageName: 'Feudal Age', timeMs: 401_000 },
+    ])
+    expect(first).not.toHaveProperty('stockTotals')
+    expect(first).not.toHaveProperty('provenBuildings')
+  })
+})
+
+// analysis-timeline.md §2.1: an age-up is one fact, one row, in "Age ups". The analyzer fills
+// `age_up_commands` from the same researches, so nothing is lost by dropping them here.
+describe('age-up orders and the research list', () => {
+  const participant = docParticipant({
+    researches: [
+      { technology_id: 22, world_time_ms: 20_000 },
+      { technology_id: 101, world_time_ms: 401_000 },
+      { technology_id: 99_999, world_time_ms: 500_000 },
+      { technology_id: 102, world_time_ms: 720_000 },
+      { technology_id: 103, world_time_ms: 900_000 },
+    ],
+    age_up_commands: { '101': 401_000, '102': 720_000, '103': 900_000 },
+  })
+
+  it('keeps 101 to 103 in Age ups only, and every other id, unknown ones included, in Research', () => {
+    const data = toAnalysisParticipantData(participant, matchParticipant())
+    expect(data.researches.map((row) => row.technologyId)).toEqual([22, 99_999])
+    expect(data.ageUps.map((row) => [row.technologyId, row.timeMs])).toEqual([
+      [101, 401_000],
+      [102, 720_000],
+      [103, 900_000],
+    ])
+  })
+
+  it('never drops an age-up research that Age ups would not show', () => {
+    const data = toAnalysisParticipantData(
+      docParticipant({ researches: [{ technology_id: 101, world_time_ms: 1 }] }),
+      matchParticipant(),
+    )
+    expect(data.researches.map((row) => row.technologyId)).toEqual([101])
+  })
+
+  it.each([
+    ['a document from before engine 1', {}],
+    ['a proven document', { 'participant.stock_total': { engine: 1 } }],
+  ])('filters them on %s', (_label, provenance) => {
+    const teams = toAnalysisTeamGroups({ ...document([participant]), provenance }, [
+      matchParticipant(),
+    ])
+    expect(teams[0]!.participants[0]!.researches.map((row) => row.technologyId)).toEqual([
+      22, 99_999,
+    ])
   })
 })

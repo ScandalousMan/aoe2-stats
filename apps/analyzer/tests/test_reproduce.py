@@ -36,7 +36,7 @@ _FIXTURE_ZIP = _REPO_ROOT / "tests" / "fixtures" / "replays" / "AgeIIDE_Replay_5
 _GAME_ID = 500_546_441
 _KEY = f"retained-recordings/{_GAME_ID}/196240.zip"
 _MAX_RAW_BYTES = 25_165_824
-_REAL_SNAPSHOT_DIRECTORY = "aoe2techtree-180059-owner-readings"
+_REAL_SNAPSHOT_DIRECTORY = "aoe2techtree-180059-prerequisites"
 
 
 @pytest.fixture(autouse=True)
@@ -527,8 +527,8 @@ class _ExtractorWritingAStrayField:
         )
         return dataclasses.replace(timeline, participants=(stray_type(**fields), *rest))
 
-    def events(self, zip_bytes: bytes) -> Any:
-        return self._inner.events(zip_bytes)
+    def events(self, zip_bytes: bytes, report: Any = None) -> Any:
+        return self._inner.events(zip_bytes, report)
 
 
 async def test_a_document_the_validator_refuses_is_a_refusal_naming_its_reason(

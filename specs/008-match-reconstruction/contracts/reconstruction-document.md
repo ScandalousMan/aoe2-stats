@@ -17,10 +17,38 @@ The paused data of the shape below are not published. What engine 1 publishes (F
 | `participant.stock_total` | `participants[].stock_totals.*` | a mapping `{ "8684": 0 }` from the checkpoint's clock to the total |
 | `reconstruction.proven_state` | `reconstructed["reconstruction.proven_state"]` | `{ "participant": 1, "state": "age", "entity": 2, "value": 0, "settled_by": [ "…" ], "effects": [] }`: `state` is `age`, `building` or `technology`, `entity` the age or the knowledge base's id, `value` the clock by which it was there at the latest, and `settled_by` one proof rule with its order |
 
+The one settlement of a proven state names its order in `facts`, since the document does not carry the
+event stream that `orders` indexes: `order_kind` (`unit`, `research` or `placement`), `order_entity`
+(the knowledge base's id of the thing ordered) and `order_clock_ms`, which equals `value`. Without them a
+reader could not reach the order from the document (SC-019). Added 2026-12-27 from T995.
+
 The two mappings follow `participants[].age_up_commands.*`: one integer leaf per key, so that every leaf
 resolves to its one register entry (rule 1), with both paths added to the validator's wildcard values.
 Each of the three, the seen data and `participants[].starting_resources` have their `provenance` entry
 carry `"engine": 1`.
+
+**Added 2026-12-28 (T994).**
+
+- **The seen data are one register datum per leaf**, as `participant.builds.*` is:
+  `participant.units_seen.object`, `.first_named_ms`, `.last_named_ms`,
+  `.later_named_by.participant`, `.later_named_by.from_ms`, and
+  `participant.producing_buildings_seen.object`, `.first_order_ms`, `.last_order_ms`. No entry keeps
+  the two parent ids.
+- **Absent or empty.** `units_seen` and `producing_buildings_seen` are present for every participant
+  the match start lists, empty when nothing was named: every participant is folded, so the empty
+  list states a fact about the commands. `ages_reached` and `stock_totals` are absent with no entry:
+  the recording states nothing, which is a missing datum. A proven state with no instance leaves no
+  key in `reconstructed`.
+- **`stock_checkpoints_stopped_at_ms`** is a top-level integer outside the register, as
+  `knowledge_gaps` is: the clock from which the checkpoints could not be read (FR-045). Absent when
+  the reading did not stop. Rule 1 exempts it and refuses any other type under it.
+- **P1 is read only from a snapshot that carries a prerequisites table.** The older snapshots have no
+  recording check over their age requirements, and one states a requirement a recording contradicts.
+
+**Amended 2026-12-28.** The `participant.units_seen.*` leaves are at the `decoded` tier, and
+`participant.producing_buildings_seen.*` at `observed`. The commands they read are listed in FR-030.
+The `orders` positions of a proven state index the canonical stream, which
+now holds `research-repeated` events: the positions move, the values do not.
 
 ## Shape
 
@@ -91,6 +119,17 @@ Run before the object is written, like the first ten.
 | 12 | Every `settled_by` entry names a rule that exists in the registry the identity's engine names, with status `adopted`, and of the family its `by` states. | FR-006, FR-007, SC-005 |
 | 13 | Every instance carries exactly its datum's declared keys, and every `value` is an integer. | FR-008, SC-002, FR-003a |
 | 14 | `reconstruction_engine` is not `not-applicable` when `reconstructed` or any datum of [estimates.md](./estimates.md) is present, and is `not-applicable` when none is. | FR-021, FR-038 |
+| 17 | No settlement names a deduction rule but D-WIN-1, no estimate is present, and `inferred` holds no datum but 006's group silence (added 2026-12-28, T994; 15 and 16 are [estimates.md](./estimates.md)'s). | FR-041, SC-017 |
+
+Rule 13 also checks that a proven state carries one settlement whose `facts` are exactly
+`order_kind`, `order_entity` and `order_clock_ms`, the last equal to `value`. It refuses a proven
+state whose `state` is not `age`, `building` or `technology`; whose `entity` is not a non-negative
+integer, or an age outside 2 to 4; whose `participant` the document does not list; whose settlement's
+`at_ms` differs from `value`, or whose rule settles something that does not prove that `state` (read
+from the rules registry); that states the same participant, state and entity twice; or whose
+`effects` is not empty, since no proof states one. It also refuses an `ages_reached` key outside 2 to
+4, a `stock_totals` key that is not a clock in digits, and a negative value under either (added
+2026-12-28, T994).
 
 Rule 11 is tested the way 006 tested rule 6: a reconstructed value placed at an observed path, and
 an observed value placed inside `reconstructed`, each rejected.
@@ -101,6 +140,11 @@ The reconstruction checks the data-model's closed invariant set on its own outpu
 document is built. A breach raises; the analyzer's existing barrier turns it into a refusal with the
 breach as the message (a first analysis fails, a recompute keeps the prior document). A test plants
 one breach per invariant in a synthetic stream and asserts nothing is published.
+
+For engine 1 (added 2026-12-28, T994): no age is proven before that participant's announcement of it
+(`proof-not-contradicted`), nothing is proven or seen after a resignation (`nothing-after-exit`), no
+seen interval ends before it starts (`interval-ordered`), and no key has two instances
+(`one-instance-per-key`).
 
 ## Estimates are not in this block
 
