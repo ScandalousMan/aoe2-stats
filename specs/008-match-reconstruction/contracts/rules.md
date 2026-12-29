@@ -95,6 +95,11 @@ knowledge base answers, nor when an earlier unit order states another type for t
 research was ordered from. P2 proves nothing unless the match's snapshot names the stated type as a
 building, so a build with no snapshot proves nothing by P2 either. Each only removes proofs.
 
+**Contradicted knowledge (added 2026-12-28, T998).** When an order whose P1 reading is age N comes
+before its participant's announcement of age N or of a lower one, P1, P5, P6 and P7 prove nothing from
+that entity, for anyone, in that match. P2 is unaffected. See
+[reconstruction-document.md](./reconstruction-document.md), "Contradicted knowledge".
+
 No proof rule for a technology's line of upgrades exists: research R15 measured that later orders
 name the line's base unit after every upgrade, so the candidate was refuted before being written,
 and the registry holds no `P4`.

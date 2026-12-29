@@ -81,6 +81,9 @@ analysis fails with the validator's message, through 003's existing failure path
 **Added 2026-12-28 (008 T994):** rule 1 also exempts `stock_checkpoints_stopped_at_ms`, a report
 like `knowledge_gaps` (`specs/008-match-reconstruction/contracts/reconstruction-document.md`).
 
+**Added 2026-12-28 (008 T998):** rule 1 also exempts `contradicted_knowledge`, and refuses any shape of
+it but the one in 008's `contracts/reconstruction-document.md`, "Contradicted knowledge".
+
 Rule 6 is tested the way SC-003 words it: a document is built with a coaching-style conclusion
 placed at an observed path, and validation must reject it — once per tier boundary, not once.
 

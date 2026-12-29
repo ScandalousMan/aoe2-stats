@@ -581,6 +581,12 @@ announced, every proven state names the order that proves it, and no value carri
   negative; no idle time is negative, and a building's idle time plus its production time never
   exceeds the time it existed; no age-up arrives before its click; no order is attributed after its
   participant resigned; the military share never exceeds the total.
+  **Amended 2026-12-28 (owner's ruling).** An age proof that the game's own announcement contradicts
+  is a wrong knowledge row, not a wrong recording. It no longer refuses the document. Before the
+  invariants run, every proof the knowledge base gives for an order of that entity is withdrawn from
+  the whole match, for every participant, and the document records the contradiction. What the
+  recording itself states stands. The invariant stays, over what is left, and every other invariant
+  still refuses.
 - **FR-018**: Each committed reference recording MUST have a golden reconstruction, written by hand
   from its orders and the knowledge base, which the analysis reproduces exactly.
 - **FR-019**: Each golden reconstruction MUST be validated against the game: a person plays the

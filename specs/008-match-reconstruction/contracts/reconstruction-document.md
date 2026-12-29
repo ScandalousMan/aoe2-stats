@@ -146,6 +146,27 @@ For engine 1 (added 2026-12-28, T994): no age is proven before that participant'
 seen interval ends before it starts (`interval-ordered`), and no key has two instances
 (`one-instance-per-key`).
 
+### Contradicted knowledge (added 2026-12-28, T998)
+
+The game's announcement of an age is the recording's word; a proven age is the knowledge base's
+reading of an order. When they disagree, the knowledge base is wrong.
+
+- **Detection** covers every order, not only the earliest that proves a state. An order whose P1
+  reading is age N is contradicted when its clock is before that participant's announcement of age N
+  or of any lower age.
+- **Withdrawal** covers the ordered entity, by kind and id, in the whole match and for every
+  participant: its P1, P5, P6 and P7 proofs are all withdrawn. P2 stays, because the order itself
+  states that building. A state another entity's order also proves stays, settled by that order.
+- **Record.** `contradicted_knowledge` is a top-level list outside the register, as `knowledge_gaps`
+  is, absent when there is none. One entry per entity, ordered by kind then id, from its earliest
+  contradicted order: `entity_kind` (`unit`, `technology` or `building`), `entity`, `claimed_age`,
+  `participant`, `order_clock_ms`, `announced_age` and `announced_at_ms`, the last two naming the
+  earliest announcement that contradicts it. Rule 1 exempts the key and refuses any other shape.
+- **Signal.** The analyzer logs one warning per entry, with the build and the entry's entity and
+  ages, and no participant.
+- **Limit.** Without a contradicting announcement nothing is detected: a wrong row can still be
+  published from a match in which no announcement contradicts it.
+
 ## Estimates are not in this block
 
 The estimates of US6 are `inferred` data and sit under the document's `inferred` key, specified in

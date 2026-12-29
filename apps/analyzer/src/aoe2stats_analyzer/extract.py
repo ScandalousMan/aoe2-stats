@@ -55,6 +55,7 @@ from __future__ import annotations
 
 import dataclasses
 import hashlib
+import logging
 from collections.abc import Iterable, Mapping, Sequence
 from datetime import datetime
 from typing import Any, Protocol, cast
@@ -93,11 +94,11 @@ from aoe2stats_reconstruction.document import (
     SCHEMA_VERSION as RECONSTRUCTION_SCHEMA_VERSION,
 )
 from aoe2stats_reconstruction.document import reconstructed_block, reconstruction_engine
-from aoe2stats_reconstruction.engine1 import engine1
+from aoe2stats_reconstruction.engine1 import Engine1, engine1
 from aoe2stats_reconstruction.invariants import check_invariants
+from aoe2stats_reconstruction.proofs import Contradicted
 from aoe2stats_reconstruction.rules import RULES
 from aoe2stats_reconstruction.starting import starting_resource_records, starting_states
-from aoe2stats_reconstruction.state import ProvenState
 from aoe2stats_replay_engine.dependencies import EngineDependencyError
 from aoe2stats_replay_engine.silence import GroupSilenceEpisode, compute_group_silence_episodes
 
@@ -176,6 +177,8 @@ __all__ = [
     "validate_document",
     "verify_deployment",
 ]
+
+_LOGGER = logging.getLogger("aoe2stats_analyzer")
 
 
 def extract_timeline(extractor: ReplayExtractor, zip_bytes: bytes) -> MatchTimeline:
@@ -282,7 +285,7 @@ def build_document(
         engine_dependencies=extractor.engine_dependencies,
     )
     _add_starting_resources(document, events)
-    proven = _add_engine1(document, events)
+    reconstructed = _add_engine1(document, events)
 
     gaps = tuple(coverage(events))
     episodes = compute_group_silence_episodes(events)
@@ -298,9 +301,11 @@ def build_document(
     )
 
     document["identity"] = identity.to_block()
-    document["reconstructed"] = reconstructed_block(proven)
+    document["reconstructed"] = reconstructed_block(reconstructed.proven)
     if report.checkpoints_stopped_at_ms is not None:
         document["stock_checkpoints_stopped_at_ms"] = report.checkpoints_stopped_at_ms
+    if reconstructed.contradicted:
+        _record_contradicted(document, reconstructed.contradicted, _recording_build(events))
     document["inferred"] = _inferred_block(episodes)
     document["provenance"] = _provenance(document, episodes)
     document["knowledge_gaps"] = [_gap_record(gap) for gap in gaps]
@@ -336,10 +341,9 @@ def _add_starting_resources(document: dict[str, Any], events: Sequence[Canonical
             participant["starting_resources"] = dict(state.resources)
 
 
-def _add_engine1(
-    document: dict[str, Any], events: Sequence[CanonicalEvent]
-) -> tuple[ProvenState, ...]:
-    """Set engine 1's participant data and return the proven states, which go in their own block.
+def _add_engine1(document: dict[str, Any], events: Sequence[CanonicalEvent]) -> Engine1:
+    """Set engine 1's participant data and return its result, whose other parts are not a
+    participant's.
 
     A broken invariant raises before anything is set (FR-017).
     """
@@ -361,7 +365,24 @@ def _add_engine1(
         participant["producing_buildings_seen"] = [
             dataclasses.asdict(building) for building in seen.producing_buildings_seen
         ]
-    return result.proven
+    return result
+
+
+def _record_contradicted(
+    document: dict[str, Any], contradicted: Sequence[Contradicted], build: int | None
+) -> None:
+    """Publish the knowledge rows an announcement contradicts, and warn of each: the row is wrong
+    and somebody has to correct it. The warning names no participant."""
+    document["contradicted_knowledge"] = [dataclasses.asdict(entry) for entry in contradicted]
+    for entry in contradicted:
+        _LOGGER.warning(
+            "contradicted knowledge withdrawn: build %s, %s %s, claimed age %s, announced age %s",
+            build,
+            entry.entity_kind,
+            entry.entity,
+            entry.claimed_age,
+            entry.announced_age,
+        )
 
 
 def validate_document(

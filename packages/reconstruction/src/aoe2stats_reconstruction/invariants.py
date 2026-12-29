@@ -158,15 +158,19 @@ def _starting_resources_agree(stream: Stream) -> None:
 
 
 def _proof_not_contradicted(stream: Stream) -> None:
-    announced = {
-        (record["participant"], record["age"]): _number(record, "clock_ms")
-        for record in stream
-        if record.get("kind") == "announced"
-    }
+    announced: dict[object, list[tuple[float, float]]] = {}
+    for record in stream:
+        if record.get("kind") == "announced":
+            said = (_number(record, "age"), _number(record, "clock_ms"))
+            announced.setdefault(record["participant"], []).append(said)
     for record in stream:
         if record.get("kind") == "age-proof":
-            at = announced.get((record["participant"], record["age"]))
-            if at is not None and _number(record, "clock_ms") < at:
+            # An age is also contradicted by a lower age announced later than its proof.
+            claimed, clock = _number(record, "age"), _number(record, "clock_ms")
+            if any(
+                age <= claimed and clock < at
+                for age, at in announced.get(record["participant"], ())
+            ):
                 raise InvariantBreach(
                     Invariant.PROOF_NOT_CONTRADICTED,
                     record["participant"],

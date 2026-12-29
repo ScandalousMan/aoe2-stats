@@ -161,7 +161,12 @@ A **breach** records the invariant, the participant, the datum and the offending
 with a breach is not published; the analysis fails through 003's failure path with the breach as
 its message, and a recompute keeps the prior document (006 data-model §8).
 
-The last invariant is the one research R2 says this feature needs most: it is how the queue model
+**A contradicted knowledge row is withdrawn, not refused** (added 2026-12-28, FR-017 as amended). A
+row is contradicted when an order proves age N for a participant before the game announced age N, or
+any lower age, for that same participant. See
+[reconstruction-document.md](./contracts/reconstruction-document.md), "Contradicted knowledge".
+
+The `proof-not-contradicted` invariant is the one research R2 says this feature needs most: it is how the queue model
 contradicting the recording's own proofs becomes a refusal rather than a published number.
 
 ## 9. Golden reconstruction
