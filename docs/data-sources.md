@@ -488,6 +488,60 @@ README describes, and whether a later patch keeps the mark.
 **What the answer decides.** The arrival of an age is read, not estimated. The announcement says
 nothing about which other queued items the game executed.
 
+### Settled: what a recording's commands name, and what they leave out
+
+Measured on three committed recordings: 500546441 and 504695319 (build 180059) and 511523321 (build
+185872), through the canonical goldens the pinned engine and this repository's adapter produce from
+them. `tests/test_recording_command_measurements.py` asserts every number below except those of the
+last paragraph, which `packages/knowledge/tests/test_orders_name_base_unit.py` asserts. Those
+tests, not this section, are the evidence.
+
+**A queue command can name several buildings.**
+
+| Recording | Queue commands | Naming one building | Naming two to seven |
+| --------- | -------------- | ------------------- | ------------------- |
+| 500546441 | 899            | 173                 | 726                 |
+| 504695319 | 810            | 545                 | 265                 |
+| 511523321 | 410            | 187                 | 223                 |
+
+How the game spreads the command's amount over the buildings it names is not known.
+
+**A research command is not proof of a research.** The premise is a rule of the game, not something
+measured here: a technology is researched once. Yet 32 times a participant commanded the same
+technology twice (never more): 25 pairs less than a second apart and 7 more than a second apart, the
+widest at 864 s and 1,590 s (500546441, player 1, technology 213). Five of the 32 are age-ups. The
+recording therefore holds commands that did not each produce a research. Which command of a pair
+took effect, and why the other did not (refused, or cancelled in between), is not established. The
+canonical stream of these recordings holds no `unit-unqueued` event, its one cancellation kind,
+which is for units; an action the adapter does not decode could be a cancellation.
+
+**Many move and interact commands carry no object id.** Why is not known.
+
+| Recording | `move` with an empty unit list | `interact` with an empty unit list | `move`, `interact` and `order` with ids that name several objects |
+| --------- | ------------------------------ | ---------------------------------- | ----------------------------------------------------------------- |
+| 500546441 | 3,032 of 5,272                 | 510 of 1,135                       | 2,013 of 3,109                                                    |
+| 504695319 | 1,985 of 2,827                 | 432 of 1,096                       | 910 of 1,556                                                      |
+| 511523321 | 932 of 2,038                   | 199 of 661                         | 885 of 1,708                                                      |
+
+Such a list can name a building: in each recording, some `interact` and some `order` lists are made
+only of objects that also issue a queue or research order, which only a building does.
+
+Object ids in `unit_objects` are not confined to those three command classes: `formation`, `stance`,
+`patrol` and `stop` commands, among others, always carry them in these recordings. The adapter files
+the ids of three other classes elsewhere: every `gatherpoint` and `back-to-work` command, which only
+a building takes, names at least one object in `building_objects`, and every `release` command names
+at least one in `container_objects`, a building or a unit (the command cannot tell which).
+
+**Most deletions name an object nothing named before.** Of 82 deletions across the three recordings,
+60 name an object that no earlier event names, earlier deletions aside; 20 name an object the same
+participant had targeted with an `interact`; and 2 name an object seen before in a command's
+`unit_objects` list or as a producing building.
+
+**A queue order names the line's base unit after an upgrade.** Across 24 unit-upgrade researches,
+the researching participant never orders the upgraded unit, before or after. For example, 500546441
+player 1 researched Crossbowman at 1,078 s and afterwards sent 167 queue commands for the Archer and
+none for the Crossbowman. So an order does not say which stage of the line it produces.
+
 ### Publication delay: distribution
 
 The single observation this section used to carry — 33 min after match end, one sample — is not a

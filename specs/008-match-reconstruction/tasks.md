@@ -25,7 +25,7 @@ on neither gate.** Story labels ride on each task.
 The owner split the reconstruction into two engines (spec, "Two engines"). This feature publishes only
 what is certain.
 
-- **Next: phase 11**, once phase 2 is merged. Then phase 9.
+- **Phases 11 and 9 are done** (2026-12-30): nothing is left to dispatch while the pause holds.
 - **Paused, never dispatched until the owner lifts the pause**: T901 to T904, T924, T982, phases 3 to 8
   whole (T933 to T959, T983 included), and phase 10 except the three tasks phase 11 takes over: T966,
   T967, and the starting-resources half of T984.
@@ -515,17 +515,39 @@ estimates are published meanwhile and are not this phase's draft.
 
 ## Phase 9: Closing (plan phase 9)
 
-- [ ] T960 [P] Move the outside-world measurements of research R1, R2, R5, R15 and R16 into
+- [x] T960 [P] Move the outside-world measurements of research R1, R2, R5, R15 and R16 into
       `docs/data-sources.md` §2, each under a test that asserts it over the committed recordings
       (research R13): commands naming several buildings, refused commands kept in the recording, empty
       unit-id lists and which command classes carry ids, deletions naming unseen objects, orders naming
       the base unit. `specs/008-match-reconstruction/research.md` stays their record of origin and is
       not edited to match.
-- [ ] T961 [P] Record the reconstruction's rule risk and the estimates' reading risk in
+- [x] T961 [P] Record the reconstruction's rule risk and the estimates' reading risk in
       `docs/risks.md`, cross-referenced to the registry and to the register.
-- [ ] T962 Run phases 1, 2 and 11 and the closing of [quickstart.md](./quickstart.md), record that the
+- [x] T962 Run phases 1, 2 and 11 and the closing of [quickstart.md](./quickstart.md), record that the
       paused tasks stay open by the owner's decision of 2026-12-27, and run
       `uv run scripts/checks/spec_lint.py` over every feature, checked by exit code.
+
+**Closing record, 2026-12-30 (T962).** The feature closes with its paused tasks open, by the owner's
+decision of 2026-12-27 (see "Paused and active work" above); they are not a debt of this feature.
+
+- Open and paused: T901 to T904, T924, T933 to T959, T963 to T965, T968 to T983. T984 also keeps its
+  box open: T993 did its starting-resources half, and the half that hands units to the estimates is
+  paused. No other task is open.
+- Quickstart phases 1, 2, 11 and Closing were run. These expectations of `quickstart.md` no longer
+  read as written:
+  - Phase 1.1: regenerating the canonical goldens now changes nothing. The "only these lines changed"
+    comparison described the change of T906 and T908; later tasks changed other lines, and the digest
+    tests of `packages/replay-engine/tests/test_canonical_golden.py` keep it.
+  - Phase 1.3: the strict expected failure for the Sicilian unit is gone. T989 made its age
+    requirement a gap, which `packages/knowledge/tests/test_age_proof_consistency.py` asserts.
+  - Phase 1.4: `owner-readings.md` also lists O8, added by T925.
+  - Phase 2: the `reconstructed` block is no longer empty; it holds `reconstruction.proven_state`
+    (T994). The two population invariants are declared with no check, so no stream can break them.
+    Reproduction is compared outside the wall-clock set.
+  - Phase 11: stock totals stop at a participant's resignation, and at the first checkpoint block that
+    cannot be read.
+- `spec_lint.py` exits 0 on every feature that has a `tasks.md`; 009 and 010 have none, exit 2 when
+  linted directly, and are skipped by CI.
 
 ---
 
