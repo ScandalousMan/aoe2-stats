@@ -23,8 +23,31 @@ LEVELS = frozenset({"low", "medium", "high"})
 # ``document.schema_version``, so it resolves like any other datum and carries a provenance entry
 # (FR-007).
 _CHECKPOINTS_STOPPED = "stock_checkpoints_stopped_at_ms"
+# The record of knowledge rows an announcement contradicts: outside the register too, and rule 1
+# admits one shape of it (contracts/reconstruction-document.md, "Contradicted knowledge").
+_CONTRADICTED = "contradicted_knowledge"
 _EXEMPT = frozenset(
-    {"envelope", "extracted_at", "identity", "provenance", "knowledge_gaps", _CHECKPOINTS_STOPPED}
+    {
+        "envelope",
+        "extracted_at",
+        "identity",
+        "provenance",
+        "knowledge_gaps",
+        _CHECKPOINTS_STOPPED,
+        _CONTRADICTED,
+    }
+)
+_CONTRADICTION_KINDS = frozenset({"unit", "technology", "building"})
+_CONTRADICTION_KEYS = frozenset(
+    {
+        "entity_kind",
+        "entity",
+        "claimed_age",
+        "participant",
+        "order_clock_ms",
+        "announced_age",
+        "announced_at_ms",
+    }
 )
 _INFERRED = "inferred"
 _RECONSTRUCTED = "reconstructed"
@@ -309,6 +332,49 @@ def _check_reconstructed(
     return carried
 
 
+def _listed(document: Mapping[str, Any]) -> set[int]:
+    return {
+        p["player_number"]
+        for p in document.get("participants", [])
+        if isinstance(p, Mapping) and _scalar_of_kind(p.get("player_number"), int)
+    }
+
+
+def _check_contradicted(document: Mapping[str, Any], fail: Callable[[int, str], None]) -> None:
+    """Rule 1 on `contradicted_knowledge`: absent, or a list of one entry per entity in order."""
+    if _CONTRADICTED not in document:
+        return
+    entries = document[_CONTRADICTED]
+    if not isinstance(entries, list) or not entries:
+        fail(1, f"{_CONTRADICTED} must be a non-empty list when present")
+        return
+    listed = _listed(document)
+    entities: list[tuple[str, int]] = []
+    for i, entry in enumerate(entries):
+        where = f"{_CONTRADICTED} entry {i}"
+        if not isinstance(entry, Mapping) or set(entry) != _CONTRADICTION_KEYS:
+            fail(1, f"{where} must carry exactly {sorted(_CONTRADICTION_KEYS)}")
+            continue
+        kind = entry["entity_kind"]
+        numbers = {key: entry[key] for key in _CONTRADICTION_KEYS - {"entity_kind"}}
+        if not isinstance(kind, str) or kind not in _CONTRADICTION_KINDS:
+            fail(1, f"{where} names a kind outside {sorted(_CONTRADICTION_KINDS)}")
+        elif not all(_scalar_of_kind(value, int) and value >= 0 for value in numbers.values()):
+            fail(1, f"{where} has a field that is not a non-negative integer")
+        else:
+            entities.append((kind, entry["entity"]))
+            if not {entry["claimed_age"], entry["announced_age"]} <= _AGES:
+                fail(1, f"{where} names an age outside {sorted(_AGES)}")
+            if entry["announced_age"] > entry["claimed_age"]:
+                fail(1, f"{where} is contradicted by an age above the one claimed")
+            if entry["order_clock_ms"] >= entry["announced_at_ms"]:
+                fail(1, f"{where} has an order that is not before its announcement")
+            if entry["participant"] not in listed:
+                fail(1, f"{where} names a participant the document does not list")
+    if entities != sorted(set(entities)):
+        fail(1, f"{_CONTRADICTED} must hold one entry per entity, ordered by kind then id")
+
+
 def _check_proven(
     document: Mapping[str, Any],
     instances: list[object],
@@ -317,11 +383,7 @@ def _check_proven(
 ) -> None:
     """Rule 13 on what the proven states say: each one possible, proven by a rule that settles
     it, and stated once. The keys are checked with the other data's."""
-    listed = {
-        p["player_number"]
-        for p in document.get("participants", [])
-        if isinstance(p, Mapping) and _scalar_of_kind(p.get("player_number"), int)
-    }
+    listed = _listed(document)
     stated: set[tuple[int, str, int]] = set()
     for i, instance in enumerate(instances):
         if not isinstance(instance, Mapping):
@@ -482,6 +544,7 @@ def validate(
 
     # Rules 11 to 13 on the reconstructed block.
     _check_recorded_mappings(document, fail)
+    _check_contradicted(document, fail)
     reconstructed = _check_reconstructed(document, register, rules, fail)
     for datum in sorted(present):
         if register[datum].tier is Tier.RECONSTRUCTED:

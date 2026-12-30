@@ -9,8 +9,9 @@ and read and explain every diff (see the fixtures README). The document is built
 `build_document`, the analyzer's own entry point.
 
 Format: one JSON object holding the five kinds of datum engine 1 publishes, their provenance and,
-when the checkpoints stopped, the report of it. One instance per line, so a diff names what moved.
-Participants are slot numbers and every object is an id: no name can reach the file.
+when the document carries one, each of its two reports: the checkpoints stopped, knowledge
+contradicted. One instance per line, so a diff names what moved. Participants are slot numbers and
+every object is an id: no name can reach the file.
 """
 
 from __future__ import annotations
@@ -43,7 +44,7 @@ _DATA_PREFIXES = (
     "participant.producing_buildings_seen.",
     "reconstruction.proven_state",
 )
-_REPORT = "stock_checkpoints_stopped_at_ms"
+_REPORTS = ("stock_checkpoints_stopped_at_ms", "contradicted_knowledge")
 
 
 def _line(value: object) -> str:
@@ -90,8 +91,9 @@ def serialise(recording: str, document: Mapping[str, Any]) -> str:
             " ",
         ),
     }
-    if _REPORT in document:
-        top[_REPORT] = _line(document[_REPORT])
+    for report in _REPORTS:
+        if report in document:
+            top[report] = _block(document[report], " ")
     return _object(top) + "\n"
 
 

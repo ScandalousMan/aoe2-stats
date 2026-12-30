@@ -462,8 +462,9 @@ this section, is the evidence. It holds the clocks, participants and ages.
 
 - Every age-up a participant clicked is followed by a message so marked from that participant: for
   each recording, the clicked (participant, age) pairs and the announced ones are the same set.
-- The age is not in the mark. It is that of the participant's earliest age-up click not yet
-  announced, and the clock is the announcement's.
+- The age is not in the mark. It is that of the participant's one age-up click not yet announced,
+  and the clock is the announcement's. An announcement that meets two or more such clicks is given no
+  age, and nor is any later one of that participant.
 - One message that imitates an announcement, in one of the recordings, is not taken for one.
 
 **Not asserted by any test.**

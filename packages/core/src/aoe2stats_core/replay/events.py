@@ -280,6 +280,8 @@ class StreamReport:
 
     # The clock from which the stock checkpoints could not be read, or `None` when none failed.
     checkpoints_stopped_at_ms: int | None = None
+    # Age announcements read in the stream whose age cannot be told (008 FR-042).
+    unlabelled_ages: int = 0
 
 
 @runtime_checkable

@@ -1,6 +1,6 @@
 [project]
 name = "aoe2stats-reconstruction"
-version = "0.4.0"
+version = "0.5.0"
 description = "Pure match reconstruction: a canonical stream and a knowledge snapshot in, a reconstruction out."
 requires-python = ">=3.13,<3.14"
 dependencies = [

@@ -13,6 +13,11 @@ P1 is read only from a snapshot that carries a prerequisites table. Those withou
 ones, whose age requirements no recording check covers; one states a requirement that a
 recording contradicts.
 
+An announcement's clock is the recording's word, and outranks the knowledge base. An order whose
+P1 reading is an age is contradicted when it comes before its participant's announcement of that age
+or of a lower one. Its entity then proves nothing by P1, P5, P6 or P7, for anyone, in the whole
+match, and is reported. P2 stays: the order states that building itself.
+
 A proof holds at its order's clock and says nothing later. A question the knowledge base cannot
 answer without the match state, or answers with a gap, proves nothing. One state is published
 once per participant, with its earliest order.
@@ -20,10 +25,12 @@ once per participant, with its earliest order.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator, Sequence
+from dataclasses import dataclass
 from typing import Literal
 
 from aoe2stats_core.replay.events import (
+    AgeReachedPayload,
     BuildingPlacedPayload,
     CanonicalEvent,
     EventKind,
@@ -36,10 +43,50 @@ from aoe2stats_reconstruction.orders import attributed
 from aoe2stats_reconstruction.rules import RULES
 from aoe2stats_reconstruction.state import ProvenState, Settlement
 
+__all__ = ["AGE_NUMBERS", "Contradicted", "Proofs", "proven_states", "read_proofs"]
+
+AGE_NUMBERS = {"feudal": 2, "castle": 3, "imperial": 4}
+
 _State = Literal["age", "building", "technology"]
 _Proof = tuple[_State, int, str]  # state, entity, rule id
-# clock, rule id, order kind, ordered entity, position of the order
-_First = tuple[int, str, str, int, int]
+# clock, then the rank among the proofs read (the earlier one wins a tie), rule id, order kind,
+# ordered entity, position of the order
+_First = tuple[int, int, str, str, int, int]
+_Entity = tuple[str, int]  # kind, the knowledge base's id
+
+
+@dataclass(frozen=True, slots=True)
+class Contradicted:
+    """A knowledge row an announcement contradicts, told by its earliest such order."""
+
+    entity_kind: str
+    entity: int
+    claimed_age: int
+    participant: int
+    order_clock_ms: int
+    announced_age: int
+    announced_at_ms: int
+
+
+@dataclass(frozen=True, slots=True)
+class Proofs:
+    states: tuple[ProvenState, ...]
+    #: Ordered by entity kind, then id.
+    contradicted: tuple[Contradicted, ...]
+
+
+# (participant, claimed age, order clock): an order read by P1, kept until every announcement is in.
+_AgeReading = tuple[int, int, int]
+
+
+def _contradiction(
+    announcements: Sequence[tuple[int, int]], claimed: int, clock_ms: int
+) -> tuple[int, int] | None:
+    """The earliest announcement, as (clock, age), that comes after an order claiming `claimed`
+    and names that age or a lower one."""
+    return min(
+        ((at, age) for age, at in announcements if age <= claimed and clock_ms < at), default=None
+    )
 
 
 class _Match:
@@ -157,10 +204,28 @@ class _Match:
 
 def proven_states(events: Iterable[CanonicalEvent]) -> tuple[ProvenState, ...]:
     """Every proven state of the stream, ordered by participant, state, value and entity."""
+    return read_proofs(events).states
+
+
+def read_proofs(events: Iterable[CanonicalEvent]) -> Proofs:
+    """The proven states, and the knowledge rows the announcements contradict, in one pass."""
     match = _Match(None)
-    first: dict[tuple[int, _State, int], _First] = {}
+    # By state, then by the ordered entity whose knowledge row gave the proof; `None` is P2,
+    # which rests on no such row.
+    first: dict[tuple[int, _State, int], dict[_Entity | None, _First]] = {}
+    announced: dict[int, list[tuple[int, int]]] = {}
+    ages: dict[_Entity, list[tuple[_AgeReading, int]]] = {}
+    rank = 0
+
+    def noting() -> Iterator[CanonicalEvent]:
+        for event in events:
+            if isinstance(event.payload, AgeReachedPayload) and event.participant is not None:
+                said = (AGE_NUMBERS[event.payload.age], event.clock_ms)
+                announced.setdefault(event.participant, []).append(said)
+            yield event
+
     stated_types: dict[tuple[int, int], set[int]] = {}
-    for position, event in attributed(events):
+    for position, event in attributed(noting()):
         payload = event.payload
         if event.kind is EventKind.MATCH_STARTED and isinstance(payload, MatchStartedPayload):
             match = _Match(payload)
@@ -190,18 +255,41 @@ def proven_states(events: Iterable[CanonicalEvent]) -> tuple[ProvenState, ...]:
             if match.is_building(stated_from):
                 # P2 first: at one order, the type it states is the most direct evidence.
                 proofs = (("building", building, "P2"), *proofs)
+        source = (kind, ordered)
         for state, entity, rule in proofs:
-            held = first.get((slot, state, entity))
-            if held is None or event.clock_ms < held[0]:
-                first[(slot, state, entity)] = (event.clock_ms, rule, order_kind, ordered, position)
+            if rule == "P1":
+                ages.setdefault(source, []).append(((slot, entity, event.clock_ms), position))
+            rank += 1
+            held = first.setdefault((slot, state, entity), {})
+            row = None if rule == "P2" else source
+            found = (event.clock_ms, rank, rule, order_kind, ordered, position)
+            held[row] = min(held.get(row, found), found)
 
-    states = [_state(key, value) for key, value in first.items()]
-    return tuple(sorted(states, key=lambda s: (s.participant, s.state, s.value, s.entity)))
+    contradicted: list[Contradicted] = []
+    for source, readings in ages.items():
+        against: list[tuple[int, int, int, int, int, int]] = []
+        for (slot, claimed, clock_ms), position in readings:
+            said = _contradiction(announced.get(slot, ()), claimed, clock_ms)
+            if said is not None:
+                against.append((clock_ms, position, slot, claimed, said[1], said[0]))
+        if against:
+            clock_ms, _, slot, claimed, age, at = min(against)
+            contradicted.append(Contradicted(*source, claimed, slot, clock_ms, age, at))
+    contradicted.sort(key=lambda c: (c.entity_kind, c.entity))
+    withdrawn = {(c.entity_kind, c.entity) for c in contradicted}
+
+    states: list[ProvenState] = []
+    for key, sources in first.items():
+        standing = [found for row, found in sources.items() if row not in withdrawn]
+        if standing:
+            states.append(_state(key, min(standing)))
+    states.sort(key=lambda s: (s.participant, s.state, s.value, s.entity))
+    return Proofs(tuple(states), tuple(contradicted))
 
 
 def _state(key: tuple[int, _State, int], held: _First) -> ProvenState:
     participant, state, entity = key
-    clock_ms, rule, order_kind, order_entity, position = held
+    clock_ms, _, rule, order_kind, order_entity, position = held
     settlement = Settlement(
         condition=RULES[rule].settles,
         at_ms=clock_ms,

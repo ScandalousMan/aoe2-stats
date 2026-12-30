@@ -17,7 +17,7 @@ import dataclasses
 import json
 import logging
 import re
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from pathlib import Path
 from typing import cast
 
@@ -34,8 +34,9 @@ from test_canonical import (
     _sync,
 )
 
-from aoe2stats_core.replay.events import CanonicalEvent, EventKind
+from aoe2stats_core.replay.events import CanonicalEvent, EventKind, StreamReport
 from aoe2stats_core.truth.tiers import Tier
+from aoe2stats_replay_engine import aoe2rec
 from aoe2stats_replay_engine.canonical import Accounting, canonical_events
 
 _AGE_REACHED = "age-reached"
@@ -156,6 +157,7 @@ def _derive(path: Path) -> tuple[list[_Arrival], int]:
     resigned: set[int] = set()
     clicked: set[tuple[int, int]] = set()
     pending: dict[int, list[str]] = {}
+    lost: set[int] = set()
     arrivals: list[_Arrival] = []
     for operation in _operations(parsed):
         if "Sync" in operation:
@@ -178,8 +180,12 @@ def _derive(path: Path) -> tuple[list[_Arrival], int]:
                 continue
             chats += 1
             mark = _MARK.match(fields.get("messageAGP") or "")
-            if mark and {int(mark[1]), int(mark[2])} == {sender} and pending.get(sender):
-                arrivals.append((clock, sender, pending[sender].pop(0)))
+            if mark and {int(mark[1]), int(mark[2])} == {sender} and sender not in lost:
+                waiting = pending.pop(sender, [])
+                if len(waiting) == 1:
+                    arrivals.append((clock, sender, waiting[0]))
+                elif waiting:
+                    lost.add(sender)
     return arrivals, chats
 
 
@@ -256,6 +262,7 @@ def test_conservation_holds_with_an_arrival_counted_in_place_of_a_chat(
         + accounting.after_exit
         + accounting.unseated
         + accounting.unknown_operation
+        + accounting.unlabelled_ages
     )
     match_started = sum(1 for e in events if e.kind is EventKind.MATCH_STARTED)
     arrivals = sum(1 for e in events if e.kind.value == _AGE_REACHED)
@@ -310,26 +317,115 @@ def test_a_marked_message_after_the_click_is_an_arrival_and_not_a_chat() -> None
     assert accounting == Accounting()
 
 
-def test_two_clicks_then_two_announcements_give_the_two_ages_in_order() -> None:
+@pytest.mark.parametrize("clicked", [(101, 102), (102, 101), (101, 102, 103)])
+def test_an_announcement_with_two_ages_pending_cannot_be_labelled(
+    clicked: tuple[int, ...],
+) -> None:
+    accounting = Accounting()
+
+    events = _run(
+        *(_research(1, technology) for technology in clicked),
+        _sync(10),
+        _announce(1),
+        accounting=accounting,
+    )
+
+    # No arrival, and not a chat message of the participant either.
+    assert _summary(events) == []
+    assert accounting == Accounting(unlabelled_ages=1)
+
+
+def test_after_an_unlabelled_announcement_nothing_more_is_labelled_for_that_participant() -> None:
+    accounting = Accounting()
+
+    events = _run(
+        _research(1, 101),
+        _announce(1),
+        _research(1, 102),
+        _research(2, 101),
+        _research(1, 103),
+        _announce(1),  # two clicks pending
+        _announce(1),  # none pending: still an announcement that may be owed, not a chat
+        _announce(2),
+        accounting=accounting,
+    )
+
+    assert _summary(events) == [(_AGE_REACHED, 1, 0, "feudal"), (_AGE_REACHED, 2, 0, "feudal")]
+    assert accounting == Accounting(unlabelled_ages=2)
+
+
+def test_a_later_click_of_that_participant_is_not_labelled_either() -> None:
+    accounting = Accounting()
+
     events = _run(
         _research(1, 101),
         _research(1, 102),
-        _sync(10),
         _announce(1),
-        _sync(10),
+        _research(1, 103),
+        _announce(1),
+        accounting=accounting,
+    )
+
+    assert _summary(events) == []
+    assert accounting == Accounting(unlabelled_ages=2)
+
+
+_SUBSETS = [tuple(t for i, t in enumerate((101, 102, 103)) if n >> i & 1) for n in range(8)]
+
+
+@pytest.mark.parametrize("delayed", _SUBSETS, ids=str)
+@pytest.mark.parametrize("missing", _SUBSETS, ids=str)
+def test_no_label_is_ever_given_at_another_ages_announcement(
+    missing: tuple[int, ...], delayed: tuple[int, ...]
+) -> None:
+    clicks = {101: 100, 102: 300, 103: 500}
+    # A delayed announcement comes just after the next age's click; the last age has no next one.
+    said = {
+        technology: clicks[technology + 1] + 1
+        if technology in delayed and technology < 103
+        else clock + 100
+        for technology, clock in clicks.items()
+        if technology not in missing
+    }
+    timed = sorted(
+        [(clock, _research(1, technology)) for technology, clock in clicks.items()]
+        + [(clock, _announce(1)) for clock in said.values()],
+        key=lambda entry: entry[0],
+    )
+    operations: list[dict[str, object]] = []
+    previous = 0
+    for clock, operation in timed:
+        operations += [_sync(clock - previous), operation]
+        previous = clock
+
+    for clock, _, age in _arrivals(_run(*operations)):
+        (technology,) = (t for t, name in _AGE_OF_TECHNOLOGY.items() if name == age)
+        assert said.get(technology) == clock, f"{age} labelled at {clock}"
+
+
+def test_another_participants_pending_clicks_are_not_cleared() -> None:
+    events = _run(
+        _research(1, 101),
+        _research(1, 102),
+        _research(2, 101),
+        _announce(1),
+        _announce(2),
+    )
+
+    assert _summary(events) == [(_AGE_REACHED, 2, 0, "feudal")]
+
+
+def test_an_age_announced_before_the_next_click_is_labelled_each_time() -> None:
+    events = _run(
+        _research(1, 101),
+        _announce(1),
+        _research(1, 102),
+        _announce(1),
+        _research(1, 103),
         _announce(1),
     )
 
-    assert _summary(events) == [
-        (_AGE_REACHED, 1, 10, "feudal"),
-        (_AGE_REACHED, 1, 20, "castle"),
-    ]
-
-
-def test_the_earliest_unannounced_click_gives_the_age_not_the_lowest_age() -> None:
-    events = _run(_research(1, 102), _research(1, 101), _announce(1), _announce(1))
-
-    assert [age for _, _, _, age in _summary(events)] == ["castle", "feudal"]
+    assert [age for _, _, _, age in _summary(events)] == ["feudal", "castle", "imperial"]
 
 
 def test_a_repeated_click_of_the_same_age_is_announced_once() -> None:
@@ -498,3 +594,15 @@ def test_no_text_of_an_announcement_leaks(
     events = _assert_no_sentinel((_research(1, 101), announcement), caplog, capsys)
 
     assert _summary(events) == [(_AGE_REACHED, 1, 0, "feudal")]
+
+
+def test_the_report_carries_the_unlabelled_count(monkeypatch: pytest.MonkeyPatch) -> None:
+    def events(parsed: object, accounting: Accounting, **_: object) -> Iterator[CanonicalEvent]:
+        accounting.unlabelled_ages = 2
+        yield from ()
+
+    monkeypatch.setattr(aoe2rec, "canonical_events", events)
+    report = StreamReport()
+
+    assert list(aoe2rec._reported({}, b"", report)) == []
+    assert report.unlabelled_ages == 2

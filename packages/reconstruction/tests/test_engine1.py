@@ -24,6 +24,7 @@ from aoe2stats_core.replay.events import (
 from aoe2stats_knowledge import snapshot
 from aoe2stats_reconstruction import engine1 as module
 from aoe2stats_reconstruction.invariants import Invariant, InvariantBreach, check_invariants
+from aoe2stats_reconstruction.proofs import Proofs
 from aoe2stats_reconstruction.seen import Seen, UnitSeen
 from aoe2stats_reconstruction.state import ProvenState, Settlement
 
@@ -122,7 +123,7 @@ def _breach(
     proven: tuple[ProvenState, ...] = (),
     units: tuple[UnitSeen, ...] = (),
 ) -> Invariant:
-    monkeypatch.setattr(module, "proven_states", lambda _events: proven)
+    monkeypatch.setattr(module, "read_proofs", lambda _events: Proofs(proven, ()))
     monkeypatch.setattr(module, "seen", lambda _events: {1: Seen(units, ())})
     with pytest.raises(InvariantBreach) as raised:
         module.engine1(events)
@@ -142,7 +143,8 @@ def test_an_age_proven_before_its_announcement_is_refused(
 def test_an_age_proven_at_or_after_its_announcement_is_accepted(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(module, "proven_states", lambda _events: (_proven("age", 2, 1_000),))
+    proofs = Proofs((_proven("age", 2, 1_000),), ())
+    monkeypatch.setattr(module, "read_proofs", lambda _events: proofs)
 
     assert module.engine1([_start(), _age(1_000, "feudal")]).proven
 
@@ -193,6 +195,16 @@ def test_one_state_proven_twice_is_refused(
     proven = (_proven(state[0], state[1], 10), _proven(state[0], state[1], 20))
 
     assert _breach(monkeypatch, [_start()], proven=proven) is Invariant.ONE_INSTANCE_PER_KEY
+
+
+def test_an_age_proven_before_a_lower_ages_announcement_is_refused(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    events = [_start(), _age(1_000, "feudal")]
+
+    broken = _breach(monkeypatch, events, proven=(_proven("age", 3, 999),))
+
+    assert broken is Invariant.PROOF_NOT_CONTRADICTED
 
 
 def test_the_records_of_other_invariants_do_not_trip_the_new_ones() -> None:

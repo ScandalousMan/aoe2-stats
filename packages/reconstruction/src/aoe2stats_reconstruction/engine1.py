@@ -1,5 +1,7 @@
 """Engine 1's data for one match: what the recording states and what its orders prove (FR-042,
 FR-043, FR-045, FR-030), checked against the invariants before anything is returned (FR-017).
+
+The proofs withdraw first what an age announcement contradicts, and say what they withdrew.
 """
 
 from __future__ import annotations
@@ -14,13 +16,11 @@ from aoe2stats_core.replay.events import (
     StockCheckpointPayload,
 )
 from aoe2stats_reconstruction.invariants import check_invariants
-from aoe2stats_reconstruction.proofs import proven_states
+from aoe2stats_reconstruction.proofs import AGE_NUMBERS, Contradicted, read_proofs
 from aoe2stats_reconstruction.seen import Seen, seen
 from aoe2stats_reconstruction.state import ProvenState
 
 __all__ = ["Engine1", "engine1"]
-
-_AGE_NUMBERS = {"feudal": 2, "castle": 3, "imperial": 4}
 
 # (slot, key, value) of one published mapping entry
 _Instance = tuple[int, int, int]
@@ -34,6 +34,8 @@ class Engine1:
     stock_totals: dict[int, dict[str, int]]
     seen: dict[int, Seen]
     proven: tuple[ProvenState, ...]
+    #: Knowledge rows withdrawn from `proven` because an announcement contradicts them.
+    contradicted: tuple[Contradicted, ...]
 
 
 def engine1(events: Sequence[CanonicalEvent]) -> Engine1:
@@ -47,16 +49,16 @@ def engine1(events: Sequence[CanonicalEvent]) -> Engine1:
         if slot is None:
             continue
         if isinstance(payload, AgeReachedPayload):
-            ages.append((slot, _AGE_NUMBERS[payload.age], event.clock_ms))
+            ages.append((slot, AGE_NUMBERS[payload.age], event.clock_ms))
         elif isinstance(payload, StockCheckpointPayload):
             totals.append((slot, event.clock_ms, payload.total))
         elif event.kind is EventKind.PARTICIPANT_RESIGNED:
             exits.setdefault(slot, event.clock_ms)
 
     objects = seen(events)
-    proven = proven_states(events)
-    check_invariants(_records(ages, totals, exits, objects, proven))
-    return Engine1(_by_slot(ages), _by_slot(totals), objects, proven)
+    proofs = read_proofs(events)
+    check_invariants(_records(ages, totals, exits, objects, proofs.states))
+    return Engine1(_by_slot(ages), _by_slot(totals), objects, proofs.states, proofs.contradicted)
 
 
 def _by_slot(instances: list[_Instance]) -> dict[int, dict[str, int]]:

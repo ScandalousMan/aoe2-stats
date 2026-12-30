@@ -18,7 +18,7 @@ statement = "an order of an entity whose age requirement, for the participant's 
 evidence = "specs/008-match-reconstruction/research.md R3"
 readings = []            # gains "511523321.O3" in the change that transcribes that reading
 status = "adopted"
-limits = "nothing is proven from a snapshot without a prerequisites table, nor when the civilisation's own tree does not offer the ordered thing, or gives it, or a same-named thing of its kind, a lower age"
+limits = "nothing is proven from a snapshot without a prerequisites table, nor when the civilisation's own tree does not offer the ordered thing, or gives it, or a same-named thing of its kind, a lower age; nothing is proven from a thing whose required age a game announcement contradicts anywhere in the match"
 
 [rule."P2"]
 family = "proof"
@@ -45,7 +45,7 @@ evidence = "the help strings, as docs/data-sources.md section 6 records them, tr
 applies = "a building an ordered thing requires"
 readings = []
 status = "adopted"
-limits = "the building may have been converted rather than built by the participant; the game may have refused the order, which proves no spending; nothing is said of when the building was finished or of anything after the order"
+limits = "the building may have been converted rather than built by the participant; the game may have refused the order, which proves no spending; nothing is said of when the building was finished or of anything after the order; nothing is proven from a thing whose required age a game announcement contradicts anywhere in the match"
 
 [rule."P6"]
 family = "proof"
@@ -55,7 +55,7 @@ evidence = "the help strings, as docs/data-sources.md section 6 records them, tr
 applies = "a technology an ordered thing requires"
 readings = []
 status = "adopted"
-limits = "the game may have refused the order, which proves no spending; nothing is said of when the research completed"
+limits = "the game may have refused the order, which proves no spending; nothing is said of when the research completed; nothing is proven from a thing whose required age a game announcement contradicts anywhere in the match"
 
 [rule."P7"]
 family = "proof"
@@ -65,7 +65,7 @@ evidence = "the knowledge base's producing building for the research and the civ
 applies = "the building a research was ordered from"
 readings = []
 status = "adopted"
-limits = "nothing is proven when an earlier unit order states another type for the object ordered from; the building may have been converted; the game may have refused the order; a building a researched technology can replace by another is not proven, since the object ordered from may be the replacement (the Malay Dock and Harbor); nothing is said of anything after the order"
+limits = "nothing is proven when an earlier unit order states another type for the object ordered from; the building may have been converted; the game may have refused the order; a building a researched technology can replace by another is not proven, since the object ordered from may be the replacement (the Malay Dock and Harbor); nothing is said of anything after the order; nothing is proven from a thing whose required age a game announcement contradicts anywhere in the match"
 
 [rule."D-AGE-1"]
 family = "deduction"

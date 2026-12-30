@@ -49,12 +49,19 @@ Added 2026-12-27 (FR-042, FR-046; research R18). A new kind, one event per annou
 | --- | --- |
 | `clock_ms` | the announcement's clock |
 | `participant` | the slot the engine's mark names, which must equal the message's sender |
-| `payload.age` | `feudal`, `castle` or `imperial`: the age of that participant's earliest click not yet announced |
+| `payload.age` | `feudal`, `castle` or `imperial`: the age of that participant's one click not yet announced |
 
 A chat operation is an announcement when its `messageAGP` begins `@#N<player_id,N`, N being the
 sender, and that participant has an unannounced age-up click before it. It then yields `age-reached`
-and no `chat` event. Any other chat operation yields what it yields today, the marked one with no
-click before it included. The message text is never read for the age, and no text leaves the decoder.
+and no `chat` event, unless its age cannot be told (below). Any other chat operation yields what it
+yields today, the marked one with no click before it included, again except as below. The message text is never read for the age, and no text leaves the decoder.
+
+**Amended 2026-12-29.** A player can click an age only after reaching the one before. An announcement
+that meets two or more clicks of that participant not yet announced therefore cannot be labelled: it
+yields neither `age-reached` nor `chat` and is counted in the accounting as `unlabelled_ages`.
+Announcements may then still be owed, so every later marked message of that participant is counted
+the same way, never labelled and never `chat`, whatever is clicked afterwards. The arrivals labelled
+before it stand, and other participants are unaffected.
 
 ## `stock-checkpoint` reads the game's checkpoints
 
@@ -89,7 +96,8 @@ reads move, interact and order only.
 
 ## Accounting
 
-006's conservation test is unchanged: no operation is added or lost, because `starting-attributes`
+006's conservation equation gains one term, `unlabelled_ages` (2026-12-29, above). Otherwise it is
+unchanged: no operation is added or lost, because `starting-attributes`
 and `stock-checkpoint` correspond to no operation of their own, an `age-reached` takes the place of the
 `chat` its operation yielded, and `starting-attributes`
 corresponds to no operation and sits outside the count, as `match-started` does.

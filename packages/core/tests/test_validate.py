@@ -1207,6 +1207,74 @@ def test_rule_13_an_age_or_stock_entry_that_cannot_be_is_rejected(
     assert 13 in raised.value.rules
 
 
+# The record of contradicted knowledge is a key outside the register, of one shape.
+
+
+def _contradiction(**override: Any) -> dict[str, Any]:
+    entry: dict[str, Any] = {
+        "entity_kind": "unit",
+        "entity": 4,
+        "claimed_age": 3,
+        "participant": 1,
+        "order_clock_ms": 20,
+        "announced_age": 2,
+        "announced_at_ms": 600,
+    }
+    entry.update(override)
+    return entry
+
+
+def _contradicted(value: Any) -> None:
+    doc = _proven_document()
+    doc["contradicted_knowledge"] = value
+    _validate_proven(doc)
+
+
+def test_the_contradicted_knowledge_record_is_accepted_without_a_datum() -> None:
+    _contradicted(
+        [
+            _contradiction(entity_kind="building", entity=236, claimed_age=4, announced_age=4),
+            _contradiction(entity=4),
+            _contradiction(entity=38),
+        ]
+    )
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        [],
+        None,
+        {},
+        ["unit"],
+        [_contradiction(extra=1)],
+        [{k: v for k, v in _contradiction().items() if k != "announced_age"}],
+        [_contradiction(entity_kind="resource")],
+        [_contradiction(entity=-1)],
+        [_contradiction(entity="4")],
+        [_contradiction(entity=True)],
+        [_contradiction(claimed_age=1)],
+        [_contradiction(claimed_age=5)],
+        [_contradiction(announced_age=1)],
+        [_contradiction(announced_age=4)],
+        [_contradiction(participant=9)],
+        [_contradiction(participant="1")],
+        [_contradiction(order_clock_ms=-1)],
+        [_contradiction(order_clock_ms=600)],
+        [_contradiction(announced_at_ms=None)],
+        [_contradiction(entity=38), _contradiction(entity=4)],
+        [_contradiction(), _contradiction()],
+        [_contradiction(), _contradiction(entity_kind="building")],
+    ],
+)
+def test_rule_1_a_malformed_contradiction_record_is_rejected(value: Any) -> None:
+    from aoe2stats_core.truth.validate import DocumentInvalid
+
+    with pytest.raises(DocumentInvalid) as raised:
+        _contradicted(value)
+    assert raised.value.rules == {1}
+
+
 # The report that the stock checkpoints stopped is a key outside the register.
 
 

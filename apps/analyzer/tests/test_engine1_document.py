@@ -22,6 +22,7 @@ import aoe2stats_analyzer.extract as extract_module
 from aoe2stats_analyzer.extract import build_document, validate_document
 from aoe2stats_core.replay.events import CanonicalEvent, StreamReport
 from aoe2stats_core.truth.register import REGISTER
+from aoe2stats_reconstruction.engine1 import Engine1
 from aoe2stats_replay_engine import canonical
 from aoe2stats_replay_engine.aoe2rec import Aoe2RecExtractor
 
@@ -275,7 +276,7 @@ def test_engine_1_keeps_the_analysis_within_twice_its_time() -> None:
         with pytest.MonkeyPatch.context() as patch:
             patch.setattr(canonical, "CheckpointReader", _NoCheckpoints)
             patch.setattr(extract_module, "_add_starting_resources", lambda *_: None)
-            patch.setattr(extract_module, "_add_engine1", lambda *_: ())
+            patch.setattr(extract_module, "_add_engine1", lambda *_: Engine1({}, {}, {}, (), ()))
             return analyse_today(recording)
 
     # CPU time, not wall time: the analysis computes in this process, and another process's load
@@ -284,4 +285,7 @@ def test_engine_1_keeps_the_analysis_within_twice_its_time() -> None:
 
 
 def test_a_stream_report_starts_with_nothing_stopped() -> None:
-    assert dataclasses.asdict(StreamReport()) == {"checkpoints_stopped_at_ms": None}
+    assert dataclasses.asdict(StreamReport()) == {
+        "checkpoints_stopped_at_ms": None,
+        "unlabelled_ages": 0,
+    }

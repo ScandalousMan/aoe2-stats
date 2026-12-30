@@ -606,6 +606,7 @@ def test_conservation_every_operation_is_an_event_or_a_counted_category(
         + accounting.after_exit
         + accounting.unseated
         + accounting.unknown_operation
+        + accounting.unlabelled_ages
         == len(operations)
     )
 

@@ -754,6 +754,13 @@ total of unspent resources; nothing that rests on a hypothesis.
 - [x] T997 [P] [US7] Move R18 into `docs/data-sources.md` §2 under the test that asserts it (T986), as
       T960 does for the others.
 
+- [x] T998 [US7] Withdraw contradicted knowledge instead of refusing the match (owner's ruling
+      2026-12-28; FR-017 as amended; contracts/reconstruction-document.md "Contradicted knowledge").
+      Test first. In `packages/reconstruction/src/aoe2stats_reconstruction/`, detect, withdraw and
+      report before the invariants run; in `packages/core/src/aoe2stats_core/truth/validate.py`,
+      exempt and check the key; in `apps/analyzer/src/aoe2stats_analyzer/extract.py`, write it and
+      log it. Bump the reconstruction version. The committed recordings gain no entry.
+
 **Checkpoint**: engine 1 is complete. Phase 9 closes the feature.
 
 ---

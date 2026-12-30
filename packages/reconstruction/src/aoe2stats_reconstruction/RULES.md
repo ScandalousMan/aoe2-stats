@@ -21,7 +21,7 @@ This file is generated from `rules.toml`, the only place a rule is written. Rege
 - statement: an order of an entity whose age requirement, for the participant's civilisation and team, is N proves that the participant had reached age N by the order's clock
 - evidence: specs/008-match-reconstruction/research.md R3
 - readings: none
-- limits: nothing is proven from a snapshot without a prerequisites table, nor when the civilisation's own tree does not offer the ordered thing, or gives it, or a same-named thing of its kind, a lower age
+- limits: nothing is proven from a snapshot without a prerequisites table, nor when the civilisation's own tree does not offer the ordered thing, or gives it, or a same-named thing of its kind, a lower age; nothing is proven from a thing whose required age a game announcement contradicts anywhere in the match
 
 ### `P2`
 
@@ -48,7 +48,7 @@ This file is generated from `rules.toml`, the only place a rule is written. Rege
 - applies: a building an ordered thing requires
 - evidence: the help strings, as docs/data-sources.md section 6 records them, transcribed in the build's prerequisites table
 - readings: none
-- limits: the building may have been converted rather than built by the participant; the game may have refused the order, which proves no spending; nothing is said of when the building was finished or of anything after the order
+- limits: the building may have been converted rather than built by the participant; the game may have refused the order, which proves no spending; nothing is said of when the building was finished or of anything after the order; nothing is proven from a thing whose required age a game announcement contradicts anywhere in the match
 
 ### `P6`
 
@@ -58,7 +58,7 @@ This file is generated from `rules.toml`, the only place a rule is written. Rege
 - applies: a technology an ordered thing requires
 - evidence: the help strings, as docs/data-sources.md section 6 records them, transcribed in the build's prerequisites table
 - readings: none
-- limits: the game may have refused the order, which proves no spending; nothing is said of when the research completed
+- limits: the game may have refused the order, which proves no spending; nothing is said of when the research completed; nothing is proven from a thing whose required age a game announcement contradicts anywhere in the match
 
 ### `P7`
 
@@ -68,7 +68,7 @@ This file is generated from `rules.toml`, the only place a rule is written. Rege
 - applies: the building a research was ordered from
 - evidence: the knowledge base's producing building for the research and the civilisation's own tree (006 knowledge-base contract, produced_at and available_to; the vendored pack's trees)
 - readings: none
-- limits: nothing is proven when an earlier unit order states another type for the object ordered from; the building may have been converted; the game may have refused the order; a building a researched technology can replace by another is not proven, since the object ordered from may be the replacement (the Malay Dock and Harbor); nothing is said of anything after the order
+- limits: nothing is proven when an earlier unit order states another type for the object ordered from; the building may have been converted; the game may have refused the order; a building a researched technology can replace by another is not proven, since the object ordered from may be the replacement (the Malay Dock and Harbor); nothing is said of anything after the order; nothing is proven from a thing whose required age a game announcement contradicts anywhere in the match
 
 ## Deductions (8)
 
