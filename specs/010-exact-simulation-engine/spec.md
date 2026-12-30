@@ -168,9 +168,15 @@ takes to support it.
   start; one agreement after a difference restores nothing (FR-010).
 - **Between the last agreeing checkpoint and the first difference.** Where the error began is not
   known, so nothing in that stretch is shown.
-- **An order the engine does not know.** The simulation stops at that order. It never skips it.
-- **Computer players, custom scenarios, maps with scripts, restored games.** Refused at first, each
-  with its reason; the target is ranked random-map matches between people (Out of Scope).
+- **An order the engine does not know.** The simulation stops at that order. It never skips it. One
+  exception, for diagnosis only: a run on a working recording may go on past an order it recognises but
+  cannot carry out yet, if every quantity that order could change is marked as not computed. Such a run
+  has no verified length, passes no gate and is never published.
+- **Computer players, custom scenarios, other game modes, restored games.** Refused at first, each with
+  its reason, from what the recording's header says and never from the map's name; the target is
+  random-map matches between people, ranked or not (Out of Scope). A custom random map is not refused:
+  the recording carries the world it produced. If such a map also changes the rules during play, the
+  first difference shows it.
 - **A recording whose checkpoints are missing or unreadable.** Nothing can be verified, so nothing is
   shown.
 
@@ -182,7 +188,9 @@ takes to support it.
   its build, the legal reading relied on with its weaknesses, and that the owner accepts the risk.
 - **FR-002**: Only a lawfully held copy MAY be studied, and only at rest. The work MUST NOT modify the
   binary, attach to or inject into a running game, or circumvent any protection or encryption. A
-  protected routine is recorded as unavailable.
+  protected routine is recorded as unavailable. Playing a recording in the unmodified game, by hand and
+  with nothing attached to it, and reading the screen is not covered by "at rest": the owner MAY do it,
+  before the record of FR-001 as after it.
 - **FR-003**: No decompiler output, no disassembly, no game file and no close transcription of any of
   them MAY enter this repository, which is public, nor any artifact, log, issue or pull request.
 - **FR-004**: The game's data file MAY be read by this engine only, from a location the owner
@@ -222,32 +230,36 @@ takes to support it.
 
 - **FR-014**: The work MUST proceed through these gates, in order. Each ends in a written result and a
   decision by the owner to go on, change course or stop, and no work of a later gate starts before.
+  One exception: the readings of FR-021 MAY be taken at any time on working recordings, because
+  broadcasts disappear. Nothing is built on them before the gate that needs them.
 
   | Gate | Question | Passed when |
   | --- | --- | --- |
   | G0 | Is there anything to work with? | The record of FR-001 exists; the binary's simulation code is readable without circumvention; the copy, its data file and an examination set of the same build, Windows recordings included, are held; their checkpoints decode |
-  | G1 | Do we understand the starting state? | From the recording alone, the first checkpoint is reproduced for every player of every examination recording |
+  | G1 | Do we understand the starting state? | From the recording and the data file of its build, the first checkpoint is reproduced for every player of every examination recording |
   | G2 | Can we follow an economy? | The first five minutes are reproduced on at least half of the set-aside recordings, and the cost so far allows an estimate of the whole |
   | G3 | Can we follow a fight? | At least half of the set-aside recordings are verified past their first unit lost in combat |
   | G4 | Can we follow a match? | The share SC-002 sets is verified to the end |
   | G5 | May it be published? | FR-016 is answered |
 
-- **FR-015**: Each gate MUST carry an effort limit fixed when the previous one is passed. Reaching the
-  limit without passing is itself a result and goes to the owner; it is never extended silently.
+- **FR-015**: Each gate MUST carry an effort limit fixed when the previous one is passed; the owner
+  fixes G0's, which has none before it. Reaching the limit without passing is itself a result and goes
+  to the owner; it is never extended silently.
 - **FR-016**: Before any result of this engine is shown to anyone but the owner, or any of its source
   is made public, the owner MUST rule on: the legal position, with professional advice recommended;
   whether the source may be public; where the engine runs, since the deployed service may not hold
-  the data file (FR-004); and the constitutional amendments this needs, at least for recomputation
-  (IV), intellectual property (X) and portability (XII).
+  the data file (FR-004); and the constitutional amendments this needs, at least for the engine's
+  language (II), recomputation (IV), intellectual property (X) and portability (XII).
 
 ### Calibration on broadcast matches
 
-- **FR-021**: A reading MAY be taken from a public broadcast of a match by watching it in the
-  platform's own player. Each reading MUST record the video, the position in it, the game clock shown,
-  the value, who read it and when. The pairing of a video with a recording MUST be shown by the
-  players, the date and the map, and by readings that agree with that recording's checkpoints; a
-  pairing with a disagreement is dropped, never adjusted. Nothing of the video itself, no image and
-  no sound, MAY be downloaded, kept or committed.
+- **FR-021**: A reading MAY be taken from a public broadcast of a match by watching it in the platform's
+  own player. Each reading MUST record the video, the position in it, the game clock shown, the value,
+  who read it and when. The pairing of a video with a recording MUST be shown by the players, the date
+  and the map, and by readings that agree with that recording's checkpoints; a pairing with a
+  disagreement is dropped, never adjusted. Only a reading taken at the instant of a checkpoint can agree
+  or disagree: between two checkpoints a stock may take any value. Nothing of the video itself, no image
+  and no sound, MAY be downloaded, kept or committed.
 - **FR-022**: The recordings of the examination set are third parties' matches. They MUST be fetched
   from the publisher only, as a fixed list chosen for a stated reason, never by following a player or
   on a schedule; MUST NOT exceed the 40 the owner approved on 2026-12-27; MUST be kept whole and out of
@@ -311,7 +323,8 @@ takes to support it.
 
 ## Out of Scope
 
-- Driving, reading or modifying a running game, and any use of CaptureAge's interface or credential.
+- Driving a running game by program, reading its memory or modifying it (FR-002 says what the owner may
+  do by hand), and any use of CaptureAge's interface or credential.
 - Approximating what cannot be simulated. An estimated fight is what the existing viewers do, and is
   not what this engine is for.
 - Computer players, custom scenarios, campaigns and restored games.

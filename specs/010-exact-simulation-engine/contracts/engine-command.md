@@ -1,0 +1,35 @@
+# Contract: the engine's command
+
+**Requirements**: FR-004, FR-009, FR-013; edge cases of the spec.
+
+One command, no server, no display, no network.
+
+```text
+engine simulate --recording PATH --data-file PATH --out PATH [--diagnose]
+```
+
+- The data file's place is given by the caller; the engine has no default and never searches for it.
+- The output is one line per checkpoint instant and per player, with the eleven words the engine
+  computed, then one closing line. A word the engine cannot compute yet is written `-`, never `0`, which
+  could agree by accident. Nothing in it carries a date, a path or a duration.
+- The same inputs give the same bytes.
+
+| Exit code | Meaning | Written |
+| --- | --- | --- |
+| 0 | simulated to the end of the recording | every checkpoint |
+| 10 | build not supported; the build is named | nothing |
+| 11 | data file missing, or not the one of that build | nothing |
+| 12 | kind of match refused: a player who is not human, a game type or mode other than the random map's, a restored game, more than one chapter. Read from the header, never from the map's name; the reason is named | nothing |
+| 13 | recording unreadable | nothing |
+| 20 | an order or mechanism the engine does not know; the simulation stops there | checkpoints before it, and the clock and kind in the closing line |
+
+An unknown order is never skipped.
+
+**`--diagnose`** is for working recordings while mechanisms are missing. An order whose kind the engine
+recognises but cannot carry out yet does not stop it: from there on, each word the order could change is
+written `-`, for each player it could change it for. Which words each kind of order can change is a table
+in the source, with its reason, and a kind missing from the table stops the run as above. The closing line
+says that the run was diagnostic. Without the option the engine never does this.
+
+A message never quotes a value of the data file, chat text or a
+player's name. A crash is a defect, never one of these codes.
