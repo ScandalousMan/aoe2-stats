@@ -14,7 +14,7 @@ recording. It shares no code with the engine.
 | `verified_until_ms` | world time of the last of them; absent if none |
 | `rests_on` | the `established` words |
 | `first_difference` | world time, player, word, expected, computed; the lowest player then word if several |
-| `run_by_word` | for each word, its own run from the start: a diagnosis, never a verified length |
+| `run_by_word` | for each word, its own run from the start, and where that run ends: world time, player, expected, computed (or `-`); the lowest player if several. A diagnosis, never a verified length |
 | `stopped` | the engine's exit code and closing line when it did not reach the end |
 
 Rules:

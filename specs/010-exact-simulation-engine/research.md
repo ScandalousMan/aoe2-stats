@@ -102,7 +102,8 @@ ADR 0003 read movement after gathering and production. That order cannot pass G1
 More than half of the commands before the first checkpoint are moves, so an engine without motion that
 stopped at the first order it cannot carry out would rarely reach that checkpoint. G1a is therefore measured
 with a diagnostic run, which goes on past such an order and marks what it could change as not
-computed ([contracts/engine-command.md](./contracts/engine-command.md)).
+computed ([contracts/engine-command.md](./contracts/engine-command.md)). A word lost that way is left to
+G1b: G1a may confirm fewer words than it lists.
 
 G1a is an internal marker, never a pass. ADR 0003 is corrected in the same change as this plan.
 
@@ -160,7 +161,7 @@ plan is written for the recommended answer:
   at a time; transcripts stay out of every repository.
 
 If the owner refuses the second point, the owner reads and dictates the behaviour descriptions, and
-the effort limits of G1 onward are set again.
+the limit proposed for G1 is revised before the owner rules on it.
 
 ## R9. Keeping the reading and the writing apart
 

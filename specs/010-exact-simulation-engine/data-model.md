@@ -12,7 +12,7 @@ unless the last column says public.
 | **Checkpoint** | sync index, world time, and for each player eleven words | read by the examiner, never by the engine (R10) | read from the recording |
 | **Word standing** | word number, meaning, `established` / `corroborated` / `not_established` / `constant`, evidence | only `established` words are named as what a verified length rests on | private; summary public in the gate result |
 | **Behaviour description** (FR-005) | see [contracts/behaviour-description.md](./contracts/behaviour-description.md) | written by a reader, used by a writer (R9) | `docs/behaviour/`, private |
-| **Broadcast reading** (FR-021) | match id, video address, position, game clock, quantity, value, reader, date | a pairing with one disagreement is dropped; no image or sound kept | private; count public |
+| **Broadcast reading** (FR-021) | match id, video address, position, game clock, quantity, value, whether it was read at a checkpoint's second, reader, date | only a reading at a checkpoint's second tests the pairing; a pairing with one disagreement is dropped; no image or sound kept | private; count public |
 | **Examination** | see [contracts/examination-report.md](./contracts/examination-report.md) | recomputable from recording, data file and engine version | private; summary public |
 | **Gate result** (FR-014) | see [contracts/gates.md](./contracts/gates.md) | ends in an owner decision with a date | `gates/`, public |
 

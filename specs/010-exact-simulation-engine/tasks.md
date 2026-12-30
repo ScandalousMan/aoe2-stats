@@ -45,7 +45,7 @@ read them; no session sees them (research R8).
 **writer** sees descriptions, published documents and examination reports, and never opens
 `~/dev/aoe2-decompiled`, where the decompiler's project and output live. One session never holds both
 roles, subagents included: a lead that has read a routine does not dispatch its writer. If the owner
-answers D2 with no, reader tasks become owner tasks and the G1 limit is set again.
+answers D2 with no, reader tasks become owner tasks and the limit proposed for G1 is revised before T1023.
 
 **The 13 `set-aside` recordings are opened by T1042 and by nothing else** (FR-007), checksums aside. A task that says
 "the working recordings" means the 24.
@@ -101,8 +101,8 @@ sheet.
       `tests/fixtures/replays/`, zipped ones included, by looking inside the archive. Plant one file per
       rule, each refused with its path and rule but without its content; plant the add-then-remove case;
       the repository as it stands passes. The tests build their plants at run time, or the check refuses
-      its own tests. The docstring states what it cannot see: a data-file value typed as a number, and a
-      paraphrase.
+      its own tests. The docstring states what it cannot see: a data-file value typed as a number, a
+      paraphrase, and an ignored file forced in, committed and pushed by one command.
 - [ ] T1006 After T1005. Run it where it can still help. In `.github/workflows/pr.yml`, a job of its own
       with no path filter, on the full range of the pull request. Its checkout needs the whole
       history (`fetch-depth: 0`); on a push to `main` the range is the push's own. In
@@ -197,8 +197,8 @@ stated.
       and mode, one of them unranked. Write the eleven words' standings to
       `~/dev/aoe2-engine/examination/word-standings.json` from research R3, as T1013 leaves it.
 - [ ] T1016 [US1] After T1002. Compare the owner's table with the expected checkpoints and write the
-      verdict in `~/dev/aoe2-engine/examination/e1.md`: follows, departs, or refused, in quickstart's
-      terms. If it departs, ask the owner for the spare recording before believing it.
+      verdict in `~/dev/aoe2-engine/examination/e1.md`: follows, departs, unclear or refused, in
+      quickstart's terms. If it is unclear, give the owner more instants to read before T1017. If it departs, ask the owner for the spare recording before believing it.
 - [ ] T1017 [US1] After T1016. Complete the draft `~/dev/aoe2-engine/docs/legal-record.md` (FR-001):
       E1's verdict and what it changes; question D2, whether an assistant may read decompiler output,
       which reaches its model provider, with the plan's recommendation and what a refusal costs; who
@@ -212,7 +212,7 @@ stated.
       and Gradle from their publishers, and Rust's `x86_64-apple-darwin` target through `rustup`, for
       T1024. The agent then checks the published checksums, installs them, and creates
       `~/dev/aoe2-decompiled` outside every repository and synchronised folder.
-- [ ] T1020 [US1] **Reader task.** After T1019 and T1007. A bounded look, one routine at a time, never an
+- [ ] T1020 [US1] **Reader task.** After T1019, T1007 and T1003. A bounded look, one routine at a time, never an
       analysis of the whole binary (research R7): is the step loop readable; how many of the simulation
       routines met are readable, unreadable or protected; does the arithmetic merge a multiplication and
       an addition (research R6). A protected routine is recorded as unavailable and left alone (FR-002).
@@ -261,7 +261,9 @@ and word 1 where nothing was gathered (research R4). A marker, never a pass.
 - [ ] T1027 [US1] **Reader task.** Describe, in `~/dev/aoe2-engine/docs/behaviour/`, one file each, in the
       form of [contracts/behaviour-description.md](./contracts/behaviour-description.md) (FR-005): the
       starting world and the order in which its objects are created and numbered; what queueing a unit
-      and placing a building do before the first checkpoint; how each of the eleven words is computed.
+      and placing a building do before the first checkpoint; how each of the eleven words is computed;
+      and, for each kind of order seen before the first checkpoint, which words it can change by then and
+      for whom, indirect effects included (a herd animal that changes owner when a unit comes near).
 - [ ] T1028 [US1] **Writer task.** After T1025, T1026 and T1027. Objects, players and map in
       `~/dev/aoe2-engine/engine/src/world/`, with the numbering described.
 - [ ] T1029 [US1] **Writer task.** After T1028. Queues, placements and their costs in
@@ -275,10 +277,11 @@ and word 1 where nothing was gathered (research R4). A marker, never a pass.
       in `~/dev/aoe2-engine/engine/src/main.rs`: the contract to the letter, no network, display or
       default path (FR-009), the same bytes twice (FR-013).
 - [ ] T1032 [US1] After T1031. Run the examiner on the working recordings, with `--diagnose`. For each
-      word of G1a that differs, the first difference says what to read or write next; a new mechanism is
+      word of G1a that differs, the end of its run in `run_by_word` says what to read
+      or write next; a new mechanism is
       a new description, by a reader, then its module, by a writer. Done when those words agree at the
-      first checkpoint for every player of the 24, or when what is left needs motion and the note in
-      `~/dev/aoe2-engine/docs/effort.md` shows why.
+      first checkpoint for every player of the 24, or when what is left needs motion, a word written `-`
+      because of a move included, and the note in `~/dev/aoe2-engine/docs/effort.md` shows why.
 
 **Checkpoint**: G1a reached. Record the days spent: it is the first real measure of cost.
 
@@ -333,8 +336,8 @@ and word 1 where nothing was gathered (research R4). A marker, never a pass.
 - [ ] T1043 [US1] After T1042. Write `specs/010-exact-simulation-engine/gates/G1.md`: the measure, the
       engine version, the number of gate runs, effort against the limit, the count and names of the
       mechanisms five minutes need, G2's estimate and proposed limit, what is unknown.
-- [ ] T1044 [US1] **Owner task (arbitration), gate G1.** Go on, change course or stop, in the owner's
-      words and dated, in G1's file.
+- [ ] T1044 [US1] **Owner task (arbitration), gate G1.** Go on, change course or stop, and G2's effort
+      limit if it goes on (FR-015), in the owner's words and dated, in G1's file.
 - [ ] T1045 [US1] After T1044. If the owner goes on, amend `specs/010-exact-simulation-engine/plan.md` by
       hand with G2 and append its tasks here; never re-run `/speckit-plan` or `/speckit-tasks`. If the
       owner stops, close the feature and update risk R14 in `docs/risks.md`. Either way, run
@@ -372,7 +375,7 @@ User Story 1's scenarios: 1 is T1010 and T1011; 2 is T1031 and T1042; 3 is T1011
 
 - **Start at once, in parallel**: T1001, T1004, T1005, T1007 and T1013. T1002 and T1003 are the owner's.
 - **Critical path of G0**: T1001, T1002, T1016, T1017, T1018, T1019, T1020, T1022, T1023. It waits on
-  the owner four times; the examiner is built meanwhile (T1008 to T1012, after T1007).
+  the owner four times, and T1020 also needs T1003; the examiner is built meanwhile (T1008 to T1012, after T1007).
 - **T1015** follows T1013 for the standings; its `origin` half waits for nothing.
 - **T1022** waits for every other task of phases 1 to 3, except those that a departing or refused E1, or
   a refused record, makes pointless; it names them.
