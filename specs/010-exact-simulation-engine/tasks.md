@@ -68,7 +68,7 @@ guarded before anything exists that could cross it.
 **Independent test**: a planted file is refused here; the private gate exits 0; the owner has the E1
 sheet.
 
-- [ ] T1001 [P] Prepare experiment E1 (research R2; quickstart, "Before G0 ends", step 3) in
+- [x] T1001 [P] Prepare experiment E1 (research R2; quickstart, "Before G0 ends", step 3) in
       `~/dev/aoe2-engine/examination/e1.md`. Choose two `working` recordings of about twenty minutes on
       ordinary maps, with fights, a first and a spare. Say which player to follow by colour or slot,
       never by name. List about a dozen instants at which to pause, the clocks of checkpoints spread
@@ -113,7 +113,7 @@ sheet.
       or inline. It runs in the repository the command targets, when that repository carries the script. The hook covers an
       agent's commands, not the owner's own. Extend its tests in `scripts/hooks/tests/`: both forms above, a
       push of a file added then removed, and the escape hatch, each refused.
-- [ ] T1007 [P] Give the private repository its working rules. `~/dev/aoe2-engine/CLAUDE.md`: the
+- [x] T1007 [P] Give the private repository its working rules. `~/dev/aoe2-engine/CLAUDE.md`: the
       section above, in short. `~/dev/aoe2-engine/scripts/gate.sh`: format, lint, types and tests of
       everything present, non-zero on any failure. `~/dev/aoe2-engine/.github/workflows/ci.yml`: runs it
       on Linux, on invented data only. `~/dev/aoe2-engine/.claude/`: an `implementer` agent whose
