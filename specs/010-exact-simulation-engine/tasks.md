@@ -103,7 +103,7 @@ sheet.
       the repository as it stands passes. The tests build their plants at run time, or the check refuses
       its own tests. The docstring states what it cannot see: a data-file value typed as a number, a
       paraphrase, and an ignored file forced in, committed and pushed by one command.
-- [ ] T1006 After T1005. Run it where it can still help. In `.github/workflows/pr.yml`, a job of its own
+- [x] T1006 After T1005. Run it where it can still help. In `.github/workflows/pr.yml`, a job of its own
       with no path filter, on the full range of the pull request. Its checkout needs the whole
       history (`fetch-depth: 0`); on a push to `main` the range is the push's own. In
       `scripts/hooks/git-preflight.sh`, since the workflow sees a file only once it is public. The hook

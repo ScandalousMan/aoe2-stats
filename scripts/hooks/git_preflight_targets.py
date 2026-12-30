@@ -1,5 +1,7 @@
 """Which repositories a Bash command will commit in or push from, for `git-preflight.sh` (T735).
 
+With `--words` it prints instead the words of the command, one per line (see `words`).
+
 Reads the PreToolUse payload on stdin and prints one line per `git commit` or `git push` the command
 carries: `<kind>\t<bypass>\t<directory>`, where kind is `commit` or `push`, bypass is `1` when that
 invocation carries the escape hatch, and directory is where git will run.
@@ -142,6 +144,21 @@ def _fallback(command: str, cwd: str) -> list[Target]:
     ]
 
 
+def words(command: str) -> list[str]:
+    """Every word of the command that could name what a push publishes (010 T1006).
+
+    The whole text is split, not the parsed refspecs, so that a push inside `bash -c` or behind a
+    command `shlex` cannot split still names its branch. A refspec counts by its source side. The
+    hook keeps the words that resolve to a commit, so a stray word only widens the check.
+    """
+    found = set()
+    for word in re.split(r"""[\s;&|()<>'"`=]+""", command):
+        source = word.lstrip("+").split(":", 1)[0]
+        if source:
+            found.add(source)
+    return sorted(found)
+
+
 def main() -> int:
     try:
         payload = json.load(sys.stdin)
@@ -150,6 +167,9 @@ def main() -> int:
     if not isinstance(payload, dict):
         return 0
     command = (payload.get("tool_input") or {}).get("command") or ""
+    if "--words" in sys.argv[1:]:
+        print("\n".join(words(command)))
+        return 0
     cwd = payload.get("cwd") or os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd()
     for target in targets(command, cwd):
         print(target.line())

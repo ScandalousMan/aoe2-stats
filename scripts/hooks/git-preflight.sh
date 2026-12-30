@@ -10,11 +10,31 @@
 # reimplemented a phase that had already merged. Both are mechanical, so both are checked here.
 #
 # Split by cost, deliberately:
-#   commit -> freshness only (~1 s). Cheap, and it is the check that would have saved a whole phase.
-#   push   -> the full suite (~45 s). Paid once per PR rather than once per task.
+#   commit -> the engine boundary (~10 s) and freshness (~1 s). Freshness is cheap, and it is the
+#             check that would have saved a whole phase.
+#   push   -> those, and the full suite (~45 s). Paid once per PR rather than once per task.
 #
-# Escape hatch: NO_GIT_PREFLIGHT=1 for the genuine exception (a deliberate WIP commit, a docs-only
-# branch where the suite is irrelevant). Use it consciously; it is not the default for a reason.
+# The engine boundary (010 T1006): a repository that carries `scripts/checks/engine_boundary.py` is
+# checked before every commit and push, because this repository is public and CI sees a file only
+# once it is published. The hook runs before the command, so it reads the working tree (which is what
+# `git add x && git commit` and `git commit -a` are about to record) and the commits `origin/main`
+# does not have: those of HEAD and, for a push, of every word of the command that names a commit,
+# of every local branch with `--all`/`--branches`, of every tag with `--tags`/`--follow-tags`, of
+# every ref with `--mirror`. Where `origin/main` or HEAD does not resolve, the whole history is read.
+# A refusal (exit 1) and a check that could not be made (exit 2) both block. NO escape hatch skips it.
+#
+# What it does not cover, beyond what the script's own docstring lists:
+#   - a push whose refs the command does not spell out: `push.default=matching`, a configured
+#     `remote.<name>.push` or `push.followTags`, an abbreviated option, a variable or a substitution;
+#   - a ref the command itself creates before pushing it, or a directory it creates and commits in;
+#   - a push of a tag that points at a file or a tree rather than a commit;
+#   - a repository, or a worktree on a branch, that does not carry the script;
+#   - the owner's own commands: this hook covers an agent's only;
+#   - a run past the hook's timeout in `.claude/settings.json`, which the harness does not block on.
+#
+# Escape hatch, for everything except the engine boundary: NO_GIT_PREFLIGHT=1 for the genuine
+# exception (a deliberate WIP commit, a docs-only branch where the suite is irrelevant). Use it
+# consciously; it is not the default for a reason.
 # Written inline (`NO_GIT_PREFLIGHT=1 git commit ...`) it is read from the command text, and applies
 # only to the git invocation it prefixes, exactly as the shell would scope it (T735).
 #
@@ -25,15 +45,70 @@
 # `git_preflight_targets.py` does the parsing; this file does the checking.
 set -uo pipefail
 
-[ "${NO_GIT_PREFLIGHT:-0}" = "1" ] && exit 0
 command -v git >/dev/null 2>&1 || exit 0
 command -v python3 >/dev/null 2>&1 || exit 0
 
 # The command the agent is about to run arrives as JSON on stdin.
 payload="$(cat 2>/dev/null || true)"
 [ -z "$payload" ] && exit 0
-targets="$(printf '%s' "$payload" | python3 "$(dirname "$0")/git_preflight_targets.py" 2>/dev/null)"
+parser="$(cd "$(dirname "$0")" && pwd)/git_preflight_targets.py"
+targets="$(printf '%s' "$payload" | python3 "$parser" 2>/dev/null)"
 [ -z "$targets" ] && exit 0
+
+# --- The engine boundary: before the escape hatch, which does not skip it -------------------------
+
+# pushed_commits <root>: the commits the words of a push name there.
+pushed_commits() {
+  printf '%s' "$payload" | python3 "$parser" --words 2>/dev/null | while IFS= read -r word; do
+    case "$word" in
+      --all | --branches) git -C "$1" for-each-ref --format='%(refname)' refs/heads ;;
+      --tags | --follow-tags) git -C "$1" for-each-ref --format='%(refname)' refs/tags ;;
+      --mirror) git -C "$1" for-each-ref --format='%(refname)' ;;
+      -*) ;;
+      *) printf '%s\n' "$word" ;;
+    esac
+  done | while IFS= read -r name; do
+    git -C "$1" rev-parse --verify --quiet "$name^{commit}" 2>/dev/null
+  done | grep -xE '[0-9a-f]{40,64}' | sort -u # `a..b` or `^a` resolves to more than a commit id
+}
+
+# boundary <directory> <is_push>: exit 2 with the reason if the repository there must not publish.
+boundary() {
+  local root script out sha
+  root="$(git -C "$1" rev-parse --show-toplevel 2>/dev/null)" || return 0
+  script="$root/scripts/checks/engine_boundary.py"
+  [ -f "$script" ] || return 0
+
+  local args=(--repo "$root" --worktree)
+  if git -C "$root" rev-parse --verify --quiet 'origin/main^{commit}' >/dev/null \
+    && git -C "$root" rev-parse --verify --quiet 'HEAD^{commit}' >/dev/null; then
+    args+=(--range origin/main..HEAD)
+    if [ "$2" = "1" ]; then
+      for sha in $(pushed_commits "$root"); do args+=(--range "origin/main..$sha"); done
+    fi
+  else
+    args+=(--history)
+  fi
+
+  if ! out="$(python3 "$script" "${args[@]}" 2>&1 </dev/null)"; then
+    {
+      echo "The engine boundary check refused $root (010 FR-003, FR-004)."
+      echo "Remove what it names, from the commits too if it is in one. NO_GIT_PREFLIGHT does not skip it."
+      printf '%s\n' "$out"
+    } >&2
+    return 2
+  fi
+}
+
+# Every target, bypassed ones included, once per directory, as a push if any of them is one.
+while IFS=$'\t' read -r kind directory; do
+  is_push=0
+  [ "$kind" = "push" ] && is_push=1
+  boundary "$directory" "$is_push" || exit 2
+done < <(printf '%s\n' "$targets" | awk -F'\t' '{ print $1 "\t" $3 }' \
+           | sort -r | awk -F'\t' '!seen[$2]++')
+
+[ "${NO_GIT_PREFLIGHT:-0}" = "1" ] && exit 0
 
 # macOS ships no `timeout`; without one the fetch below failed and freshness was never checked.
 with_timeout() {
