@@ -81,7 +81,7 @@ sheet.
       fill its table. Under an hour. "The game refuses the file" is an answer.
 - [ ] T1003 **Owner task (arbitration), D4.** Accept or change the effort limit research R12 proposes for
       G0 (FR-015). G1's is ruled in T1023.
-- [ ] T1004 [P] Take broadcast readings while the videos exist (FR-021). FR-014 allows this before its
+- [x] T1004 [P] Take broadcast readings while the videos exist (FR-021). FR-014 allows this before its
       gate, since a broadcast disappears from its platform within weeks (`docs/data-sources.md` §6, "A
       broadcast match, paired with its recording"), and FR-023 will need these readings long after. For
       each `working` recording whose broadcast is still online, read about ten instants spread over the
