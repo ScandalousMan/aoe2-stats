@@ -84,7 +84,7 @@ def test_a_technology_is_commanded_at_most_twice_and_repeats_are_kept() -> None:
         ("511523321", 2038, 932, 661, 199),
     ],
 )
-def test_move_and_interact_commands_often_carry_no_unit_id(
+def test_move_and_interact_commands_often_carry_no_object_id(
     recording: str, moves: int, empty_moves: int, interacts: int, empty_interacts: int
 ) -> None:
     commands = _payloads(recording, "units-commanded")
@@ -96,16 +96,14 @@ def test_move_and_interact_commands_often_carry_no_unit_id(
         assert (len(lists), sum(not ids for ids in lists)) == (total, empty)
 
 
-def test_which_command_classes_carry_unit_ids() -> None:
+def test_which_command_classes_carry_ids_in_unit_objects() -> None:
     carries: dict[str, set[bool]] = {}
     for recording in RECORDINGS:
         for command in _payloads(recording, "units-commanded"):
             carries.setdefault(command["command_class"], set()).add(bool(command["unit_objects"]))
-    never = {name for name, seen in carries.items() if seen == {False}}
     sometimes = {name for name, seen in carries.items() if seen == {True, False}}
     always = {name for name, seen in carries.items() if seen == {True}}
 
-    assert never == {"gatherpoint", "release", "back-to-work"}
     assert sometimes == {"move", "interact"}
     assert {"order", "formation", "stance", "patrol", "stop"} <= always
 
@@ -114,7 +112,7 @@ def test_which_command_classes_carry_unit_ids() -> None:
     ("recording", "with_ids", "several"),
     [("500546441", 3109, 2013), ("504695319", 1556, 910), ("511523321", 1708, 885)],
 )
-def test_move_interact_and_order_ids_often_name_several_units(
+def test_move_interact_and_order_ids_often_name_several_objects(
     recording: str, with_ids: int, several: int
 ) -> None:
     sizes = [
@@ -123,6 +121,48 @@ def test_move_interact_and_order_ids_often_name_several_units(
         if c["command_class"] in ("move", "interact", "order") and c["unit_objects"]
     ]
     assert (len(sizes), sum(n > 1 for n in sizes)) == (with_ids, several)
+
+
+@pytest.mark.parametrize("recording", RECORDINGS)
+def test_an_interact_or_order_list_can_name_only_producing_buildings(recording: str) -> None:
+    producing = {
+        obj
+        for kind in ("unit-queued", "research-queued", "research-repeated")
+        for order in _payloads(recording, kind)
+        for obj in order["building_objects"]
+    }
+    commands = _payloads(recording, "units-commanded")
+    for command_class in ("interact", "order"):
+        assert any(
+            c["unit_objects"] and set(c["unit_objects"]) <= producing
+            for c in commands
+            if c["command_class"] == command_class
+        )
+
+
+@pytest.mark.parametrize(
+    ("command_class", "field"),
+    [
+        ("gatherpoint", "building_objects"),
+        ("back-to-work", "building_objects"),
+        ("release", "container_objects"),
+    ],
+)
+def test_every_building_or_container_command_names_an_object(
+    command_class: str, field: str
+) -> None:
+    for recording in RECORDINGS:
+        lists = [
+            c[field]
+            for c in _payloads(recording, "units-commanded")
+            if c["command_class"] == command_class
+        ]
+        assert lists
+        assert all(lists)
+
+
+def test_the_recordings_hold_no_unit_cancellation_event() -> None:
+    assert [r for r in RECORDINGS if _payloads(r, "unit-unqueued")] == []
 
 
 def _objects_named(event: dict[str, Any]) -> set[int]:
