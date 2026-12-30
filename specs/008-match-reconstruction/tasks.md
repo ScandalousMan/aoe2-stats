@@ -515,13 +515,13 @@ estimates are published meanwhile and are not this phase's draft.
 
 ## Phase 9: Closing (plan phase 9)
 
-- [ ] T960 [P] Move the outside-world measurements of research R1, R2, R5, R15 and R16 into
+- [x] T960 [P] Move the outside-world measurements of research R1, R2, R5, R15 and R16 into
       `docs/data-sources.md` §2, each under a test that asserts it over the committed recordings
       (research R13): commands naming several buildings, refused commands kept in the recording, empty
       unit-id lists and which command classes carry ids, deletions naming unseen objects, orders naming
       the base unit. `specs/008-match-reconstruction/research.md` stays their record of origin and is
       not edited to match.
-- [ ] T961 [P] Record the reconstruction's rule risk and the estimates' reading risk in
+- [x] T961 [P] Record the reconstruction's rule risk and the estimates' reading risk in
       `docs/risks.md`, cross-referenced to the registry and to the register.
 - [ ] T962 Run phases 1, 2 and 11 and the closing of [quickstart.md](./quickstart.md), record that the
       paused tasks stay open by the owner's decision of 2026-12-27, and run

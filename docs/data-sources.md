@@ -488,6 +488,53 @@ README describes, and whether a later patch keeps the mark.
 **What the answer decides.** The arrival of an age is read, not estimated. The announcement says
 nothing about which other queued items the game executed.
 
+### Settled: what a recording's commands name, and what they leave out
+
+Measured on three committed recordings: 500546441 and 504695319 (build 180059) and 511523321 (build
+185872), through the canonical goldens the pinned engine and this repository's adapter produce from
+them. `tests/test_recording_command_measurements.py` asserts every number below except those of the
+last paragraph, which `packages/knowledge/tests/test_orders_name_base_unit.py` asserts. Those
+tests, not this section, are the evidence.
+
+**A queue command can name several buildings.**
+
+| Recording | Queue commands | Naming one building | Naming two to seven |
+| --------- | -------------- | ------------------- | ------------------- |
+| 500546441 | 899            | 173                 | 726                 |
+| 504695319 | 810            | 545                 | 265                 |
+| 511523321 | 410            | 187                 | 223                 |
+
+How the game spreads the command's amount over the buildings it names is not known.
+
+**A research command is not proof of a research.** A technology is researched once,
+yet 32 times a participant commanded the same technology twice (never more): 25 pairs less than a
+second apart and 7 more than a second apart, the widest at 864 s and 1,590 s (500546441, player 1,
+technology 213). Five of the 32 are age-ups. The recording therefore holds commands that did not
+each produce a research. Which command of a pair took effect, and why the other did not (refused, or
+cancelled in between), is not established.
+
+**Many move and interact commands carry no unit id.** Why is not known.
+
+| Recording | `move` with an empty unit list | `interact` with an empty unit list | `move`, `interact` and `order` with ids that name several units |
+| --------- | ------------------------------ | ---------------------------------- | --------------------------------------------------------------- |
+| 500546441 | 3,032 of 5,272                 | 510 of 1,135                       | 2,013 of 3,109                                                  |
+| 504695319 | 1,985 of 2,827                 | 432 of 1,096                       | 910 of 1,556                                                    |
+| 511523321 | 932 of 2,038                   | 199 of 661                         | 885 of 1,708                                                    |
+
+Unit ids are not confined to those three command classes: `formation`, `stance`, `patrol` and `stop`
+commands, among others, always carry them in these recordings. `gatherpoint`, `release` and
+`back-to-work` commands never carry a unit id in the canonical stream.
+
+**Most deletions name an object nothing named before.** Of 82 deletions across the three recordings,
+60 name an object that no earlier event names, earlier deletions aside; 20 name an object the same
+participant had targeted with an `interact`; and 2 name an object seen before as a commanded unit or
+a producing building.
+
+**A queue order names the line's base unit after an upgrade.** Across 24 unit-upgrade researches,
+the researching participant never orders the upgraded unit, before or after. For example, 500546441
+player 1 researched Crossbowman at 1,078 s and afterwards sent 167 queue commands for the Archer and
+none for the Crossbowman. So an order does not say which stage of the line it produces.
+
 ### Publication delay: distribution
 
 The single observation this section used to carry — 33 min after match end, one sample — is not a

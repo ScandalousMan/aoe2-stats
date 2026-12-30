@@ -25,6 +25,8 @@ _FIXTURES_ROOT = Path(__file__).resolve().parents[3] / "tests" / "fixtures" / "r
 
 _GOLDENS = sorted(_FIXTURES_ROOT.glob("AgeIIDE_Replay_*.canonical.json"))
 
+_MEASURED = ("500546441", "504695319", "511523321")
+
 
 @dataclass(frozen=True)
 class _Upgrade:
@@ -111,6 +113,23 @@ def test_no_upgrade_research_is_followed_by_an_order_of_the_upgraded_unit(
         if u.upgraded_unit in u.later_orders
     ]
     assert offenders == []
+
+
+def test_the_measured_recordings_hold_24_upgrades_and_no_order_names_an_upgraded_unit(
+    upgrades: list[_Upgrade],
+) -> None:
+    """T960: the numbers `docs/data-sources.md` §2 states, over the three recordings it names."""
+    measured = [u for u in upgrades if any(r in u.recording for r in _MEASURED)]
+    assert len(measured) == 24
+    assert [u for u in measured if u.upgraded_unit in u.later_orders + u.earlier_orders] == []
+    (crossbow,) = [
+        u
+        for u in measured
+        if "500546441" in u.recording and u.participant == 1 and u.technology_id == 100
+    ]
+    assert round(crossbow.clock_ms / 1_000) == 1078
+    assert crossbow.upgraded_unit == 24  # Crossbowman
+    assert crossbow.later_orders.count(4) == 167  # Archer
 
 
 def test_goldens_hold_upgrades_followed_by_base_line_orders(upgrades: list[_Upgrade]) -> None:
