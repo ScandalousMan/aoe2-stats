@@ -13,7 +13,7 @@ The paused data of the shape below are not published. What engine 1 publishes (F
 
 | Datum | Path | Instance |
 | --- | --- | --- |
-| `participant.age_reached` | `participants[].ages_reached.*` | a mapping `{ "2": 0 }` from the age to its clock, one entry per announcement; absent when none was announced |
+| `participant.age_reached` | `participants[].ages_reached.*` | a mapping `{ "2": 0 }` from the age to its clock, one entry per announcement that can be labelled, none after a participant's first unlabelled one (FR-042); absent when there is none |
 | `participant.stock_total` | `participants[].stock_totals.*` | a mapping `{ "8684": 0 }` from the checkpoint's clock to the total |
 | `reconstruction.proven_state` | `reconstructed["reconstruction.proven_state"]` | `{ "participant": 1, "state": "age", "entity": 2, "value": 0, "settled_by": [ "…" ], "effects": [] }`: `state` is `age`, `building` or `technology`, `entity` the age or the knowledge base's id, `value` the clock by which it was there at the latest, and `settled_by` one proof rule with its order |
 
@@ -148,8 +148,10 @@ seen interval ends before it starts (`interval-ordered`), and no key has two ins
 
 ### Contradicted knowledge (added 2026-12-28, T998)
 
-The game's announcement of an age is the recording's word; a proven age is the knowledge base's
-reading of an order. When they disagree, the knowledge base is wrong.
+The clock of the game's announcement is the recording's word. The age it names is not: it is read
+from the participant's clicks (canonical-events-amendment.md). A proven age is the knowledge base's
+reading of an order. When the two disagree, the contradiction points at the knowledge row but does not
+prove it wrong (amended 2026-12-29).
 
 - **Detection** covers every order, not only the earliest that proves a state. An order whose P1
   reading is age N is contradicted when its clock is before that participant's announcement of age N
@@ -164,8 +166,11 @@ reading of an order. When they disagree, the knowledge base is wrong.
   earliest announcement that contradicts it. Rule 1 exempts the key and refuses any other shape.
 - **Signal.** The analyzer logs one warning per entry, with the build and the entry's entity and
   ages, and no participant.
-- **Limit.** Without a contradicting announcement nothing is detected: a wrong row can still be
-  published from a match in which no announcement contradicts it.
+- **Limits.** Without a contradicting announcement nothing is detected: a wrong row can still be
+  published from a match in which no announcement contradicts it. An announcement recorded late would
+  withdraw a sound row for the match. Withdrawal is by id: a same-named entity with another id keeps
+  its proofs. The game is assumed never to announce one age twice: a repeat that follows the
+  next age's click would be read as that next age.
 
 ## Estimates are not in this block
 

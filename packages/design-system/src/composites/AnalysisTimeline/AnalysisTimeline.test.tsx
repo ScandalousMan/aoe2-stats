@@ -611,7 +611,7 @@ describe('AnalysisTimeline, the proven values (§11)', () => {
     it('says that a click has no announced arrival', () => {
       renderProven(age({}))
       expect(listItems('Age ups')).toEqual([
-        'Feudal Age ordered — 6:41No arrival announced in this recording',
+        'Feudal Age ordered — 6:41No arrival could be read in this recording',
       ])
     })
 
@@ -1000,7 +1000,7 @@ describe('AnalysisTimeline, the proven values (§11)', () => {
     for (const sentence of [
       'Unknown. This recording has no readable resource checkpoint.',
       'Starting resources: unknown',
-      'No arrival announced in this recording',
+      'No arrival could be read in this recording',
       'Unknown. No order in this recording proves a building.',
       'Unknown. No order in this recording proves a technology.',
       'This player gave no unit or research order from a building in this recording.',

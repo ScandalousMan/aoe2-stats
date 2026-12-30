@@ -13,10 +13,10 @@ P1 is read only from a snapshot that carries a prerequisites table. Those withou
 ones, whose age requirements no recording check covers; one states a requirement that a
 recording contradicts.
 
-The game's announcement of an age outranks the knowledge base. An order whose P1 reading is an age
-is contradicted when it comes before its participant's announcement of that age or of a lower one.
-Its entity then proves nothing by P1, P5, P6 or P7, for anyone, in the whole match, and is
-reported. P2 stays: the order states that building itself.
+An announcement's clock is the recording's word, and outranks the knowledge base. An order whose
+P1 reading is an age is contradicted when it comes before its participant's announcement of that age
+or of a lower one. Its entity then proves nothing by P1, P5, P6 or P7, for anyone, in the whole
+match, and is reported. P2 stays: the order states that building itself.
 
 A proof holds at its order's clock and says nothing later. A question the knowledge base cannot
 answer without the match state, or answers with a gap, proves nothing. One state is published

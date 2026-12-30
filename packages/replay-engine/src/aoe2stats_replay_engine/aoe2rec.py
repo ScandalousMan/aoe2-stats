@@ -449,6 +449,7 @@ def _reported(
     accounting = Accounting()
     yield from canonical_events(parsed, accounting, recording=data)
     report.checkpoints_stopped_at_ms = accounting.checkpoints_stopped_at_ms
+    report.unlabelled_ages = accounting.unlabelled_ages
 
 
 def _parse_or_raise(data: bytes) -> Mapping[str, object]:

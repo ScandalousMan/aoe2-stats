@@ -114,7 +114,8 @@ def test_the_match_is_published_without_the_false_proof_and_says_why(
         assert state["settled_by"][0]["facts"]["order_entity"] != _ENTITY
     warnings = [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING]
     assert warnings == [
-        "contradicted knowledge withdrawn: build 180059, unit 74, claimed age 3, announced age 2"
+        "knowledge row to check, its proofs withdrawn: build 180059, unit 74, claimed age 3, "
+        "announced age 2"
     ]
 
 

@@ -305,7 +305,7 @@ function AgeUpList({ items, proven }: { items: AgeUpEventData[]; proven: boolean
                   </div>
                 )}
                 {unannounced && (
-                  <div className={UNKNOWN_LINE}>No arrival announced in this recording</div>
+                  <div className={UNKNOWN_LINE}>No arrival could be read in this recording</div>
                 )}
                 {proof && (
                   <>

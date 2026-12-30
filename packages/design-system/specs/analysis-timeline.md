@@ -535,14 +535,14 @@ line. A fact the document does not carry has no line, except the second one, as 
 | ------------------------ | ------------------------ | ---------------------------------------------------------- |
 | The click                | `age_up_commands`        | `<Age name>` ordered — `<m:ss>` (§3.1, unchanged)          |
 | The arrival, announced   | `ages_reached`           | Reached — `<m:ss>`, announced by the game                  |
-| The arrival, unannounced | a click and no such key  | No arrival announced in this recording                     |
+| The arrival, not read    | a click and no such key  | No arrival could be read in this recording                 |
 | The proof                | `proven_state`, kind age | There by `<m:ss>` at the latest, then a proof line (§11.4) |
 
-- A clicked age with no announcement always shows the unannounced line. It is not worded "not reached":
-  a recording that stops early announces nothing after it stops.
+- A clicked age with no arrival in the document always shows that line: the recording announced none,
+  or none that could be read. It is not worded "not reached": a recording may stop before the arrival.
 - An age that has a proof and no click has a row too. Its first line is `<Age name>` alone. It shows no
-  unannounced line, since there was no click to follow.
-- An age with neither a click, an announcement nor a proof has no row.
+  arrival line, since there was no click to follow.
+- An age with neither a click, an arrival nor a proof has no row.
 - A proof of the Dark Age (age 1) is not shown: every participant is at or past it, so it says nothing.
 - An announced age keeps its proof line. The two never merge: one is the time, the other a limit.
 - Rows are ordered by the earliest clock each one shows.
@@ -737,7 +737,7 @@ The inset is what ties a proof to its row in a still image.
 | List labels                                                               | as today: `text-sm`, `semibold`                 | `text-secondary` |
 | Notes, `ProvenanceNote`, proof lines, "Named by" lines                    | `type-supporting`, `text-xs`                    | `text-secondary` |
 | Row first lines, "Reached", "There by", `StartingResourcesLine`           | `type-body`, `text-sm`                          | `text-primary`   |
-| "No arrival announced…", "Unknown…", the empty sentences, "Unknown" cells | `type-supporting`, `text-sm`                    | `text-secondary` |
+| "No arrival could be read…", "Unknown…", the empty sentences, "Unknown" cells | `type-supporting`, `text-sm`                    | `text-secondary` |
 | Every clock, total and resource figure                                    | `type-numeric`, at the size and ink of its line | inherited        |
 | Object numbers and unnamed ids                                            | `type-identifier`                               | by the role      |
 | A rule id in the fallbacks                                                | `type-machine`                                  | inherited        |
@@ -825,7 +825,7 @@ corrects that sentence, on its own lines, in the change that ships the second ca
 
 - [ ] In `ProvenValues`, the announced age shows three facts in order: "ordered", "Reached — … announced
       by the game", "There by … at the latest", the last two inset under the first.
-- [ ] In `ProvenAgeStates`, the clicked and unannounced row reads "No arrival announced in this
+- [ ] In `ProvenAgeStates`, the clicked row with no arrival reads "No arrival could be read in this
       recording". The words "not reached" appear nowhere.
 - [ ] In `ProvenAgeStates`, the row with no click shows the age's name alone on its first line, and no
       "ordered".

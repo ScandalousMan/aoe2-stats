@@ -304,6 +304,12 @@ def build_document(
     document["reconstructed"] = reconstructed_block(reconstructed.proven)
     if report.checkpoints_stopped_at_ms is not None:
         document["stock_checkpoints_stopped_at_ms"] = report.checkpoints_stopped_at_ms
+    if report.unlabelled_ages:
+        _LOGGER.warning(
+            "age announcements left unread: build %s, count %s",
+            _recording_build(events),
+            report.unlabelled_ages,
+        )
     if reconstructed.contradicted:
         _record_contradicted(document, reconstructed.contradicted, _recording_build(events))
     document["inferred"] = _inferred_block(episodes)
@@ -371,12 +377,14 @@ def _add_engine1(document: dict[str, Any], events: Sequence[CanonicalEvent]) -> 
 def _record_contradicted(
     document: dict[str, Any], contradicted: Sequence[Contradicted], build: int | None
 ) -> None:
-    """Publish the knowledge rows an announcement contradicts, and warn of each: the row is wrong
-    and somebody has to correct it. The warning names no participant."""
+    """Publish the knowledge rows an announcement contradicts, and warn of each: a contradiction
+    points at the row without proving it wrong, so somebody has to check it. The warning names no
+    participant."""
     document["contradicted_knowledge"] = [dataclasses.asdict(entry) for entry in contradicted]
     for entry in contradicted:
         _LOGGER.warning(
-            "contradicted knowledge withdrawn: build %s, %s %s, claimed age %s, announced age %s",
+            "knowledge row to check, its proofs withdrawn: build %s, %s %s, claimed age %s, "
+            "announced age %s",
             build,
             entry.entity_kind,
             entry.entity,

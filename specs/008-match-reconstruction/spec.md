@@ -399,7 +399,7 @@ announced, every proven state names the order that proves it, and no value carri
 3. **Given** a player who placed a building from which nothing was ordered and which nothing else
    proves, **When** it is analysed, **Then** it is shown as placed, never as built.
 4. **Given** an age-up clicked and never announced before the recording ends, **When** it is analysed,
-   **Then** it is shown as clicked, with no arrival announced in this recording.
+   **Then** it is shown as clicked, with no arrival read in this recording.
 5. **Given** a chat message written by a player to look like an announcement, **When** it is analysed,
    **Then** it yields no arrival.
 6. **Given** any moment of the match, **When** unspent resources are shown, **Then** they are the
@@ -582,7 +582,9 @@ announced, every proven state names the order that proves it, and no value carri
   exceeds the time it existed; no age-up arrives before its click; no order is attributed after its
   participant resigned; the military share never exceeds the total.
   **Amended 2026-12-28 (owner's ruling).** An age proof that the game's own announcement contradicts
-  is a wrong knowledge row, not a wrong recording. It no longer refuses the document. Before the
+  no longer refuses the document. The contradiction points at the knowledge row and does not prove it
+  wrong (amended 2026-12-29): the announcement's clock is the recording's word, while its age is read
+  from the participant's clicks (FR-042). Before the
   invariants run, every proof the knowledge base gives for an order of that entity is withdrawn from
   the whole match, for every participant, and the document records the contradiction. What the
   recording itself states stands. The invariant stays, over what is left, and every other invariant
@@ -720,6 +722,12 @@ announced, every proven state names the order that proves it, and no value carri
   published as `observed` beside the click and never computed. An announcement counts only when it
   carries the mark the game puts on its own messages, names a participant, and follows that
   participant's click of that age. The recogniser MUST NOT depend on the language of the recording.
+  **Amended 2026-12-29.** The age is not in the announcement: it is the participant's one click still
+  awaiting one. An announcement that meets two or more such clicks cannot be labelled, since a player
+  can click an age only after reaching the one before. It publishes no arrival and is counted, and
+  from it on nothing more is labelled for that participant, whatever is clicked later, since
+  announcements may still be owed: each later marked message of theirs is counted too. The arrivals
+  labelled before it stand. The ages concerned show as clicked with no arrival.
 - **FR-043**: From each order, the system MUST publish what it proves at the latest by then: the age,
   the producing building named, and the buildings and technologies the ordered thing requires. Each
   proven state MUST carry the earliest order that proves it and the rule. It is worded "there by",

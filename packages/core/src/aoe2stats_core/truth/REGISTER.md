@@ -483,8 +483,8 @@ Read directly from the recording.
 ### `event.age_reached.age`
 
 - status: planned
-- source: the age of the participant's earliest click not yet announced, stated when the game's own announcement is met in the chat stream
-- method: emitted by the adapter in place of the announcement's chat event; the age is the technology named by that click, and the message text is never read for it or kept (FR-042, FR-046)
+- source: the age of the participant's one click not yet announced, stated when the game's own announcement is met in the chat stream
+- method: emitted by the adapter in place of the announcement's chat event; the age is the technology named by that click, an announcement that meets two or more clicks yields no event, nor does any later one of that participant, and the message text is never read for it or kept (FR-042, FR-046)
 - requires knowledge: none
 - depends on: `event.research_queued.technology_id`
 - validation: packages/replay-engine/tests/test_age_reached.py
@@ -540,10 +540,10 @@ Read directly from the recording.
 
 - status: published
 - source: the game's own announcement in the recording's chat stream that a participant reached an age
-- method: the clock of a chat operation that carries the mark the game puts on its own messages, names its sender, and follows that participant's click of an age not yet announced; the age is that of the earliest such click; the message text is never read or kept, and the time is never computed (FR-042, FR-046)
+- method: the clock of a chat operation that carries the mark the game puts on its own messages, names its sender, and follows that participant's click of an age not yet announced; the age is that of the one such click, and an announcement that meets two or more states no arrival, and nor does any later one of that participant; the message text is never read or kept, and the time is never computed (FR-042, FR-046)
 - engine: 1
 - document path: `participants[].ages_reached.*`
-- non-claim: an arrival is stated only where the recording carries an announcement: the absence of one does not show that the age was not reached, since a recording covers only what its recorder saw; that no player can write the mark is not established
+- non-claim: an arrival is stated only where the recording carries an announcement: the absence of one does not show that the age was not reached, since a recording covers only what its recorder saw, and an announcement that cannot be told apart from a missing one is not stated, nor any later one of that participant; that the game never announces one age twice is assumed, and a repeat could be read as the next age; that no player can write the mark is not established
 - requires knowledge: none
 - depends on: `participant.age_up_commands`, `event.clock_ms`, `event.participant`, `event.age_reached.age`
 - validation: feature 008 golden canonical streams, age-reached events (contracts/canonical-events-amendment.md)

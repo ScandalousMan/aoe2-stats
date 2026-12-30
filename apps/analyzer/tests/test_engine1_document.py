@@ -285,4 +285,7 @@ def test_engine_1_keeps_the_analysis_within_twice_its_time() -> None:
 
 
 def test_a_stream_report_starts_with_nothing_stopped() -> None:
-    assert dataclasses.asdict(StreamReport()) == {"checkpoints_stopped_at_ms": None}
+    assert dataclasses.asdict(StreamReport()) == {
+        "checkpoints_stopped_at_ms": None,
+        "unlabelled_ages": 0,
+    }

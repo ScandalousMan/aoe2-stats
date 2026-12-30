@@ -36,16 +36,17 @@ No silent drop (FR-019) and the accounting
 Every operation is exactly one of: a `Sync` (consumed for the clock), a `Viewlock` (a camera
 position, no intent), the `Pregame` that opens a chapter (the recording's framing, no intent; T672),
 an operation that yields one event, or an operation deliberately dropped for
-one of four named reasons. `Accounting` counts each reason as it happens, so that
+one of five named reasons. `Accounting` counts each reason as it happens, so that
 
     events + syncs + viewlocks + pregames + collapsed + after_exit + unseated + unknown_operation
-        == operations
+        + unlabelled_ages == operations
 
 is an equation a test can check rather than an assurance:
 
 - `collapsed`: a repeated research or resignation (FR-018);
 - `after_exit`: an action by a participant who has already resigned;
 - `unseated`: an action naming a `player_id` that is no seated slot;
+- `unlabelled_ages`: an age announcement whose age cannot be told (below);
 - `unknown_operation`: a top-level operation kind this module has no case for — a wheel upgrade
   or a patch that adds one, never seen in either committed recording. `undecoded` is not used
   here: it requires a participant (line below), and an operation kind nothing here has a case for
@@ -62,8 +63,15 @@ The game announces an age in the chat stream. A chat operation is an announcemen
 `messageAGP` field begins `@#N<player_id,N`, N being the sender and no digit following, and that
 participant has an age-up click before it that is not yet announced. A click is an age-up
 `research-queued` event this module emitted, so a repeated click of one age counts once. The age is
-that of the earliest such click, in click order; the message text is not read for it. Any other chat
-operation stays `chat`, a marked one with no click before it included.
+that of the one click awaiting its announcement; the message text is not read for it. Any other chat
+operation stays `chat`, a marked one with no click before it included, except as below.
+
+A player can click an age only after reaching the one before, so an announcement that meets two or
+more clicks awaiting theirs says that one announcement is missing or late, and which age this one
+names cannot be told. It yields no event, neither `age-reached` nor `chat`, and is counted as
+`unlabelled_ages`. Announcements may then still be owed for the clicks it met, so nothing more is
+labelled for that participant: every later marked message of theirs is counted the same way,
+whatever is clicked afterwards. The arrivals labelled before it stand.
 
 Stock checkpoints (008 FR-045)
 ------------------------------
@@ -222,6 +230,9 @@ class Accounting:
     # A top-level operation kind this module has no case for (FR-019): never an abort, and never a
     # guess at a participant for a shape nothing here has established.
     unknown_operation: int = 0
+    # Announcements that cannot be labelled: the first of a participant to meet several clicked ages
+    # awaiting one, and every later marked message of that participant.
+    unlabelled_ages: int = 0
     # Every action operation naming a seated participant, before collapse and before the exit rule.
     # It is a measurement, not a drop reason, so it is left out of equality and of the equation.
     # The timeline's published `actions` figure is this count, which no event stream can supply.
@@ -233,20 +244,28 @@ class Accounting:
 
 class _Exits:
     """What is carried across operations besides the clock: the two first-occurrence rules, the
-    exit rule, and the clicked ages awaiting their announcement."""
+    exit rule, the clicked ages awaiting their announcement and who can no longer be labelled."""
 
     def __init__(self) -> None:
         self._researched: set[tuple[int, int]] = set()
         self._resigned: set[int] = set()
         self._unannounced: dict[int, list[str]] = {}
+        self._unlabellable: set[int] = set()
 
     def clicked_age(self, participant: int, age: str) -> None:
         self._unannounced.setdefault(participant, []).append(age)
 
-    def announce_age(self, participant: int) -> str | None:
-        """The age of the participant's earliest click not yet announced, now announced."""
-        ages = self._unannounced.get(participant)
-        return ages.pop(0) if ages else None
+    def expects_announcement(self, participant: int) -> bool:
+        """Whether a marked message of the participant's is an announcement."""
+        return participant in self._unannounced or participant in self._unlabellable
+
+    def take_announced_age(self, participant: int) -> str | None:
+        """The age the expected announcement names, or `None` when it cannot be told."""
+        pending = self._unannounced.pop(participant, [])
+        if participant in self._unlabellable or len(pending) > 1:
+            self._unlabellable.add(participant)
+            return None
+        return pending[0]
 
     def has_exited(self, participant: int) -> bool:
         return participant in self._resigned
@@ -724,7 +743,11 @@ def canonical_events(
                 tally.unseated += 1
             elif state.has_exited(sender):
                 tally.after_exit += 1
-            elif marked and (age := state.announce_age(sender)) is not None:
+            elif marked and state.expects_announcement(sender):
+                age = state.take_announced_age(sender)
+                if age is None:
+                    tally.unlabelled_ages += 1
+                    continue
                 yield CanonicalEvent(
                     clock_ms=clock,
                     kind=EventKind.AGE_REACHED,
