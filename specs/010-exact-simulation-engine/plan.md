@@ -108,7 +108,7 @@ specs/010-exact-simulation-engine/
 │   └── gates.md                   # gate results and their thresholds in recordings
 ├── gates/                         # one public result per gate, written when it is run
 ├── checklists/
-└── tasks.md                       # /speckit-tasks, not created here
+└── tasks.md                       # G0 and G1 only
 ```
 
 ### Source code: this repository
@@ -116,7 +116,8 @@ specs/010-exact-simulation-engine/
 ```text
 scripts/checks/engine_boundary.py             # NEW: refuses tracked files that cross FR-003 and FR-004
 scripts/checks/tests/test_engine_boundary.py  # NEW: planted files, each refused
-.github/workflows/pr.yml                      # runs it
+.github/workflows/pr.yml                      # runs it on every pull request
+scripts/hooks/git-preflight.sh                # runs it before a commit, while the file is still private
 scripts/research/009-native-simulation/tests/ # words 2, 6 and 10 on the committed recordings
 docs/data-sources.md                          # §2, once that test exists
 ```
