@@ -65,9 +65,10 @@ The order is chosen so that the cheapest failure comes first.
 2. **Build the examiner before the engine.** It decodes checkpoints, compares every quantity for every
    player and names the first difference. It must fail on a tampered recording.
 3. **Read the code from the outside in**: the starting state, the step loop and the order in which
-   things happen in it, the random generator and who draws from it, then gathering and production,
-   then movement, then combat. Names of classes and commands survive in the binary (feature 009) and
-   are the way in.
+   things happen in it, the random generator and who draws from it, then movement, then gathering and
+   production, then combat. (Corrected 2026-12-30: movement came after production, but units have
+   already moved by the first checkpoint; 010, research R4.) Names of classes and commands survive in
+   the binary (feature 009) and are the way in.
 4. **Describe, then write.** Each mechanism is written down as behaviour in our own words. The
    simulation is written from that description.
 5. **Let the checkpoints decide.** The first difference says when, for whom and in which quantity. The
@@ -75,7 +76,9 @@ The order is chosen so that the cheapest failure comes first.
 6. **Stop at each gate** (010, FR-014) and put the cost to the owner.
 
 Two technical risks dominate. The Mac copy runs on another processor family than the Windows clients
-most recordings come from, so the last bit of a calculation may differ. And movement of groups is
+most recordings come from, so the last bit of a calculation may differ. The Mac
+version reportedly has no crossplay with Windows, so nothing shows that the two agree; playing such a
+recording in the Mac game is the first test of it (010, research R2). And movement of groups is
 where a tiny error spreads to everything else.
 
 ## Consequences
