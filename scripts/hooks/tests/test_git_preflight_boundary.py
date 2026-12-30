@@ -12,6 +12,8 @@ import json
 import os
 import shutil
 import subprocess
+import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -348,3 +350,82 @@ def test_a_repository_without_the_script_is_not_checked_from_elsewhere(
     (plain / GAME_FILE).write_text("x\n")
     result = _run(f"git -C {plain} commit -m x", places["elsewhere"])
     assert result.returncode == 0, result.stderr
+
+
+@pytest.fixture
+def tree(template: Path, tmp_path: Path) -> Path:
+    """`r` and `a/b/c` hold a refused untracked file, `clean` none; `else` is no repository."""
+    for name in ("r", "a/b/c", "clean"):
+        shutil.copytree(template, tmp_path / name)
+        if name != "clean":
+            (tmp_path / name / GAME_FILE).write_text("x\n")
+    (tmp_path / "else").mkdir()
+    return tmp_path
+
+
+# The repository is spelled relative to a directory that the command moves to first.
+@pytest.mark.parametrize(
+    "command",
+    [
+        "cd {top} && time git -C r commit -m x",
+        "cd {top} && if true; then git -C r commit -m x; fi",
+        "cd {top} && for d in r; do git -C $d commit -m x; done",
+        "cd {top} && D=r && cd $D && git commit -m x",
+        "cd .. && time git -C r push",
+        "cd {top} && git --git-dir=r/.git --work-tree=r commit -m x",
+        "cd {top} && GIT_DIR=r/.git git commit -m x",
+        "bash -c 'cd {top} && cd r && git commit -m x'",
+        "bash -c 'cd {top} && git -C r commit -m x'",
+        "bash -c 'cd {top} && cd a && cd b && git -C c commit -m x'",
+        "cd {top} && time git -C ./a/./b/c commit -m x",
+    ],
+)
+def test_a_directory_relative_to_an_earlier_cd_is_checked(tree: Path, command: str):
+    _assert_refused(_run(command.replace("{top}", str(tree)), tree / "else"), "game-file")
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "cd {top} && time git -C clean commit -m x",
+        "bash -c 'cd {top} && cd clean && git push origin HEAD'",
+    ],
+)
+def test_a_clean_repository_relative_to_an_earlier_cd_passes(tree: Path, command: str):
+    result = _run(command.replace("{top}", str(tree)), tree / "else")
+    assert result.returncode == 0, result.stderr
+
+
+def _boundary(command: str, cwd: Path) -> list[str]:
+    payload = {"tool_input": {"command": command}, "cwd": str(cwd)}
+    done = subprocess.run(
+        [sys.executable, str(HOOK.parent / "git_preflight_targets.py"), "--boundary"],
+        input=json.dumps(payload),
+        env=_environment(),
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=20,
+    )
+    return done.stdout.splitlines()
+
+
+def test_a_long_commit_message_is_searched_quickly(tree: Path):
+    words = [f"word{n}" for n in range(4000)]
+    words += [".", "..", "../..", "/", "~", "a", "b", "c", "r", "scripts", "checks", "else"] * 50
+    command = f"git commit -m '{' '.join(words)}'"
+    started = time.monotonic()
+    lines = _boundary(command, tree / "r")
+    assert time.monotonic() - started < 5
+    assert lines[0] == "commit"
+    assert "!" not in lines
+    assert str((tree / "a" / "b" / "c").resolve()) in lines
+
+
+def test_a_search_that_cannot_be_completed_refuses(tmp_path: Path):
+    # Two links to the folder itself: every chain of the two names is another directory.
+    for name in ("p", "q"):
+        (tmp_path / name).symlink_to(".")
+    result = _run("git commit -m 'p q'", tmp_path)
+    assert result.returncode == 2
+    assert "too many directories" in result.stderr

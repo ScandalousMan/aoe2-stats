@@ -9,9 +9,10 @@ Rules, each reported as `path: rule`, never with the content that broke it:
 - `recording`: a recorded game outside `tests/fixtures/replays/`;
 - `unreadable-archive`: an archive that cannot be opened here, so cannot be cleared.
 
-Zip, tar, gzip, bzip2 and xz archives are opened, nested ones too, and every rule applies to what
-they hold, the name a gzip header records included. Bytes of a tar or compressed stream that are
-left unread, other than zero padding, make it `unreadable-archive`.
+Zip, tar, gzip, bzip2 and xz archives are opened, nested ones too, and every rule applies to the
+files they hold. Names are read for every tar member and its link target, every zip entry, and the
+name a gzip header records. Bytes of a tar or compressed stream that are left unread, other than
+zero padding, and data under an entry that is not a regular file, make it `unreadable-archive`.
 
 `decompiler-name` applies to content, file paths and archive member names; in a shown path the name
 is replaced by `<generated-name>`. The list of names is finite. `<addr>` is 6 to 16 hex digits, a
@@ -22,17 +23,25 @@ digit among them:
   temporaries `<type>Var<n>` and stack slots `<type>Stack_<hex>`, the type being one letter after
   up to four `p` or `a`; `local_<hex>` with a digit, `local_res<hex>`; `param_<n>`;
   `stack0x<8 hex>`; `unaff_`, `extraout_`, `in_stack_`, `in_register_`; registers `in_<reg>`
-  for x86 and arm64; `undefined<1 to 8>`; `CONCAT`, `SEXT`, `ZEXT` before two digits or
-  more; `SUB<nn>(`, `CARRY<n>(`, `SCARRY<n>(`, `SBORROW<n>(`.
+  (below); `undefined<1 to 8>`; `CONCAT`, `SEXT`, `ZEXT` before two digits or more; `SUB<nn>(`,
+  `CARRY<n>(`, `SCARRY<n>(`, `SBORROW<n>(`.
 - IDA: `sub_`, `j_sub_`, `loc_`, `locret_`, `off_`, `byte_`, `word_`, `dword_`, `qword_`,
   `unk_`, `stru_`, `asc_`, `algn_`, `jpt_`, `def_` before `<addr>`; `nullsub_<n>`.
 - Binary Ninja: `sub_<addr>`, `data_<addr>`.
 - radare2 and rizin: `fcn.<addr>`, `loc.<addr>`, `var_<hex>h`, `arg_<hex>h`.
 
-Spellings let through on purpose, because ordinary code writes them: `param_<n>` as a bound SQL
-parameter (after `:`, within `%(` and `)s`, as a quoted mapping key or subscript); `data_` and
-`s_` followed by 6 or 8 digits that read as a date; the registers `in_s3`, `in_v1`, `in_v2`,
-`in_h1` to `in_h3`, `in_q1` to `in_q4` and `in_lr`.
+The registers `<reg>` of `in_<reg>` are these and no others. x86: `AX` to `DX`, `SI`, `DI`, `BP`,
+`SP`, alone or after `R` or `E`; `AL` to `DL`, `AH` to `DH`; `R8` to `R15`, with `D`, `W` or `B`;
+`XMM<n>`, `YMM<n>`, `ZMM<n>`, `MM0` to `MM7`; `CS`, `DS`, `ES`, `SS`, `FS`, `GS`, `FS_OFFSET`,
+`GS_OFFSET`; `CF`, `ZF`, `SF`, `OF`, `PF`, `NG`, `ZR`, `CY`, `OV`. arm64: `x`, `w`, `d`, `s`,
+`q`, `v`, `h`, `b` numbered 0 to 31; `sp`, `xzr`, `wzr`, `tpidr_el0`, `tpidrro_el0`, `fpcr`,
+`fpsr`, `nzcv`.
+
+Spellings let through on purpose, because ordinary code writes them: `param_<n>`, split or not, as
+a bound SQL parameter (after `:`, within `%(` and `)s`, as a quoted mapping key, escaped as in
+JSON or not, or a quoted subscript); 6 or 8 digits starting with 19 or 20, read as a date, after
+`s_` or an IDA or Binary Ninja prefix; the registers `in_s3`, `in_v1`, `in_v2`, `in_h1` to
+`in_h3` and `in_q1` to `in_q4`.
 
 The tracked files (the index) are always read. Each option adds to them:
 
@@ -217,7 +226,7 @@ ADDRESS_PREFIX = re.compile(
 STRING_PREFIX = re.compile(rb"(?<![A-Za-z0-9])s_[^\s\"'`/\\]{0,80}\Z")
 DATE = re.compile(rb"_(?:19|20)[0-9]{4}(?:[0-9]{2})?\Z")
 
-PARAMETER = re.compile(rb"param_(?<![A-Za-z0-9_]param_)[0-9]+((?:_[0-9]+)*)" + _END)
+PARAMETER = re.compile(rb"param_(?<![A-Za-z0-9_]param_)[0-9]+(?:_[0-9]+)*" + _END)
 MAPPING_COLON = re.compile(rb"\s*:")
 
 
@@ -226,6 +235,8 @@ def _is_bound_parameter(data: bytes, start: int, end: int) -> bool:
     before, after = data[max(0, start - 2) : start], data[end : end + 1]
     if before.endswith(b":") or (before == b"%(" and data[end : end + 2] == b")s"):
         return True
+    if before == b'\\"' and data[end : end + 2] == before:  # a key in escaped JSON
+        return MAPPING_COLON.match(data, end + 2) is not None
     if before[-1:] not in (b"'", b'"') or after != before[-1:]:
         return False
     subscript = before[:1] == b"[" and data[end + 1 : end + 2] == b"]"
@@ -245,14 +256,15 @@ def generated_names(data: bytes) -> Iterator[tuple[int, int]]:
                     yield prefix.start(), found.end()
     if b"param_" in data:
         for found in PARAMETER.finditer(data):
-            # A split parameter (a second number) is never a bind name.
-            if found[1] or not _is_bound_parameter(data, *found.span()):
+            # SQL writes the split form too: an expanded `IN` numbers its binds a second time.
+            if not _is_bound_parameter(data, *found.span()):
                 yield found.span()
     for found in ADDRESS_TAIL.finditer(data):
         at, end = found.span()
         date = DATE.match(found[0])
         prefix = ADDRESS_PREFIX.search(data, max(0, at - 12), at)
-        if prefix and not (date and prefix[0] == b"data"):
+        # IDA and Binary Ninja prefixes are lowercase; Ghidra's are not.
+        if prefix and not (date and prefix[0].islower()):
             yield prefix.start(), end
         elif not date and end - at > 8:
             label = STRING_PREFIX.search(data, max(0, at - 84), at)
@@ -492,10 +504,9 @@ class Inspection:
         yield from self._member(self.path, self.path, data, 0)
 
     def _member(self, shown: str, name: str, data: bytes, depth: int) -> Iterator[tuple[str, str]]:
-        for rule in (*path_rules(name, self.recordings_allowed), *content_rules(data)):
+        for rule in content_rules(data):
             yield shown, rule
-        if has_generated_name(os.fsencode(name)):
-            yield shown, "decompiler-name"
+        yield from self._named(shown, name)
         try:
             yield from self._unpack(shown, name, data, depth)
         except CannotCheck:
@@ -503,6 +514,13 @@ class Inspection:
         except Exception:
             # Truncated, encrypted, unknown method, too deep, too large: not cleared.
             yield shown, "unreadable-archive"
+
+    def _named(self, shown: str, name: str) -> Iterator[tuple[str, str]]:
+        """The rules a name breaks by itself."""
+        for rule in path_rules(name, self.recordings_allowed):
+            yield shown, rule
+        if has_generated_name(os.fsencode(name)):
+            yield shown, "decompiler-name"
 
     def _unpack(self, shown: str, name: str, data: bytes, depth: int) -> Iterator[tuple[str, str]]:
         suffix = PurePosixPath(name.lower()).suffix
@@ -532,8 +550,9 @@ class Inspection:
                 for info in archive.infolist():
                     member = info.filename
                     if info.is_dir():
-                        if has_generated_name(os.fsencode(member)):
-                            yield f"{shown}!{member}", "decompiler-name"
+                        yield from self._named(f"{shown}!{member}", member)
+                        if info.file_size:
+                            yield f"{shown}!{member}", "unreadable-archive"
                         continue
                     with archive.open(info) as stream:
                         inner = stream.read(self._left() + 1)
@@ -565,10 +584,7 @@ class Inspection:
         stem = pure.stem if pure.suffix.lower() in {".gz", ".xz", ".bz2"} else pure.name
         # The name a gzip header keeps is what `gunzip -N` restores.
         for member in filter(None, recorded):
-            for rule in path_rules(member, self.recordings_allowed):
-                yield f"{shown}!{member}", rule
-            if has_generated_name(os.fsencode(member)):
-                yield f"{shown}!{member}", "decompiler-name"
+            yield from self._named(f"{shown}!{member}", member)
         if is_tar_header(inner):
             yield from self._tar(shown, inner, depth)
         else:
@@ -578,9 +594,12 @@ class Inspection:
         with tarfile.open(fileobj=io.BytesIO(data), mode="r:") as archive:
             for info in archive:
                 member = f"{shown}!{info.name}"
+                if info.linkname:
+                    yield from self._named(member, info.linkname)
                 if not info.isfile():
-                    if has_generated_name(os.fsencode(info.name)):
-                        yield member, "decompiler-name"
+                    yield from self._named(member, info.name)
+                    if info.size:
+                        yield member, "unreadable-archive"
                     continue
                 stream = archive.extractfile(info)
                 assert stream is not None

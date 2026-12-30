@@ -265,6 +265,48 @@ def test_innocent_spellings_pass(text: str) -> None:
     assert list(boundary.Inspection("notes.md").findings(text.encode())) == []
 
 
+SPLIT = PARAM + "_1"
+
+BOUND = {
+    "split bind name": f"id IN (:{SPLIT}, :{PARAM}_2)",
+    "split printf bind name": f"WHERE id IN (%({SPLIT})s)",
+    "split parameters mapping": f"{{'{SPLIT}': 5}}",
+    "escaped json": f'"{{\\"{PARAM}\\": 5}}"',
+    "escaped json, split": f'"{{\\"{SPLIT}\\": 5}}"',
+    "dated lowercase names": " ".join(
+        f"{prefix}_{date}"
+        for prefix in ("sub", "loc", "off", "byte", "word", "dword", "def", "j_sub")
+        for date in ("202612", "20261230")
+    ),
+}
+
+
+@pytest.mark.parametrize("text", BOUND.values(), ids=BOUND.keys())
+def test_more_spellings_of_ordinary_code_pass(text: str) -> None:
+    import scripts.checks.engine_boundary as boundary
+
+    assert list(boundary.Inspection("notes.md").findings(text.encode())) == []
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        SPLIT,
+        f"int {SPLIT};",
+        f"'{SPLIT}'",
+        f'\\"{PARAM}\\"',
+        "FUN" + "_20261230",
+        "DAT" + "_20261230",
+        "sub" + "_00401000",
+        "in_" + "x1",
+    ],
+)
+def test_the_relief_is_no_wider_than_those_spellings(text: str) -> None:
+    import scripts.checks.engine_boundary as boundary
+
+    assert list(boundary.Inspection("notes.md").findings(text.encode()))
+
+
 @pytest.mark.parametrize("text", [PARAM, f"int {PARAM};", f"'{PARAM}'", f"f({PARAM})s"])
 def test_the_bare_parameter_name_is_still_refused(text: str) -> None:
     import scripts.checks.engine_boundary as boundary
@@ -439,6 +481,89 @@ def test_a_whole_archive_passes(plant: tuple[str, bytes]) -> None:
 
     path, data = plant
     assert list(boundary.Inspection(path).findings(data)) == []
+
+
+def tar_member(
+    name: str, kind: bytes, data: bytes = b"", target: str = "", form: int = tarfile.PAX_FORMAT
+) -> bytes:
+    buffer = io.BytesIO()
+    with tarfile.open(fileobj=buffer, mode="w", format=form) as archive:
+        info = tarfile.TarInfo(name)
+        info.type, info.size, info.linkname = kind, len(data), target
+        archive.addfile(info, io.BytesIO(data) if data else None)
+    return buffer.getvalue()
+
+
+KINDS = {
+    "hard link": tarfile.LNKTYPE,
+    "symlink": tarfile.SYMTYPE,
+    "directory": tarfile.DIRTYPE,
+    "fifo": tarfile.FIFOTYPE,
+    "unknown type": b"Z",
+}
+
+
+@pytest.mark.parametrize("kind", KINDS.values(), ids=KINDS.keys())
+def test_every_tar_member_name_is_read(kind: bytes) -> None:
+    import scripts.checks.engine_boundary as boundary
+
+    data = tar_member(HIDDEN, kind, target="other")
+    assert (f"a.tar!{HIDDEN}", "recording") in boundary.Inspection("a.tar").findings(data)
+
+
+@pytest.mark.parametrize("kind", KINDS.values(), ids=KINDS.keys())
+def test_data_under_a_member_that_is_no_file_is_not_cleared(kind: bytes) -> None:
+    import scripts.checks.engine_boundary as boundary
+
+    data = tar_member("a.txt", kind, BODY.ljust(600, b"."), target="other")
+    rules = [rule for _, rule in boundary.Inspection("a.tar").findings(data)]
+    assert "unreadable-archive" in rules
+
+
+@pytest.mark.parametrize("target", [HIDDEN, f"{ROUTINE}.c"], ids=["recording", "generated"])
+def test_a_link_target_is_read(target: str) -> None:
+    import scripts.checks.engine_boundary as boundary
+
+    data = tar_member("link", tarfile.SYMTYPE, target=target)
+    assert list(boundary.Inspection("a.tar").findings(data))
+
+
+def test_a_zip_directory_entry_is_read_too() -> None:
+    import scripts.checks.engine_boundary as boundary
+
+    found = list(boundary.Inspection("a.zip").findings(zipped(f"{HIDDEN}/", BODY)))
+    assert (f"a.zip!{HIDDEN}/", "recording") in found
+    assert (f"a.zip!{HIDDEN}/", "unreadable-archive") in found
+
+
+@pytest.mark.parametrize("form", [tarfile.USTAR_FORMAT, tarfile.PAX_FORMAT, tarfile.GNU_FORMAT])
+def test_links_and_folders_of_an_ordinary_tar_pass(form: int) -> None:
+    import scripts.checks.engine_boundary as boundary
+
+    buffer = io.BytesIO()
+    with tarfile.open(fileobj=buffer, mode="w", format=form) as archive:
+        for name, kind, target in (
+            ("folder", tarfile.DIRTYPE, ""),
+            ("folder/" + "long" * 20, tarfile.REGTYPE, ""),
+            ("hard", tarfile.LNKTYPE, "folder/" + "long" * 20),
+            ("soft", tarfile.SYMTYPE, "folder"),
+        ):
+            info = tarfile.TarInfo(name)
+            info.type, info.linkname = kind, target
+            archive.addfile(info)
+    assert list(boundary.Inspection("a.tar").findings(buffer.getvalue())) == []
+
+
+@pytest.mark.parametrize("form", ["tar", "tar.gz"])
+def test_an_archive_git_makes_passes(repo: Path, tmp_path: Path, form: str) -> None:
+    import scripts.checks.engine_boundary as boundary
+
+    write(repo, "folder/" + "long" * 40, b"x" * 700)
+    (repo / "soft").symlink_to("folder")
+    commit(repo)
+    out = tmp_path / f"a.{form}"
+    git(repo, "archive", f"--format={form}", f"--output={out}", "HEAD")
+    assert list(boundary.Inspection(out.name).findings(out.read_bytes())) == []
 
 
 def test_recordings_are_allowed_in_the_fixtures(repo: Path) -> None:

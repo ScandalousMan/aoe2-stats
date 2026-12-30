@@ -25,8 +25,9 @@
 #
 # When it runs: the command holds a word named `git` and later a word `commit` or `push`, or the
 # parser below finds one. Where it looks: the payload's `cwd`, the directories that parser finds,
-# and every word of the command that names an existing directory. All of them, so it may check a
-# repository the command only mentions.
+# and every directory a word of the command names from one of these or from one so found. All of
+# them, so it may check a repository the command only mentions. A search too large to complete is
+# refused.
 #
 # What it does not cover, beyond what the script's own docstring lists:
 #   - a directory that is neither `cwd` nor spelled in the command: held by a variable set earlier,
@@ -105,7 +106,7 @@ boundary() {
   fi
 }
 
-# `push` or `commit`, then one candidate directory a line: reduced to repository roots, each once.
+# `push` or `commit`, then one repository root a line, and `!` if the search was not completed.
 # Git's own variables are dropped for this part, so that each directory answers for itself.
 (
   unset GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR
@@ -113,6 +114,13 @@ boundary() {
   [ -z "$candidates" ] && exit 0
   is_push=0
   [ "${candidates%%$'\n'*}" = "push" ] && is_push=1
+  if [ "${candidates##*$'\n'}" = "!" ]; then
+    {
+      echo "The engine boundary check could not be made: the command names too many directories to"
+      echo "search (010 FR-003). Shorten it, for instance with the commit message in a file (-F)."
+    } >&2
+    exit 2
+  fi
   while IFS= read -r root; do
     boundary "$root" "$is_push" || exit 2
   done < <(printf '%s\n' "$candidates" | tail -n +2 | while IFS= read -r directory; do
