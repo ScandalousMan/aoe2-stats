@@ -14,21 +14,30 @@
 #             check that would have saved a whole phase.
 #   push   -> those, and the full suite (~45 s). Paid once per PR rather than once per task.
 #
-# The engine boundary (010 T1006): a repository that carries `scripts/checks/engine_boundary.py` is
-# checked before every commit and push, because this repository is public and CI sees a file only
-# once it is published. The hook runs before the command, so it reads the working tree (which is what
-# `git add x && git commit` and `git commit -a` are about to record) and the commits `origin/main`
-# does not have: those of HEAD and, for a push, of every word of the command that names a commit,
-# of every local branch with `--all`/`--branches`, of every tag with `--tags`/`--follow-tags`, of
-# every ref with `--mirror`. Where `origin/main` or HEAD does not resolve, the whole history is read.
+# The engine boundary (010 T1006): this repository is public and CI sees a file only once it is
+# published, so a repository that carries `scripts/checks/engine_boundary.py` is checked here first.
+# The hook runs before the command: it reads the working tree, which `git add x && git commit` and
+# `git commit -a` are about to record, and the commits `origin/main` does not have, those of HEAD
+# and, for a push, of every word of the command that names a commit (`--all`, `--branches`, a
+# refspec with no source or with `*`: every local branch; `--tags`, `--follow-tags`: every tag;
+# `--mirror`: every ref). Where `origin/main` or HEAD does not resolve, the whole history is read.
 # A refusal (exit 1) and a check that could not be made (exit 2) both block. NO escape hatch skips it.
 #
+# When it runs: the command holds a word named `git` and later a word `commit` or `push`, or the
+# parser below finds one. Where it looks: the payload's `cwd`, the directories that parser finds,
+# and every word of the command that names an existing directory. All of them, so it may check a
+# repository the command only mentions.
+#
 # What it does not cover, beyond what the script's own docstring lists:
+#   - a directory that is neither `cwd` nor spelled in the command: held by a variable set earlier,
+#     computed, matched by a glob, or created by the command itself;
+#   - git behind an alias, a function, a variable or a script;
 #   - a push whose refs the command does not spell out: `push.default=matching`, a configured
 #     `remote.<name>.push` or `push.followTags`, an abbreviated option, a variable or a substitution;
-#   - a ref the command itself creates before pushing it, or a directory it creates and commits in;
+#   - a ref the command itself creates before pushing it;
 #   - a push of a tag that points at a file or a tree rather than a commit;
 #   - a repository, or a worktree on a branch, that does not carry the script;
+#   - a machine where `git` or `python3` is missing, or where the parser itself fails;
 #   - the owner's own commands: this hook covers an agent's only;
 #   - a run past the hook's timeout in `.claude/settings.json`, which the harness does not block on.
 #
@@ -38,8 +47,8 @@
 # Written inline (`NO_GIT_PREFLIGHT=1 git commit ...`) it is read from the command text, and applies
 # only to the git invocation it prefixes, exactly as the shell would scope it (T735).
 #
-# Where it looks: the repository each `git commit`/`git push` will act on — the payload's `cwd`
-# followed through any `cd` and `git -C` in the command — not CLAUDE_PROJECT_DIR. From a
+# Where the other checks look: the repository each `git commit`/`git push` will act on —
+# the payload's `cwd` followed through any `cd` and `git -C` in the command — not CLAUDE_PROJECT_DIR. From a
 # `.claude/worktrees/<name>` session the project directory is the main checkout, and on 2026-10-17
 # that checked whatever branch the main checkout had and refused every commit of a fresh worktree.
 # `git_preflight_targets.py` does the parsing; this file does the checking.
@@ -52,9 +61,6 @@ command -v python3 >/dev/null 2>&1 || exit 0
 payload="$(cat 2>/dev/null || true)"
 [ -z "$payload" ] && exit 0
 parser="$(cd "$(dirname "$0")" && pwd)/git_preflight_targets.py"
-targets="$(printf '%s' "$payload" | python3 "$parser" 2>/dev/null)"
-[ -z "$targets" ] && exit 0
-
 # --- The engine boundary: before the escape hatch, which does not skip it -------------------------
 
 # pushed_commits <root>: the commits the words of a push name there.
@@ -74,8 +80,7 @@ pushed_commits() {
 
 # boundary <directory> <is_push>: exit 2 with the reason if the repository there must not publish.
 boundary() {
-  local root script out sha
-  root="$(git -C "$1" rev-parse --show-toplevel 2>/dev/null)" || return 0
+  local root="$1" script out sha
   script="$root/scripts/checks/engine_boundary.py"
   [ -f "$script" ] || return 0
 
@@ -100,13 +105,23 @@ boundary() {
   fi
 }
 
-# Every target, bypassed ones included, once per directory, as a push if any of them is one.
-while IFS=$'\t' read -r kind directory; do
+# `push` or `commit`, then one candidate directory a line: reduced to repository roots, each once.
+# Git's own variables are dropped for this part, so that each directory answers for itself.
+(
+  unset GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR
+  candidates="$(printf '%s' "$payload" | python3 "$parser" --boundary 2>/dev/null)"
+  [ -z "$candidates" ] && exit 0
   is_push=0
-  [ "$kind" = "push" ] && is_push=1
-  boundary "$directory" "$is_push" || exit 2
-done < <(printf '%s\n' "$targets" | awk -F'\t' '{ print $1 "\t" $3 }' \
-           | sort -r | awk -F'\t' '!seen[$2]++')
+  [ "${candidates%%$'\n'*}" = "push" ] && is_push=1
+  while IFS= read -r root; do
+    boundary "$root" "$is_push" || exit 2
+  done < <(printf '%s\n' "$candidates" | tail -n +2 | while IFS= read -r directory; do
+             git -C "$directory" rev-parse --show-toplevel 2>/dev/null
+           done | sort -u)
+) || exit 2
+
+targets="$(printf '%s' "$payload" | python3 "$parser" 2>/dev/null)"
+[ -z "$targets" ] && exit 0
 
 [ "${NO_GIT_PREFLIGHT:-0}" = "1" ] && exit 0
 

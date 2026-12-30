@@ -10,7 +10,29 @@ Rules, each reported as `path: rule`, never with the content that broke it:
 - `unreadable-archive`: an archive that cannot be opened here, so cannot be cleared.
 
 Zip, tar, gzip, bzip2 and xz archives are opened, nested ones too, and every rule applies to what
-they hold.
+they hold, the name a gzip header records included. Bytes of a tar or compressed stream that are
+left unread, other than zero padding, make it `unreadable-archive`.
+
+`decompiler-name` applies to content, file paths and archive member names; in a shown path the name
+is replaced by `<generated-name>`. The list of names is finite. `<addr>` is 6 to 16 hex digits, a
+digit among them:
+
+- Ghidra: `FUN_`, `LAB_`, `DAT_`, `PTR_`, `UNK_`, `SUB_`, `EXT_`, `switchD_` before `<addr>`;
+  `r0x<addr>`; string labels `s_<text>_<addr>` (8 digits or more); `caseD_<hex>`;
+  temporaries `<type>Var<n>` and stack slots `<type>Stack_<hex>`, the type being one letter after
+  up to four `p` or `a`; `local_<hex>` with a digit, `local_res<hex>`; `param_<n>`;
+  `stack0x<8 hex>`; `unaff_`, `extraout_`, `in_stack_`, `in_register_`; registers `in_<reg>`
+  for x86 and arm64; `undefined<1 to 8>`; `CONCAT`, `SEXT`, `ZEXT` before two digits or
+  more; `SUB<nn>(`, `CARRY<n>(`, `SCARRY<n>(`, `SBORROW<n>(`.
+- IDA: `sub_`, `j_sub_`, `loc_`, `locret_`, `off_`, `byte_`, `word_`, `dword_`, `qword_`,
+  `unk_`, `stru_`, `asc_`, `algn_`, `jpt_`, `def_` before `<addr>`; `nullsub_<n>`.
+- Binary Ninja: `sub_<addr>`, `data_<addr>`.
+- radare2 and rizin: `fcn.<addr>`, `loc.<addr>`, `var_<hex>h`, `arg_<hex>h`.
+
+Spellings let through on purpose, because ordinary code writes them: `param_<n>` as a bound SQL
+parameter (after `:`, within `%(` and `)s`, as a quoted mapping key or subscript); `data_` and
+`s_` followed by 6 or 8 digits that read as a date; the registers `in_s3`, `in_v1`, `in_v2`,
+`in_h1` to `in_h3`, `in_q1` to `in_q4` and `in_lr`.
 
 The tracked files (the index) are always read. Each option adds to them:
 
@@ -26,8 +48,10 @@ caller must treat 2 as a refusal.
 What it cannot see:
 
 - a value of the data file typed as a number, in code, JSON or prose;
-- a paraphrase or a transcription of a routine that keeps none of the generated names, and a
-  disassembly listing that carries none;
+- a paraphrase or a transcription of a routine that keeps none of the names the list above
+  matches (`local_a`, or IDA's `v1` and `a1`, for instance), and a disassembly listing with none;
+- what a zip holds beyond what its directory lists, and a tar without the `ustar` mark whose
+  first header is damaged;
 - an ignored file forced in, committed and pushed by one command: a hook runs before the command,
   when the file is not there yet;
 - a recording or a game file under another extension, and content encoded or encrypted as text;
@@ -41,7 +65,6 @@ from __future__ import annotations
 
 import argparse
 import bz2
-import gzip
 import hashlib
 import io
 import lzma
@@ -52,9 +75,9 @@ import subprocess
 import sys
 import tarfile
 import zipfile
+import zlib
 from collections.abc import Iterator
 from pathlib import Path, PurePosixPath
-from typing import IO
 
 RECORDINGS_HOME = "tests/fixtures/replays/"
 
@@ -114,6 +137,9 @@ EXECUTABLE_MAGIC = (
     b"dex\n0",
 )
 ZIP_MAGIC = (b"PK\x03\x04", b"PK\x05\x06", b"PK\x07\x08")
+GZIP_MAGIC = b"\x1f\x8b"
+XZ_MAGIC = b"\xfd7zXZ\x00"
+COMPRESSED_MAGIC = (GZIP_MAGIC, XZ_MAGIC, b"BZh")
 UNSUPPORTED_MAGIC = (
     b"7z\xbc\xaf\x27\x1c",
     b"Rar!\x1a\x07",
@@ -128,52 +154,154 @@ UNSUPPORTED_SUFFIXES = frozenset([".7z", ".rar", ".zst", ".lz4", ".cab", ".pkg",
 MAX_DEPTH = 5
 MAX_UNPACKED_BYTES = 512 * 1024 * 1024
 
-# Names a decompiler generates, as (literal, pattern). Each pattern starts with its literal and runs
-# only where the literal occurs: one alternation over every blob took most of a minute.
+# Names a decompiler generates; the module docstring lists them. Each pattern starts with a literal,
+# which `re` scans for quickly, and looks behind it afterwards: one alternation over every blob took
+# most of a minute.
 _ADDRESS = rb"(?=[a-fA-F]*[0-9])[0-9a-fA-F]{6,16}(?![A-Za-z0-9])"
 _END = rb"(?![A-Za-z0-9_])"
+_NOT_IN_A_WORD = rb"[A-Za-z0-9_]"
 
 
-def _named(literal: bytes, tail: bytes, before: bytes = rb"[A-Za-z0-9_]") -> tuple[bytes, bytes]:
+def _named(literal: bytes, tail: bytes, before: bytes = _NOT_IN_A_WORD) -> tuple[bytes, bytes]:
     """`literal` then `tail`, where no character of `before` precedes the literal."""
-    return literal, literal + rb"(?<!" + before + literal + rb")" + tail
+    escaped = re.escape(literal)
+    return literal, escaped + rb"(?<!" + before + escaped + rb")" + tail
 
+
+_X86_REGISTERS = (
+    rb"(?:[RE]?(?:AX|BX|CX|DX|SI|DI|BP|SP)|[ABCD][LH]|R(?:[89]|1[0-5])[DWB]?"
+    rb"|[XYZ]MM[0-9]+(?:_[A-Za-z0-9]+)?|MM[0-7]|[FG]S_OFFSET|[CDESFG]S|[CSZOP]F|NG|ZR|CY|OV)"
+)
+_ARM64_REGISTERS = (
+    rb"(?!(?:s3|v[12]|h[1-3]|q[1-4])(?![0-9]))"
+    rb"(?:[xwdsqvhb](?:[12]?[0-9]|3[01])(?:_[0-9]+)?|sp|xzr|wzr|tpidr(?:ro)?_el0|fpcr|fpsr|nzcv)"
+)
 
 NAME_RULES = tuple(
     (literal, re.compile(pattern))
     for literal, pattern in (
-        # An underscore may come before these: thunks and prefixed globals.
-        *(
-            _named(prefix, _ADDRESS, rb"[A-Za-z0-9]")
-            for prefix in (b"FUN_", b"LAB_", b"DAT_", b"PTR_", b"UNK_")
-        ),
-        *(
-            _named(prefix + b"_", _ADDRESS)
-            for prefix in b"sub loc off byte word dword qword unk stru".split()
-        ),
         (b"r0x", rb"r0x" + _ADDRESS),
-        _named(b"local_", rb"[0-9a-f]*[0-9][0-9a-f]*" + _END),
-        _named(b"param_", rb"[0-9]+" + _END),
-        _named(b"undefined", rb"[1248]" + _END),
-        *(_named(prefix, rb"[A-Za-z0-9]+") for prefix in (b"unaff_", b"extraout_", b"in_stack_")),
-        *(_named(prefix, rb"[0-9]{2}" + _END) for prefix in (b"CONCAT", b"SEXT", b"ZEXT")),
+        (b"stack0x", rb"stack0x[0-9a-f]{8}"),
+        _named(b"fcn.", _ADDRESS),
+        _named(b"loc.", _ADDRESS),
+        _named(b"local_", rb"(?:res[0-9a-f]+|[0-9a-f]*[0-9][0-9a-f]*)(?:_[0-9]+)*" + _END),
+        _named(b"undefined", rb"[1-8]" + _END),
+        _named(b"caseD_", rb"[0-9a-f]+" + _END),
+        _named(b"nullsub_", rb"[0-9]+" + _END, rb"[A-Za-z0-9]"),
+        *(_named(p, rb"(?:[a-z]{2}_)?[0-9a-f]+h" + _END) for p in (b"var_", b"arg_")),
+        *(_named(p, rb"[A-Za-z0-9]+") for p in (b"unaff_", b"extraout_", b"in_stack_")),
+        _named(b"in_register_", rb"[0-9a-f]+"),
+        _named(b"in_", _X86_REGISTERS + _END),
+        _named(b"in_", _ARM64_REGISTERS + _END),
+        *(_named(p, rb"[0-9]{2,}" + _END) for p in (b"CONCAT", b"SEXT", b"ZEXT")),
+        _named(b"SUB", rb"[0-9]{2,}\("),
+        *(_named(p, rb"[0-9]+\(") for p in (b"CARRY", b"SCARRY", b"SBORROW")),
     )
 )
-# A temporary: `Var` and a number, after a type prefix of varying length.
-TEMPORARY = re.compile(rb"Var[0-9]+" + _END)
-TEMPORARY_PREFIX = re.compile(rb"(?<![A-Za-z0-9_])(?:p{1,3}|p{0,3}(?:a[bcilu]|[bcdfilsu]))\Z")
+
+# `<type>Var<n>` and `<type>Stack_<hex>`: the prefix varies, so it is read backwards.
+TYPED_RULES = (
+    (b"Var", re.compile(rb"Var[0-9]+" + _END)),
+    (b"Stack_", re.compile(rb"Stack_[0-9a-f]+" + _END)),
+)
+TYPE_PREFIX = re.compile(rb"(?<![A-Za-z0-9_])[pa]{0,4}[A-Za-z]\Z")
+
+# `<prefix>_<address>`: one scan for the address, then the prefix read backwards.
+ADDRESS_TAIL = re.compile(rb"_" + _ADDRESS)
+ADDRESS_PREFIX = re.compile(
+    # An underscore may come before these: thunks and prefixed globals.
+    rb"(?<![A-Za-z0-9])(?:FUN|LAB|DAT|PTR|UNK|SUB|EXT|switchD)\Z"
+    rb"|(?<!" + _NOT_IN_A_WORD + rb")(?:j_)?"
+    rb"(?:sub|loc|locret|off|byte|word|dword|qword|unk|stru|asc|algn|jpt|def|data)\Z"
+)
+STRING_PREFIX = re.compile(rb"(?<![A-Za-z0-9])s_[^\s\"'`/\\]{0,80}\Z")
+DATE = re.compile(rb"_(?:19|20)[0-9]{4}(?:[0-9]{2})?\Z")
+
+PARAMETER = re.compile(rb"param_(?<![A-Za-z0-9_]param_)[0-9]+((?:_[0-9]+)*)" + _END)
+MAPPING_COLON = re.compile(rb"\s*:")
+
+
+def _is_bound_parameter(data: bytes, start: int, end: int) -> bool:
+    """SQLAlchemy names its binds as Ghidra names parameters; these spellings are only SQL's."""
+    before, after = data[max(0, start - 2) : start], data[end : end + 1]
+    if before.endswith(b":") or (before == b"%(" and data[end : end + 2] == b")s"):
+        return True
+    if before[-1:] not in (b"'", b'"') or after != before[-1:]:
+        return False
+    subscript = before[:1] == b"[" and data[end + 1 : end + 2] == b"]"
+    return subscript or MAPPING_COLON.match(data, end + 1) is not None
+
+
+def generated_names(data: bytes) -> Iterator[tuple[int, int]]:
+    """(start, end) of every name a decompiler generates."""
+    for literal, pattern in NAME_RULES:
+        if literal in data:
+            yield from (found.span() for found in pattern.finditer(data))
+    for literal, pattern in TYPED_RULES:
+        if literal in data:
+            for found in pattern.finditer(data):
+                prefix = TYPE_PREFIX.search(data, max(0, found.start() - 8), found.start())
+                if prefix:
+                    yield prefix.start(), found.end()
+    if b"param_" in data:
+        for found in PARAMETER.finditer(data):
+            # A split parameter (a second number) is never a bind name.
+            if found[1] or not _is_bound_parameter(data, *found.span()):
+                yield found.span()
+    for found in ADDRESS_TAIL.finditer(data):
+        at, end = found.span()
+        date = DATE.match(found[0])
+        prefix = ADDRESS_PREFIX.search(data, max(0, at - 12), at)
+        if prefix and not (date and prefix[0] == b"data"):
+            yield prefix.start(), end
+        elif not date and end - at > 8:
+            label = STRING_PREFIX.search(data, max(0, at - 84), at)
+            if label:
+                yield label.start(), end
 
 
 def has_generated_name(data: bytes) -> bool:
-    if any(literal in data and pattern.search(data) for literal, pattern in NAME_RULES):
-        return True
-    return b"Var" in data and any(
-        TEMPORARY_PREFIX.search(data, max(0, found.start() - 8), found.start())
-        for found in TEMPORARY.finditer(data)
-    )
+    return next(generated_names(data), None) is not None
 
 
-CompressedStream = gzip.GzipFile | lzma.LZMAFile | bz2.BZ2File
+def masked(path: str) -> str:
+    """A path without the generated names in it: a refusal must not print what it refuses."""
+    raw = os.fsencode(path)
+    kept, done = [], 0
+    for start, end in sorted(generated_names(raw)):
+        if start >= done:
+            kept += [raw[done:start], b"<generated-name>"]
+        done = max(done, end)
+    return os.fsdecode(b"".join([*kept, raw[done:]]))
+
+
+def decompressor(
+    kind: bytes,
+) -> lzma.LZMADecompressor | bz2.BZ2Decompressor | zlib._Decompress:
+    if kind == GZIP_MAGIC:
+        return zlib.decompressobj(wbits=31)
+    if kind == XZ_MAGIC:
+        return lzma.LZMADecompressor(format=lzma.FORMAT_XZ)
+    return bz2.BZ2Decompressor()
+
+
+def gzip_name(data: bytes) -> str:
+    """The original name a gzip header records, or nothing."""
+    flags, start = data[3], 10
+    if not flags & 0x08:
+        return ""
+    if flags & 0x04:  # an extra field comes first
+        start += 2 + int.from_bytes(data[10:12], "little")
+    return data[start : data.index(b"\0", start)].decode("latin-1")
+
+
+def is_tar_header(data: bytes) -> bool:
+    """Whether a tar starts here, the old format without the `ustar` mark included."""
+    try:
+        tarfile.TarInfo.frombuf(data[:512], "utf-8", "surrogateescape")
+    except tarfile.TarError:
+        return data[257:262] == b"ustar"
+    return True
 
 
 class CannotCheck(Exception):
@@ -252,7 +380,9 @@ class Repository:
         except (FileNotFoundError, NotADirectoryError):
             return None
         except OSError as error:
-            raise CannotCheck(f"{printable(path)} cannot be read: {error.strerror}") from None
+            raise CannotCheck(
+                f"{printable(masked(path))} cannot be read: {error.strerror}"
+            ) from None
         return None
 
     def require_whole_history(self) -> None:
@@ -364,6 +494,8 @@ class Inspection:
     def _member(self, shown: str, name: str, data: bytes, depth: int) -> Iterator[tuple[str, str]]:
         for rule in (*path_rules(name, self.recordings_allowed), *content_rules(data)):
             yield shown, rule
+        if has_generated_name(os.fsencode(name)):
+            yield shown, "decompiler-name"
         try:
             yield from self._unpack(shown, name, data, depth)
         except CannotCheck:
@@ -378,62 +510,94 @@ class Inspection:
             yield shown, "unreadable-archive"
             return
 
-        source = io.BytesIO(data)
-        compressed: CompressedStream | None = None
-        if data.startswith(b"\x1f\x8b"):
-            compressed = gzip.GzipFile(fileobj=source)
-        elif data.startswith(b"\xfd7zXZ\x00"):
-            compressed = lzma.LZMAFile(source)  # noqa: SIM115 - closed by the `with` below
-        elif data.startswith(b"BZh") and data[4:10] == b"1AY&SY":
-            compressed = bz2.BZ2File(source)
+        kind = next((magic for magic in COMPRESSED_MAGIC if data.startswith(magic)), None)
+        if kind == b"BZh" and data[4:10] != b"1AY&SY":
+            kind = None
 
         is_zip = data.startswith(ZIP_MAGIC) or suffix == ".zip"
-        if not is_zip and compressed is None:
+        if not is_zip and kind is None:
             is_zip = zipfile.is_zipfile(io.BytesIO(data))  # a zip behind other bytes
-        is_tar = data[257:262] == b"ustar" or suffix == ".tar"
-        if not (compressed or is_zip or is_tar):
+        is_tar = suffix == ".tar" or is_tar_header(data)
+        if not (kind or is_zip or is_tar):
             return
         if depth >= MAX_DEPTH:
             raise ValueError("too deep")
 
-        if compressed:
-            with compressed:
-                inner = self._read(compressed)
-            if inner[257:262] == b"ustar":
-                yield from self._tar(shown, inner, depth)
-                return
-            pure = PurePosixPath(name)
-            stem = pure.stem if pure.suffix.lower() in {".gz", ".xz", ".bz2"} else pure.name
-            yield from self._member(f"{shown}!{stem}", stem, inner, depth + 1)
+        if kind:
+            yield from self._compressed(shown, name, data, kind, depth)
         elif is_tar:
             yield from self._tar(shown, data, depth)
         else:
             with zipfile.ZipFile(io.BytesIO(data)) as archive:
                 for info in archive.infolist():
+                    member = info.filename
                     if info.is_dir():
+                        if has_generated_name(os.fsencode(member)):
+                            yield f"{shown}!{member}", "decompiler-name"
                         continue
                     with archive.open(info) as stream:
-                        inner = self._read(stream)
-                    member = info.filename
+                        inner = stream.read(self._left() + 1)
+                    self._count(inner)
                     yield from self._member(f"{shown}!{member}", member, inner, depth + 1)
+
+    def _compressed(
+        self, shown: str, name: str, data: bytes, kind: bytes, depth: int
+    ) -> Iterator[tuple[str, str]]:
+        """A gzip, xz or bzip2 file: one stream or several end to end, then zero padding."""
+        chunks: list[bytes] = []
+        recorded: list[str] = []
+        rest = data
+        while rest.startswith(kind):
+            stream = decompressor(kind)
+            chunk = stream.decompress(rest, self._left() + 1)
+            self._count(chunk)
+            if not stream.eof:
+                raise ValueError("cut short")
+            chunks.append(chunk)
+            if kind == GZIP_MAGIC:
+                recorded.append(gzip_name(rest))
+            rest = stream.unused_data
+        if rest.strip(b"\0"):
+            yield shown, "unreadable-archive"
+
+        inner = b"".join(chunks)
+        pure = PurePosixPath(name)
+        stem = pure.stem if pure.suffix.lower() in {".gz", ".xz", ".bz2"} else pure.name
+        # The name a gzip header keeps is what `gunzip -N` restores.
+        for member in filter(None, recorded):
+            for rule in path_rules(member, self.recordings_allowed):
+                yield f"{shown}!{member}", rule
+            if has_generated_name(os.fsencode(member)):
+                yield f"{shown}!{member}", "decompiler-name"
+        if is_tar_header(inner):
+            yield from self._tar(shown, inner, depth)
+        else:
+            yield from self._member(f"{shown}!{stem}", stem, inner, depth + 1)
 
     def _tar(self, shown: str, data: bytes, depth: int) -> Iterator[tuple[str, str]]:
         with tarfile.open(fileobj=io.BytesIO(data), mode="r:") as archive:
             for info in archive:
+                member = f"{shown}!{info.name}"
                 if not info.isfile():
+                    if has_generated_name(os.fsencode(info.name)):
+                        yield member, "decompiler-name"
                     continue
                 stream = archive.extractfile(info)
                 assert stream is not None
-                inner = self._read(stream)
-                yield from self._member(f"{shown}!{info.name}", info.name, inner, depth + 1)
+                inner = stream.read(self._left() + 1)
+                self._count(inner)
+                yield from self._member(member, info.name, inner, depth + 1)
+            # `tarfile` stops without a word at a damaged header or at the first end marker.
+            if data[archive.offset :].strip(b"\0"):
+                yield shown, "unreadable-archive"
 
-    def _read(self, stream: IO[bytes] | CompressedStream) -> bytes:
-        left = MAX_UNPACKED_BYTES - self.unpacked
-        data = stream.read(left + 1)
-        if len(data) > left:
+    def _left(self) -> int:
+        return MAX_UNPACKED_BYTES - self.unpacked
+
+    def _count(self, unpacked: bytes) -> None:
+        if len(unpacked) > self._left():
             raise ValueError("too large")
-        self.unpacked += len(data)
-        return data
+        self.unpacked += len(unpacked)
 
 
 def blob_id(data: bytes) -> str:
@@ -494,7 +658,7 @@ def examine(repo: Repository, ranges: list[str], worktree: bool, history: bool) 
         print(f"engine boundary: clean, {read}")
         return 0
     for (shown, rule), where in sorted(refused.items()):
-        print(f"{printable(shown)}: {rule} ({where})", file=sys.stderr)
+        print(f"{printable(masked(shown))}: {rule} ({where})", file=sys.stderr)
     print(
         f"engine boundary: {len(refused)} refusal(s), {read}. This repository is public: see"
         " specs/010-exact-simulation-engine/spec.md, FR-003 and FR-004.",

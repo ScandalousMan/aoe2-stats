@@ -173,6 +173,125 @@ def test_ordinary_names_pass(repo: Path) -> None:
     assert result.returncode == 0, result.stdout + result.stderr
 
 
+# ------------------------------------------------------------------- name families (review B3)
+#
+# Each name is a (head, tail) pair joined at run time.
+
+PARAM = "param" + "_1"
+
+FAMILIES: dict[str, list[tuple[str, str]]] = {
+    "temporary": [
+        ("pv", "Var1"),
+        ("ppv", "Var2"),
+        ("B", "Var1"),
+        ("U", "Var3"),
+        ("D", "Var3"),
+        ("auV", "ar12"),
+    ],
+    "stack": [
+        ("uStack", "_28"),
+        ("auStack", "_c8"),
+        ("local", "_res8"),
+        ("param", "_1_00"),
+        ("stack", "0x00000008"),
+    ],
+    "x86 register": [("in_", "RAX"), ("in_", "FS_OFFSET"), ("in_", "XMM0_Qa")],
+    "arm64 register": [
+        ("in_", "x8"),
+        ("in_", "w0"),
+        ("in_", "d0"),
+        ("in_", "s0"),
+        ("in_", "tpidr_el0"),
+    ],
+    "location": [
+        ("SUB", "_" + ADDRESS),
+        ("EXT", "_" + ADDRESS),
+        ("switchD", "_" + ADDRESS),
+        ("caseD", "_a"),
+        ("s_Hello", "_" + ADDRESS),
+        ("PTR_s_Hello_world", "_" + ADDRESS),
+    ],
+    "operator": [
+        ("SUB", "84(a, 0)"),
+        ("ZEXT", "816(a)"),
+        ("CONCAT", "412(a, b)"),
+        ("SCARRY", "4(a, b)"),
+    ],
+    "type": [("undefined", "3"), ("undefined", "5"), ("undefined", "7")],
+    "other tools": [
+        ("j_sub", "_" + ADDRESS),
+        ("nullsub", "_12"),
+        ("fcn", "." + ADDRESS),
+        ("data", "_" + ADDRESS),
+        ("data", "_100" + ADDRESS),
+        ("var", "_18h"),
+    ],
+}
+
+
+@pytest.mark.parametrize(
+    "name",
+    [head + tail for names in FAMILIES.values() for head, tail in names],
+    ids=[f"{family}-{i}" for family, names in FAMILIES.items() for i in range(len(names))],
+)
+def test_each_family_of_generated_names_is_refused(name: str) -> None:
+    import scripts.checks.engine_boundary as boundary
+
+    data = f"  x = {name};\n".encode()
+    assert list(boundary.Inspection("notes.md").findings(data)) == [("notes.md", "decompiler-name")]
+
+
+INNOCENT = {
+    "bind name": f"WHERE id = :{PARAM}",
+    "printf bind name": f"WHERE id = %({PARAM})s",
+    "parameters mapping": f"{{'{PARAM}': 5}}",
+    "double-quoted mapping": f'{{"{PARAM}" : 5}}',
+    "subscript": f'compiled.params["{PARAM}"]',
+    "dated data": "data_20261230 data_202612",
+    "dated string": "s_backup_20261230",
+    "s3 flag": "in_s3 = in_v2 or in_h1 or in_q4",
+    "not registers": "in_x in_x86 in_w3c in_lr built_in_x8 in_x86_64",
+    "analytics and camel case": "BVar myVar1 envVar2 newVar3",
+    "other stacks": "callStack_1 fullStack_2 errorStack_0",
+    "plain words": "SUB10 SUBSTR(a) CONCAT_WS(a) var_name var_1 arg_2 undefined9 undefined10",
+    "more words": "tests_00401000 has_deadbeef1 TEXT_401000 nullsub_x fcn.name",
+}
+
+
+@pytest.mark.parametrize("text", INNOCENT.values(), ids=INNOCENT.keys())
+def test_innocent_spellings_pass(text: str) -> None:
+    import scripts.checks.engine_boundary as boundary
+
+    assert list(boundary.Inspection("notes.md").findings(text.encode())) == []
+
+
+@pytest.mark.parametrize("text", [PARAM, f"int {PARAM};", f"'{PARAM}'", f"f({PARAM})s"])
+def test_the_bare_parameter_name_is_still_refused(text: str) -> None:
+    import scripts.checks.engine_boundary as boundary
+
+    assert list(boundary.Inspection("notes.md").findings(text.encode()))
+
+
+@pytest.mark.parametrize("path", [f"{ROUTINE}.txt", f"out/{ROUTINE}/notes.txt"])
+def test_a_generated_name_in_a_path_is_refused_and_masked(repo: Path, path: str) -> None:
+    write(repo, path, b"clean")
+    commit(repo)
+    result = check(repo)
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert path.replace(ROUTINE, "<generated-name>") + ": decompiler-name" in result.stderr
+    assert ADDRESS not in result.stdout + result.stderr
+
+
+@pytest.mark.parametrize("member", [f"{ROUTINE}.txt", f"{ROUTINE}/"])
+def test_a_generated_name_in_an_archive_member_is_refused(repo: Path, member: str) -> None:
+    write(repo, "a.zip", zipped(member, b""))
+    commit(repo)
+    result = check(repo)
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert "a.zip!<generated-name>" in result.stderr
+    assert ADDRESS not in result.stdout + result.stderr
+
+
 # ------------------------------------------------------------------------ recordings and archives
 
 
@@ -225,6 +344,101 @@ def test_archives_nested_too_deep_are_refused() -> None:
     assert [rule for _, rule in boundary.Inspection("a.zip").findings(data)] == [
         "unreadable-archive"
     ]
+
+
+def old_tar(member: str, data: bytes) -> bytes:
+    """A v7 archive: no magic, so only its header checksum tells what it is."""
+    buffer = io.BytesIO()
+    with tarfile.open(fileobj=buffer, mode="w", format=tarfile.USTAR_FORMAT) as archive:
+        info = tarfile.TarInfo(member)
+        info.size = len(data)
+        archive.addfile(info, io.BytesIO(data))
+    raw = bytearray(buffer.getvalue())
+    raw[257:265] = bytes(8)
+    raw[148:156] = b" " * 8
+    raw[148:156] = b"%06o\0 " % sum(raw[:512])
+    return bytes(raw)
+
+
+def tar_of(*members: str) -> bytes:
+    buffer = io.BytesIO()
+    with tarfile.open(fileobj=buffer, mode="w") as archive:
+        for member in members:
+            info = tarfile.TarInfo(member)
+            info.size = len(BODY)
+            archive.addfile(info, io.BytesIO(BODY))
+    return buffer.getvalue()
+
+
+def gzip_named(name: str, data: bytes) -> bytes:
+    buffer = io.BytesIO()
+    with gzip.GzipFile(filename=name, mode="wb", fileobj=buffer) as stream:
+        stream.write(data)
+    return buffer.getvalue()
+
+
+def broken_second_header(archive: bytes) -> bytes:
+    raw = bytearray(archive)
+    raw[1024 + 148] ^= 1  # one header block and one data block come first
+    return bytes(raw)
+
+
+HIDDEN = "match.aoe2record"
+
+HIDING = {
+    "v7 tar in tgz": ("a.tgz", gzip.compress(old_tar(HIDDEN, BODY)), f"a.tgz!{HIDDEN}"),
+    "v7 tar": ("a.pack", old_tar(HIDDEN, BODY), f"a.pack!{HIDDEN}"),
+    "gzip header name": ("m.gz", gzip_named(HIDDEN, BODY), f"m.gz!{HIDDEN}"),
+    "second gzip member": (
+        "m.gz",
+        gzip_named("a.txt", b"a") + gzip_named(HIDDEN, BODY),
+        f"m.gz!{HIDDEN}",
+    ),
+}
+
+
+@pytest.mark.parametrize("plant", HIDING.values(), ids=HIDING.keys())
+def test_a_recording_cannot_hide_in_a_header(plant: tuple[str, bytes, str]) -> None:
+    import scripts.checks.engine_boundary as boundary
+
+    path, data, shown = plant
+    assert (shown, "recording") in boundary.Inspection(path).findings(data)
+
+
+UNREAD = {
+    "corrupt second header": ("a.tar", broken_second_header(tar_of("a.txt", HIDDEN))),
+    "two tars": ("a.tar", tar_of("a.txt") + tar_of(HIDDEN)),
+    "xz then zip": ("a.xz", lzma.compress(b"x") + zipped(HIDDEN, BODY)),
+    "bzip2 then zip": ("a.bz2", bz2.compress(b"x") + zipped(HIDDEN, BODY)),
+    "gzip then zip": ("a.gz", gzip.compress(b"x") + zipped(HIDDEN, BODY)),
+}
+
+
+@pytest.mark.parametrize("plant", UNREAD.values(), ids=UNREAD.keys())
+def test_bytes_left_unread_are_not_cleared(plant: tuple[str, bytes]) -> None:
+    import scripts.checks.engine_boundary as boundary
+
+    path, data = plant
+    assert (path, "unreadable-archive") in boundary.Inspection(path).findings(data)
+
+
+WHOLE = {
+    "tar": ("a.tar", tar_of("a.txt", "b.txt")),
+    "v7 tar": ("a.tar", old_tar("a.txt", BODY)),
+    "padded gzip": ("a.gz", gzip.compress(b"x") + bytes(512)),
+    "two gzip members": ("a.gz", gzip.compress(b"x") + gzip.compress(b"y")),
+    "padded xz": ("a.xz", lzma.compress(b"x") + bytes(8)),
+    "two bzip2 streams": ("a.bz2", bz2.compress(b"x") + bz2.compress(b"y")),
+    "zeros": ("a.bin", bytes(2048)),
+}
+
+
+@pytest.mark.parametrize("plant", WHOLE.values(), ids=WHOLE.keys())
+def test_a_whole_archive_passes(plant: tuple[str, bytes]) -> None:
+    import scripts.checks.engine_boundary as boundary
+
+    path, data = plant
+    assert list(boundary.Inspection(path).findings(data)) == []
 
 
 def test_recordings_are_allowed_in_the_fixtures(repo: Path) -> None:

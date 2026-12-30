@@ -24,18 +24,25 @@ CHECK = "scripts/checks/engine_boundary.py"
 GENERATED_NAME = "FUN_" + "140001000"
 GAME_FILE = "empires2_x2_p1.dat"
 
-_ENV = {
+_IDENTITY = {
     f"{role}_{field}": value
     for role in ("GIT_AUTHOR", "GIT_COMMITTER")
     for field, value in (("NAME", "Preflight Test"), ("EMAIL", "preflight@example.invalid"))
 }
 
 
+def _environment(extra: dict[str, str] | None = None) -> dict[str, str]:
+    """The ambient environment without its git settings or anyone's git configuration."""
+    ambient = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    isolated = {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull}
+    return {**ambient, **isolated, **_IDENTITY, **(extra or {})}
+
+
 def _git(*args: str, cwd: Path) -> str:
     return subprocess.run(
         ["git", "-c", "commit.gpgsign=false", *args],
         cwd=cwd,
-        env={**os.environ, **_ENV},
+        env=_environment(),
         check=True,
         capture_output=True,
         text=True,
@@ -86,7 +93,7 @@ def _run(
         ["bash", str(HOOK)],
         input=json.dumps(payload),
         cwd=cwd,
-        env={**os.environ, "CLAUDE_PROJECT_DIR": str(cwd), **(env or {})},
+        env=_environment({"CLAUDE_PROJECT_DIR": str(cwd), **(env or {})}),
         capture_output=True,
         text=True,
         timeout=60,
@@ -240,3 +247,104 @@ def test_without_origin_main_the_whole_history_is_checked(tmp_path: Path):
     assert result.returncode == 0, result.stderr
     _add_then_remove(local)
     _assert_refused(_run("git commit -m x", local), "game-file")
+
+
+@pytest.fixture
+def places(template: Path, repo: Path, tmp_path: Path) -> dict[str, Path]:
+    """`repo` holds a refused untracked file, `clean` none; `elsewhere` is no repository."""
+    (repo / GAME_FILE).write_text("x\n")
+    clean = Path(shutil.copytree(template, tmp_path / "clean"))
+    spaced = Path(shutil.copytree(repo, tmp_path / "with space"))
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    return {"repo": repo, "clean": clean, "spaced": spaced, "elsewhere": elsewhere}
+
+
+def _run_in(places: dict[str, Path], command: str, cwd: str) -> subprocess.CompletedProcess[str]:
+    for name, path in places.items():
+        command = command.replace("{" + name + "}", str(path))
+    return _run(command, places[cwd])
+
+
+# The directory the invocation acts on is not the one a plain reading of the command gives.
+@pytest.mark.parametrize(
+    ("command", "cwd"),
+    [
+        ('WT={repo}; git -C "$WT" commit -m x', "elsewhere"),
+        ('WT={repo} && cd "$WT" && git add -A && git commit -m x', "elsewhere"),
+        ('cd "$(git rev-parse --show-toplevel)" && git commit -m x', "repo"),
+        ("cd $(git rev-parse --show-toplevel) && git push origin HEAD", "repo"),
+        ('git -C "$(git rev-parse --show-toplevel)" commit -am x', "repo"),
+        ("(cd {clean} && ls); git commit -m x", "repo"),
+        ("(cd {clean} && git status) && git push", "repo"),
+        ("cd {clean} && cd - && git commit -m x", "repo"),
+        ("pushd {clean}; popd; git commit -m x", "repo"),
+        ("git --git-dir={repo}/.git --work-tree={repo} commit -m x", "elsewhere"),
+        ('export D={repo}; git -C "$D" push', "elsewhere"),
+        ('for d in {repo}; do git -C "$d" commit -m x; done', "elsewhere"),
+        ('cd {clean} && git -C "$OLDPWD" commit -m x', "repo"),
+        ("GIT_DIR={repo}/.git GIT_WORK_TREE={repo} git commit -m x", "elsewhere"),
+        ("git --git-dir {repo}/.git commit -m x", "elsewhere"),
+        ('WT="{spaced}"; git -C "$WT" commit -m x', "elsewhere"),
+    ],
+)
+def test_a_directory_the_parser_loses_is_still_checked(
+    places: dict[str, Path], command: str, cwd: str
+):
+    _assert_refused(_run_in(places, command, cwd), "game-file")
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "if true; then git -C . commit -m x; fi",
+        "for i in 1; do git -c user.name=x commit -m x; done",
+        "env A=1 git -c user.name=x commit -m x",
+        "time git -c user.name=x push",
+        "/usr/bin/git commit -m x",
+        "if git -c user.name=x commit -m x; then :; fi",
+        "! git -C . push",
+        "nice -n 5 git -c user.name=x commit -m x",
+        "echo . | xargs -I@ git -C @ commit -m x",
+        '"git" -C . commit -m x',
+        "\\git -C . commit -m x",
+        "$(which git) commit -m x",
+    ],
+)
+def test_an_invocation_behind_another_word_is_still_checked(places: dict[str, Path], command: str):
+    _assert_refused(_run_in(places, command, "repo"), "game-file")
+
+
+@pytest.mark.parametrize(
+    "refspec",
+    [":", "+:", "'refs/heads/*:refs/heads/*'", "'+refs/heads/*'", "'refs/heads/o*:refs/heads/o*'"],
+)
+def test_a_refspec_that_names_no_single_source_counts_as_all(repo: Path, refspec: str):
+    _other_branch(repo)
+    _assert_refused(_run(f"git push origin {refspec}", repo), "game-file")
+
+
+@pytest.mark.parametrize(
+    ("command", "cwd"),
+    [
+        ("git status", "repo"),
+        ("ls {repo} && git status", "elsewhere"),
+        # Over-checked on purpose: `commit` follows `git`. A clean repository passes it.
+        ("git log --grep commit", "clean"),
+        ("if true; then git -C . commit -m x; fi", "clean"),
+        ("git push origin :", "clean"),
+    ],
+)
+def test_nothing_to_refuse(places: dict[str, Path], command: str, cwd: str):
+    result = _run_in(places, command, cwd)
+    assert result.returncode == 0, result.stderr
+
+
+def test_a_repository_without_the_script_is_not_checked_from_elsewhere(
+    places: dict[str, Path], tmp_path: Path
+):
+    plain = tmp_path / "plain"
+    _git("init", "--quiet", str(plain), cwd=tmp_path)
+    (plain / GAME_FILE).write_text("x\n")
+    result = _run(f"git -C {plain} commit -m x", places["elsewhere"])
+    assert result.returncode == 0, result.stderr

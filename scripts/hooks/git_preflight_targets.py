@@ -1,6 +1,7 @@
 """Which repositories a Bash command will commit in or push from, for `git-preflight.sh` (T735).
 
-With `--words` it prints instead the words of the command, one per line (see `words`).
+Two other modes serve the engine boundary check, which over-checks where the parsing above must
+not guess: `--boundary` (see `boundary`) and `--words` (see `words`).
 
 Reads the PreToolUse payload on stdin and prints one line per `git commit` or `git push` the command
 carries: `<kind>\t<bypass>\t<directory>`, where kind is `commit` or `push`, bypass is `1` when that
@@ -144,19 +145,59 @@ def _fallback(command: str, cwd: str) -> list[Target]:
     ]
 
 
+def _split(command: str) -> list[str]:
+    """The whole text as words, whatever the shell syntax around them."""
+    return [word for word in re.split(r"""[\s;&|()<>'"`=]+""", command) if word]
+
+
 def words(command: str) -> list[str]:
     """Every word of the command that could name what a push publishes (010 T1006).
 
     The whole text is split, not the parsed refspecs, so that a push inside `bash -c` or behind a
-    command `shlex` cannot split still names its branch. A refspec counts by its source side. The
-    hook keeps the words that resolve to a commit, so a stray word only widens the check.
+    command `shlex` cannot split still names its branch. A refspec counts by its source side; one
+    with no source (`:`) or a pattern (`refs/heads/*`) counts as `--all`. The hook keeps the words
+    that resolve to a commit, so a stray word only widens the check.
     """
     found = set()
-    for word in re.split(r"""[\s;&|()<>'"`=]+""", command):
-        source = word.lstrip("+").split(":", 1)[0]
-        if source:
+    for word in _split(command):
+        refspec = word.lstrip("+")
+        source = refspec.split(":", 1)[0]
+        if refspec.startswith(":") or ("*" in word and (":" in word or "refs/" in word)):
+            found.add("--all")
+        elif source:
             found.add(source)
     return sorted(found)
+
+
+def boundary(command: str, cwd: str) -> list[str]:
+    """What the engine boundary check must look at, or nothing if the command cannot publish.
+
+    Detection is blunt: a word named `git`, by its basename, and later a word `commit` or `push`;
+    or anything `targets` finds. The first line is then `push` or `commit`, and each further line a
+    directory that may be in a repository the command acts on: the payload's `cwd`, every directory
+    `targets` finds, and every word that names an existing directory, a `.git` standing for the one
+    that holds it. Which of them git will really run in is not decided here: all are checked.
+    """
+    plain = _split(command)
+    names = [os.path.basename(word.lstrip("\\")) for word in plain]
+    after_git = set(names[names.index("git") + 1 :]) if "git" in names else set()
+    parsed = targets(command, cwd)
+    kinds = (after_git & {"commit", "push"}) | {target.kind for target in parsed}
+    if not kinds:
+        return []
+    try:
+        # `shlex` keeps a quoted path with a space in one piece.
+        quoted = [token for segment in _segments(command) for token in segment]
+    except ValueError:
+        quoted = []
+    directories = {cwd} | {target.directory for target in parsed}
+    for word in plain + [part for token in quoted for part in token.split("=")]:
+        path = _resolve(cwd, word)
+        if os.path.basename(path) == ".git":
+            path = os.path.dirname(path)
+        if os.path.isdir(path):
+            directories.add(path)
+    return ["push" if "push" in kinds else "commit", *sorted(directories)]
 
 
 def main() -> int:
@@ -171,6 +212,9 @@ def main() -> int:
         print("\n".join(words(command)))
         return 0
     cwd = payload.get("cwd") or os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd()
+    if "--boundary" in sys.argv[1:]:
+        print("\n".join(boundary(command, cwd)))
+        return 0
     for target in targets(command, cwd):
         print(target.line())
     return 0
