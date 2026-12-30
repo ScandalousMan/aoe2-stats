@@ -60,16 +60,16 @@ meanings (009's report, §6) were tested against the working recordings.
 
 | Word | Published meaning | Evidence here | Standing |
 | --- | --- | --- | --- |
-| 0 | sleeping objects | zero on all 15,644 samples | cannot be told from a constant |
+| 0 | sleeping objects | zero on all 15,644 samples | `constant`: nothing shows what it counts |
 | 1 | the four stocks, summed | 008 and 009; twelve broadcast readings | established |
 | 2 | sum of master ids | when word 6 rises by one, the commonest changes are 122, 216, 123, 592, 218 and 590: villager variants in published unit lists | corroborated |
-| 3 | sum of object states | first values are consistent with 2 for a finished object and 0 for a foundation; later values are not explained | partial |
-| 4 | sum of amounts held | not tested | not established |
-| 5 | always 0 | zero on all samples | constant |
+| 3 | sum of object states | first values are consistent with 2 for a finished object and 0 for a foundation; later values are not explained | `not_established`; first values only |
+| 4 | sum of amounts held | not tested | `not_established` |
+| 5 | always 0 | zero on all samples | `constant` |
 | 6 | live object count | moves by one with word 2 as above; falls by one with word 2 falling by 594, the sheep, which explains the early decreases 009 could not | corroborated, as "objects the player owns", not population |
-| 7 | sum of positions, times 100 | not tested | not established |
+| 7 | sum of positions, times 100 | not tested | `not_established` |
 | 8 | player id | the slot, on all samples | established |
-| 9 | action terms | not tested | not established |
+| 9 | action terms | not tested | `not_established` |
 | 10 | sum of object ids | on 40 isolated villager creations, its rise is the new object's id: across each match those never decrease with time | corroborated |
 
 Master ids are matched to unit names from published lists, not from the data file. Words 2, 6 and 10
@@ -94,9 +94,15 @@ ADR 0003 read movement after gathering and production. That order cannot pass G1
 
 **Decision**: G1 is worked in two steps, and the gate itself is unchanged.
 
-- **G1a, counts**: words 2, 3, 6, 8 and 10 of the first checkpoint, and word 1 where nothing has been
+- **G1a, counts**: words 0, 2, 5, 6, 8 and 10 of the first checkpoint, and word 1 where nothing has been
   gathered. Starting objects, their ids, what was queued and placed.
-- **G1b, motion**: words 4, 7 and 9. Movement on open ground, the step loop, the random generator.
+- **G1b, motion**: words 3, 4, 7 and 9. Word 3 is here because an object that walks or works may change
+  state. Movement on open ground, the step loop, the random generator.
+
+More than half of the commands before the first checkpoint are moves, so an engine without motion that
+stopped at the first order it cannot carry out would rarely reach that checkpoint. G1a is therefore measured
+with a diagnostic run, which goes on past such an order and marks what it could change as not
+computed ([contracts/engine-command.md](./contracts/engine-command.md)).
 
 G1a is an internal marker, never a pass. ADR 0003 is corrected in the same change as this plan.
 
@@ -131,7 +137,8 @@ step's length from the recording and never assume one.
 analyses time out). Its [12.2 release](https://github.com/NationalSecurityAgency/ghidra/releases)
 needs JDK 25; on Apple silicon its
 [guide](https://github.com/NationalSecurityAgency/ghidra/blob/master/GhidraDocs/GettingStarted.md)
-has the native part built with Gradle. Neither Ghidra nor a Java runtime is installed; downloading them needs the owner's yes, with
+has the native part built with Gradle. Neither Ghidra, a Java runtime nor Gradle is installed;
+downloading them needs the owner's yes, with
 the published checksum verified.
 
 **Rejected**: IDA Free, whose decompiler runs in the vendor's cloud and would send it the code; a
@@ -166,8 +173,9 @@ prose; separate sessions make it checkable.
 
 ## R10. Making sure the engine does not read the answers
 
-The recording holds both the input and the exam. **Decision**: the examiner gives the engine a copy in
-memory whose checkpoint lanes are overwritten, and compares with the original. An engine that reads a
+The recording holds both the input and the exam. **Decision**: the examiner gives the engine a copy
+whose checkpoint lanes are overwritten, and compares with the original. The copy is written to a
+temporary folder, since the engine takes a path, and removed after the run. An engine that reads a
 checkpoint then fails instead of passing. The original file is never modified.
 
 ## R11. Two machines without moving the data file
@@ -179,10 +187,11 @@ invented data on Linux. SC-006 itself needs a second machine of the owner's and 
 
 ## R12. Effort limits
 
-FR-015 fixes a gate's limit when the previous one is passed; G0 and G1 come first and need one now.
+FR-015 fixes a gate's limit when the previous one is passed; G0 has none before it and needs one now.
 
 **Decision (proposal to the owner)**: count **working days**, a day on which work on the gate was run,
-and record the assistant's usage beside them. G0: 3 days. G1: 15 days. G2 and later are not proposed
+and record the assistant's usage beside them. G0: 3 days, ruled now. G1: 15 days, ruled with
+G0's decision. G2 and later are not proposed
 here: G1's cost is the only honest basis for them.
 
 ## R13. What stays unknown

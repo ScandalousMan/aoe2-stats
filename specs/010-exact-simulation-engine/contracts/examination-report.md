@@ -8,7 +8,7 @@ recording. It shares no code with the engine.
 | Field | Content |
 | --- | --- |
 | `match`, `build`, `split` | from the manifest |
-| `engine_version` | commit; a dirty tree is refused at a gate |
+| `engine_version` | commit; at a gate, uncommitted changes under `engine/` or `examiner/` are refused |
 | `checkpoints_total` | in the recording |
 | `verified_checkpoints` | agreeing checkpoints counted from the start; all players, all eleven words, exact equality |
 | `verified_until_ms` | world time of the last of them; absent if none |
@@ -27,6 +27,9 @@ Rules:
    length is written. Otherwise the reserved set becomes a second working set.
 6. The examiner must fail on its own tests: an altered order, an altered checkpoint word, and an
    engine stand-in that copies the checkpoints it is given.
+7. A word written `-` is a difference.
+8. A diagnostic run has no verified length, and the report says so; only `run_by_word` is read from it. It
+   is refused when a gate is named.
 
 What is public is the summary in the gate result: match, total, verified length, and for `working`
 recordings the first difference.

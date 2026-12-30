@@ -24,13 +24,17 @@ repository, `~/dev/aoe2-engine`.
    with automatic updates held back:
    1. take a `working` recording of about twenty minutes that includes fights;
    2. copy its `.aoe2record` out of the zip into the game's recordings folder, leaving the zip alone;
-   3. play it to the end at the highest speed, stopping about every two minutes and in the last minute
-      to note the clock and one player's four stocks;
+   3. play it to the end at the highest speed, slowing down before each instant the sheet lists. These are
+      the clocks of about a dozen checkpoints, spread over the match, the last ones included. Pause while
+      the clock shows that second and note one player's four stocks, and any other value they take
+      during that second;
    4. note any "out of sync" message, and who resigns and when.
 
-   *Follows*: every noted sum fits the checkpoints around it, and the end matches the recording.
-   *Departs*: a sum fits neither neighbour nor anything between, or the game says so. Repeat once on
-   another recording before believing either.
+   *Follows*: at every listed instant, a noted sum equals the checkpoint's, and the end matches the
+   recording. *Departs*: two listed instants in a row do not, after being read a second time, or the
+   game says so. *Unclear*: anything else; read more instants. A reading between two checkpoints
+   decides nothing, since a stock may be spent and gathered back in between. Repeat a departure on the
+   spare recording before believing it.
 
 4. **The code can be read.** After 2 only: Ghidra shows a readable step loop, and a count of the
    simulation routines that are readable, unreadable or protected.

@@ -32,8 +32,8 @@ Phase 0 changed four things.
 | D1 | Confirm the study record (FR-001) | any decompilation | after E1, and once D2 is written into it |
 | D2 | May an assistant read decompiler output, which leaves the machine? (R8) | who does the reading | yes for one routine at a time, never for the data file's values |
 | D3 | Play E1 in the Mac game (R2) | the end of G0 | first of all; it may make D1 and D2 pointless |
-| D4 | Effort limits: 3 working days for G0, 15 for G1 (R12) | G0's limit, and opening G1 | accept, and set G2's from G1's cost |
-| D5 | Download Ghidra 12.2 and JDK 25 (R7) | reading the code | after D1 |
+| D4 | G0's effort limit: 3 working days (R12) | opening G0 formally | accept; G1's, proposed at 15, is ruled with G0's decision, and G2's comes from G1's cost |
+| D5 | Download Ghidra 12.2, JDK 25 and Gradle (R7), and Rust's target for the second processor family (R11) | reading the code; the two-family build | after D1 |
 
 The examiner and the boundary check depend on none of these.
 
@@ -78,7 +78,7 @@ principle was read in `.specify/memory/constitution.md`._
 | **I** | Capture Outranks Analysis | **PASS** | No code, load or schedule touches capture (FR-020) |
 | **II** | Python Backend | **DEVIATION**, justified below | The engine is Rust. Nothing of the application is |
 | **III** | External data through a DataProvider | **PASS** | The engine opens no connection. The recordings are already held; this plan fetches none |
-| **IV** | Raw Is Sacred, Derived Is Disposable | **PASS until G5** | Recordings are never modified: the examiner hides checkpoints in a copy in memory. Results are recomputable on the owner's machine only, because the data file cannot leave it, so nothing may be published on them before FR-016's amendment |
+| **IV** | Raw Is Sacred, Derived Is Disposable | **PASS until G5** | Recordings are never modified: the examiner hides checkpoints in a temporary copy. Results are recomputable on the owner's machine only, because the data file cannot leave it, so nothing may be published on them before FR-016's amendment |
 | **V** | Isolated, Pluggable Engine | **PASS** | The parser and its interface are untouched. The engine reads the recording itself, in its own process |
 | **VI**, **VII** | Tokens First; Visual Tests | **NOT ENGAGED** | No interface before G5 |
 | **VIII** | No Secrets in the Clear | **PASS** | No secret and no environment variable |
@@ -117,7 +117,7 @@ specs/010-exact-simulation-engine/
 scripts/checks/engine_boundary.py             # NEW: refuses tracked files that cross FR-003 and FR-004
 scripts/checks/tests/test_engine_boundary.py  # NEW: planted files, each refused
 .github/workflows/pr.yml                      # runs it on every pull request
-scripts/hooks/git-preflight.sh                # runs it before a commit, while the file is still private
+scripts/hooks/git-preflight.sh                # runs it before a commit and a push, while the file is still private
 scripts/research/009-native-simulation/tests/ # words 2, 6 and 10 on the committed recordings
 docs/data-sources.md                          # §2, once that test exists
 ```
@@ -153,10 +153,13 @@ Only the first two are specified for work. `/speckit-tasks` writes tasks for the
    checkpoints to compare with.
 2. Meanwhile: the boundary check here, before anything exists that could cross it; then the examiner,
    tested against a stand-in engine; then the word test of R3.
-3. D2 written into the record, then D1.
+3. D2 written into the record, then D1, then FR-003 and ADR 0003 amended to match the answer.
 4. Ghidra, then a bounded look: is the step loop readable, how much is protected, does the arithmetic
    merge operations (R6).
 5. `gates/G0.md`, and the owner's decision.
+
+Beside them, broadcast readings are taken while the videos exist. They serve FR-023, at G5; FR-014
+makes the exception.
 
 **G1: do we understand the starting state, and the first seconds?** G1a, the counts: recording
 reader, data-file reader, starting objects, ids, queues and placements. G1b, the motion: step loop,

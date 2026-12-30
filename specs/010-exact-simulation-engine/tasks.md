@@ -71,45 +71,56 @@ sheet.
 - [ ] T1001 [P] Prepare experiment E1 (research R2; quickstart, "Before G0 ends", step 3) in
       `~/dev/aoe2-engine/examination/e1.md`. Choose two `working` recordings of about twenty minutes on
       ordinary maps, with fights, a first and a spare. Say which player to follow by colour or slot,
-      never by name. Give the commands that check both `SHA256SUMS` files and copy the `.aoe2record` out
-      of the zip, the folder the installed game reads (find it on this Mac, do not guess), and how to
-      hold back Steam's update. Add an empty table: game clock, four stocks, remarks. The expected
-      checkpoints go in a separate file, `~/dev/aoe2-engine/examination/e1-expected.md`, so that they do
-      not influence the reading.
+      never by name. List about a dozen instants at which to pause, the clocks of checkpoints spread
+      over the match and its end, without their values. Give the commands that check both `SHA256SUMS`
+      files and copy the `.aoe2record` out of the zip, the folder the installed game reads (find it on
+      this Mac, do not guess), and how to hold back Steam's update. Add an empty table: game clock, four
+      stocks, remarks. The expected checkpoints go in a separate file,
+      `~/dev/aoe2-engine/examination/e1-expected.md`, so that they do not influence the reading.
 - [ ] T1002 **Owner task (information).** After T1001. Play E1 in the Mac game as the sheet says and
       fill its table. Under an hour. "The game refuses the file" is an answer.
-- [ ] T1003 **Owner task (arbitration), D4.** Accept or change the effort limits research R12 proposes
-      for G0 and G1 (FR-015).
-- [ ] T1004 [P] Take broadcast readings while the videos exist (FR-021). Not in the plan: a broadcast
-      disappears from its platform within weeks (`docs/data-sources.md` §6, "A broadcast match, paired
-      with its recording"), and FR-023 will need these readings long after. For each `working` recording
-      whose broadcast is still online, read about ten instants spread over the match, each stock and the
-      population, with the fields of data-model.md, into
+- [ ] T1003 **Owner task (arbitration), D4.** Accept or change the effort limit research R12 proposes for
+      G0 (FR-015). G1's is ruled in T1023.
+- [ ] T1004 [P] Take broadcast readings while the videos exist (FR-021). FR-014 allows this before its
+      gate, since a broadcast disappears from its platform within weeks (`docs/data-sources.md` §6, "A
+      broadcast match, paired with its recording"), and FR-023 will need these readings long after. For
+      each `working` recording whose broadcast is still online, read about ten instants spread over the
+      match, each stock and the population, with the fields of data-model.md, into
       `~/dev/aoe2-engine/examination/readings.json`. Include the sixteen readings already taken if their
-      record can be found, and say so if not. Drop a pairing that has one disagreement. Watch in the
-      platform's player only: no download, no image kept.
+      record can be found, and say so if not. Read at the second of a checkpoint: only such a reading
+      tests the pairing. One that differs, read a second time, drops the pairing; a reading taken
+      between two checkpoints is kept and marked as testing nothing. Watch in the platform's player
+      only: no download, no image kept.
 - [ ] T1005 Write `scripts/checks/engine_boundary.py`, standard library only, and
-      `scripts/checks/tests/test_engine_boundary.py` (FR-003, FR-004, SC-007). It refuses, among tracked
+      `scripts/checks/tests/test_engine_boundary.py` (FR-003, FR-004, SC-007). It looks among tracked
       files and among **every blob added by the commits of a given range**, since a file added then
-      removed in one pull request stays public: game files and decompiler projects by extension;
-      executables by their leading bytes whatever their name; text carrying the names a decompiler
-      generates. A recording is refused outside `tests/fixtures/replays/`, zipped ones included, by
-      looking inside the archive. Plant one file per rule, each refused with its path and rule but
-      without its content; plant the add-then-remove case; the repository as it stands passes. The tests
-      build their plants at run time, or the check refuses its own tests. The docstring states what it
-      cannot see: a data-file value typed as a number, and a paraphrase.
+      removed in one pull request stays public. Two more modes: the working tree (staged, modified, and
+      untracked files git does not ignore), and the whole history of every branch. It refuses: game
+      files and decompiler projects by extension; executables by their leading bytes whatever their
+      name; text carrying the names a decompiler generates. A recording is refused outside
+      `tests/fixtures/replays/`, zipped ones included, by looking inside the archive. Plant one file per
+      rule, each refused with its path and rule but without its content; plant the add-then-remove case;
+      the repository as it stands passes. The tests build their plants at run time, or the check refuses
+      its own tests. The docstring states what it cannot see: a data-file value typed as a number, and a
+      paraphrase.
 - [ ] T1006 After T1005. Run it where it can still help. In `.github/workflows/pr.yml`, a job of its own
-      with no path filter, on the full range of the pull request. In `scripts/hooks/git-preflight.sh`,
-      before a commit, on the staged files, since the workflow sees a file only once it is public; that
-      hook covers an agent's commits, not the owner's own. Extend the hook's tests in
-      `scripts/hooks/tests/`.
+      with no path filter, on the full range of the pull request. Its checkout needs the whole
+      history (`fetch-depth: 0`); on a push to `main` the range is the push's own. In
+      `scripts/hooks/git-preflight.sh`, since the workflow sees a file only once it is public. The hook
+      runs **before** the command, so with `git add x && git commit` or `git commit -a` the staged files are
+      not there yet: before a commit and before a push, check the working tree and the commits the
+      remote's `main` does not have. The hook's escape hatch does not skip this check, in the environment
+      or inline. It runs in the repository the command targets, when that repository carries the script. The hook covers an
+      agent's commands, not the owner's own. Extend its tests in `scripts/hooks/tests/`: both forms above, a
+      push of a file added then removed, and the escape hatch, each refused.
 - [ ] T1007 [P] Give the private repository its working rules. `~/dev/aoe2-engine/CLAUDE.md`: the
       section above, in short. `~/dev/aoe2-engine/scripts/gate.sh`: format, lint, types and tests of
       everything present, non-zero on any failure. `~/dev/aoe2-engine/.github/workflows/ci.yml`: runs it
       on Linux, on invented data only. `~/dev/aoe2-engine/.claude/`: an `implementer` agent whose
-      hand-back runs the gate, and a rule that denies reading `~/dev/aoe2-decompiled`; a reader's
-      session is opened in that folder instead, with `docs/behaviour/` added to it. Show the gate
-      failing on a planted red test and the denial refusing a read. Start `docs/effort.md` there.
+      hand-back runs the gate, and a hook that refuses any tool call naming `~/dev/aoe2-decompiled`,
+      `Bash` included, since a rule on `Read` alone does not stop `cat`; a reader's session is opened in
+      that folder instead, with `docs/behaviour/` added to it. Show the gate failing on a planted red
+      test, and the hook refusing a `Read` and a `cat`. Start `docs/effort.md` there.
 
 **Checkpoint**: T1002 may already have changed the plan. If the game **departs** on both recordings,
 finish Phase 2, then do T1016, T1021, T1022 and T1023 only.
@@ -140,17 +151,20 @@ stated.
       the run.
 - [ ] T1010 [P] After T1008. Compare, in `~/dev/aoe2-engine/examiner/compare.py`: contract fields
       `checkpoints_total` to `run_by_word`, and rules 1 to 4. Tests: agreement after a difference counts
-      for nothing; the first difference is the lowest player then word; a missing or extra line, or a word
-      marked as not computed, is a difference; no checkpoint means no verified length, with the reason; a word that is not
-      `established` shortens the length and is never named in `rests_on` (FR-011).
+      for nothing; the first difference is the lowest player then word; a missing or extra line, or a
+      word written `-`, is a difference; a diagnostic run has no verified length (rules 7 and 8); no
+      checkpoint means no verified length, with the reason; a word that is not `established` shortens
+      the length and is never named in `rests_on` (FR-011).
 - [ ] T1011 After T1009 and T1010. The command, `~/dev/aoe2-engine/examiner/run.py`: takes the engine's
       command, the data file and a selection of the manifest; checks each recording's checksum; writes
-      one report per recording. A `set-aside` recording is refused unless a gate is named; then the
-      engine's tree must be clean, the run is added to `~/dev/aoe2-engine/examination/gate-runs.json`,
-      and rule 5 withholds the differences. In `~/dev/aoe2-engine/examiner/tests/test_rejects.py`, with
-      stand-in engines: a right one passes in full; an altered order, an altered checkpoint word and an
-      engine that copies the lanes it is given are each rejected (rule 6); a crash is reported as a
-      defect, never as an exit code of the contract.
+      one report per recording. A `set-aside` recording is refused unless a gate is named; then a
+      diagnostic run is refused, `engine/` and `examiner/` must hold no uncommitted change (the run's
+      own record, written elsewhere, does not count), and the run is added to
+      `~/dev/aoe2-engine/examination/gate-runs.json`, and rule 5 withholds the differences. In
+      `~/dev/aoe2-engine/examiner/tests/test_rejects.py`, with stand-in engines: a right one passes in
+      full; an altered order, an altered checkpoint word and an engine that copies the lanes it is given
+      are each rejected (rule 6); a crash is reported as a defect, never as an exit code of the
+      contract.
 - [ ] T1012 After T1011. Check it on real files: on the working recordings, its checkpoints equal, word
       for word, those printed by this repository's 009 reader, and the counts equal the manifest's.
       Record the result in `~/dev/aoe2-engine/examination/README.md`.
@@ -178,7 +192,9 @@ stated.
 - [ ] T1015 [P] [US1] Complete the private evidence. Add `origin` to each entry of
       `~/dev/aoe2-engine/examination/build-188329.json`: what supports "not made on the Mac", and which
       recordings have a player seen broadcasting from a PC (FR-008, research R2). Metadata only: no
-      `set-aside` file is opened. Write the eleven words' standings to
+      `set-aside` file is opened. Check on the 24 `working` that none is of a kind the engine's contract
+      refuses (code 12): on 2026-12-30 each had one chapter, two human players and the same game type
+      and mode, one of them unranked. Write the eleven words' standings to
       `~/dev/aoe2-engine/examination/word-standings.json` from research R3, as T1013 leaves it.
 - [ ] T1016 [US1] After T1002. Compare the owner's table with the expected checkpoints and write the
       verdict in `~/dev/aoe2-engine/examination/e1.md`: follows, departs, or refused, in quickstart's
@@ -188,9 +204,13 @@ stated.
       which reaches its model provider, with the plan's recommendation and what a refusal costs; who
       reads; where the output lives. Leave the owner's box empty.
 - [ ] T1018 [US1] **Owner task (arbitration), D2 then D1.** After T1017. Answer D2 in the record, then
-      confirm the record and date it, or refuse. No routine is read before this date.
-- [ ] T1019 [US1] **Owner task (validation), D5.** After T1018. Approve downloading Ghidra 12.2 and JDK 25
-      from their publishers. The agent then checks the published checksums, installs them, and creates
+      confirm the record and date it, or refuse. The agent then amends FR-003 and ADR 0003 to match: with a
+      yes, they name the reading session, its transcript and its model provider as the one exception to
+      "log"; with a no, they say that no assistant reads that output. No routine is read before both are
+      done.
+- [ ] T1019 [US1] **Owner task (validation), D5.** After T1018. Approve downloading Ghidra 12.2, JDK 25
+      and Gradle from their publishers, and Rust's `x86_64-apple-darwin` target through `rustup`, for
+      T1024. The agent then checks the published checksums, installs them, and creates
       `~/dev/aoe2-decompiled` outside every repository and synchronised folder.
 - [ ] T1020 [US1] **Reader task.** After T1019 and T1007. A bounded look, one routine at a time, never an
       analysis of the whole binary (research R7): is the step loop readable; how many of the simulation
@@ -200,14 +220,16 @@ stated.
       were sampled. Stop at the G0 limit.
 - [ ] T1021 [US1] After T1005. Check that nothing here depends on the private repository (SC-008): no
       import, workflow, dependency or path of `apps/`, `packages/`, `scripts/` or `.github/` names it,
-      the boundary check and its tests aside. Give the search in G0's file.
+      the boundary check and its tests aside. Run the boundary check once over the whole history
+      (SC-007). Give both results in G0's file.
 - [ ] T1022 [US1] Write `specs/010-exact-simulation-engine/gates/G0.md` in the shape of
       [contracts/gates.md](./contracts/gates.md): one answer per line of quickstart's list, E1 included;
       both checksum files verified that day; effort against the limit; what is unknown; the limit
       proposed for G1. If E1 departed, the three ways on that research R2 names, each with its cost. Name
       no player, and describe the code by counts and mechanism names only.
-- [ ] T1023 [US1] **Owner task (arbitration), gate G0.** Go on, change course or stop, in the owner's
-      words and dated, in G0's file. Nothing below starts before this (FR-014).
+- [ ] T1023 [US1] **Owner task (arbitration), gate G0.** Go on, change course or stop, and G1's effort
+      limit if it goes on (FR-015), in the owner's words and dated, in G0's file. Nothing below starts
+      before this (FR-014).
 
 **Checkpoint**: stopping here is a valid end of the feature.
 
@@ -215,10 +237,10 @@ stated.
 
 ## Phase 4: G1a, the counts (User Story 1)
 
-**Goal**: from the recording and the data file, words 0, 2, 3, 5, 6, 8 and 10 of the first checkpoint,
+**Goal**: from the recording and the data file, words 0, 2, 5, 6, 8 and 10 of the first checkpoint,
 and word 1 where nothing was gathered (research R4). A marker, never a pass.
 
-**Independent test**: the examiner's `run_by_word` on the working recordings.
+**Independent test**: the examiner's `run_by_word` on the working recordings, in diagnostic runs.
 
 - [ ] T1024 [US1] **Writer task.** Start the Rust program in `~/dev/aoe2-engine/engine/`: edition 2024,
       one decompression crate and nothing else, lints that refuse platform mathematical functions, fused
@@ -244,18 +266,18 @@ and word 1 where nothing was gathered (research R4). A marker, never a pass.
       `~/dev/aoe2-engine/engine/src/world/`, with the numbering described.
 - [ ] T1029 [US1] **Writer task.** After T1028. Queues, placements and their costs in
       `~/dev/aoe2-engine/engine/src/mechanisms/`, one module per description. Any other order stops the
-      simulation there, exit code 20 (never skipped).
+      simulation there, exit code 20 (never skipped). With `--diagnose` it goes on as the contract says; the
+      table of what each kind of order can change is written here, from the descriptions.
 - [ ] T1030 [P] [US1] **Writer task.** After T1028. The eleven words in
       `~/dev/aoe2-engine/engine/src/checkpoint.rs`, from the state alone. A word whose computation needs
-      G1b is marked as not computed, never as zero, which could agree by accident; the examiner counts
-      the mark as a difference.
+      G1b is written `-`, as the contract says; the examiner counts it as a difference.
 - [ ] T1031 [US1] **Writer task.** After T1029 and T1030. The command `engine simulate` and its output,
       in `~/dev/aoe2-engine/engine/src/main.rs`: the contract to the letter, no network, display or
       default path (FR-009), the same bytes twice (FR-013).
-- [ ] T1032 [US1] After T1031. Run the examiner on the working recordings. For each word of G1a that
-      differs, the first difference says what to read or write next; a new mechanism is a new
-      description, by a reader, then its module, by a writer. Done when those words agree at the first
-      checkpoint for every player of the 24, or when what is left needs motion and the note in
+- [ ] T1032 [US1] After T1031. Run the examiner on the working recordings, with `--diagnose`. For each
+      word of G1a that differs, the first difference says what to read or write next; a new mechanism is
+      a new description, by a reader, then its module, by a writer. Done when those words agree at the
+      first checkpoint for every player of the 24, or when what is left needs motion and the note in
       `~/dev/aoe2-engine/docs/effort.md` shows why.
 
 **Checkpoint**: G1a reached. Record the days spent: it is the first real measure of cost.
@@ -282,9 +304,10 @@ and word 1 where nothing was gathered (research R4). A marker, never a pass.
       one that differs.
 - [ ] T1038 [US1] **Writer task.** After T1035 and T1036. Gathering, and the words left open by T1030.
 - [ ] T1039 [US1] After T1037 and T1038. Repeat T1032's loop on all eleven words until the first
-      checkpoint agrees for every player of the 24, or the G1 limit is reached. Each turn updates the
-      descriptions' state from the examination, and `~/dev/aoe2-engine/examination/word-standings.json`:
-      a word becomes `established` when the engine reproduces it from its described meaning (FR-011).
+      checkpoint agrees for every player of the 24 without `--diagnose`, or the G1 limit is reached.
+      Each turn updates the descriptions' state from the examination, and
+      `~/dev/aoe2-engine/examination/word-standings.json`: a word becomes `established` when the engine
+      reproduces it from its described meaning (FR-011).
 - [ ] T1040 [P] [US1] After T1036. Build for both processor families and compare the outputs byte for
       byte on the working recordings (FR-013, research R11), as a script,
       `~/dev/aoe2-engine/scripts/two-families.sh`. Run it after every turn of T1039.
@@ -324,8 +347,8 @@ and word 1 where nothing was gathered (research R4). A marker, never a pass.
 | Requirement | Where |
 | --- | --- |
 | FR-001 | T1017, T1018 |
-| FR-002 | T1020, and every reader task |
-| FR-003, SC-007 | T1005, T1006 |
+| FR-002 | T1002 (played by hand), T1020, and every reader task |
+| FR-003, SC-007 | T1005, T1006, T1018, T1021 |
 | FR-004 | T1005, T1007, T1026 |
 | FR-005 | T1027, T1033, T1034, T1035 |
 | FR-006 | T1007; publication waits for G5 |
@@ -377,7 +400,7 @@ covers both.
 2. **The boundary, then the examiner.** Useful whatever E1 says, and needing no decision.
 3. **G0's decision.** The smallest complete result: phases 1 to 3.
 4. **G1a, then G1b, then the gate.** One phase per `/speckit-implement`, naming the task range and the
-   stop condition. Phases 4 to 6 run from a session opened in the private repository, so that its rules
+   stop condition. Phases 2, 4, 5 and 6 run from a session opened in the private repository, so that its rules
    and its gate apply; reader tasks run in sessions of their own.
 
 The loops, T1032 and T1039, are the only tasks that are not one agent each. Each turn is one reader or

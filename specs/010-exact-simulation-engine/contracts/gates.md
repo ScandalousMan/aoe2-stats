@@ -18,5 +18,8 @@ limit; what is not known; the next limit proposed; the owner's decision, in thei
 For G3, the instant of the first unit lost comes from the engine's own run, and counts only if it is
 earlier than the verified length. A match without a loss in combat is not counted as a pass.
 
+A set-aside recording the engine refuses (code 12) counts as not passed, and the gate file says how many
+were refused.
+
 A gate file names no player, holds nothing derived from the binary, and describes mechanisms only by
 name.
