@@ -91,7 +91,7 @@ sheet.
       tests the pairing. One that differs, read a second time, drops the pairing; a reading taken
       between two checkpoints is kept and marked as testing nothing. Watch in the platform's player
       only: no download, no image kept.
-- [ ] T1005 Write `scripts/checks/engine_boundary.py`, standard library only, and
+- [x] T1005 Write `scripts/checks/engine_boundary.py`, standard library only, and
       `scripts/checks/tests/test_engine_boundary.py` (FR-003, FR-004, SC-007). It looks among tracked
       files and among **every blob added by the commits of a given range**, since a file added then
       removed in one pull request stays public. Two more modes: the working tree (staged, modified, and
