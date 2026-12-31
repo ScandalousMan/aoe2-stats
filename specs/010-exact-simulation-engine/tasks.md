@@ -208,7 +208,7 @@ stated.
       yes, they name the reading session, its transcript and its model provider as the one exception to
       "log"; with a no, they say that no assistant reads that output. No routine is read before both are
       done.
-- [ ] T1019 [US1] **Owner task (validation), D5.** After T1018. Approve downloading Ghidra 12.2, JDK 25
+- [x] T1019 [US1] **Owner task (validation), D5.** After T1018. Approve downloading Ghidra 12.2, JDK 25
       and Gradle from their publishers, and Rust's `x86_64-apple-darwin` target through `rustup`, for
       T1024. The agent then checks the published checksums, installs them, and creates
       `~/dev/aoe2-decompiled` outside every repository and synchronised folder.
