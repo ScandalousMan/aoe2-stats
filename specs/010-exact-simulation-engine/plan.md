@@ -35,6 +35,13 @@ Phase 0 changed four things.
 | D4 | G0's effort limit: 3 working days (R12) | opening G0 formally | accept; G1's, proposed at 15, is ruled with G0's decision, and G2's comes from G1's cost |
 | D5 | Download Ghidra 12.2, JDK 25 and Gradle (R7), and Rust's target for the second processor family (R11) | reading the code; the two-family build | after D1 |
 
+**Ruled by the owner on 2026-12-31**: D1 yes, the risk is accepted and the engine stays private; D2 yes;
+D3 withdrawn, E1 will not be played (research R2); D4 3 days; D5 yes. They also set a target: the engine
+is studied, written and examined on their Mac, then runs on the application's server, today Vercel. Two
+things stand between the two, and neither blocks G0 or G1: the data file may not leave the owner's
+machine (FR-004), and the server bounds how long one call may run (`docs/adr/0002-hosting.md`), a
+tighter limit than SC-005. Both are put to the owner before any deployment (FR-016).
+
 The examiner and the boundary check depend on none of these.
 
 ## Technical Context
@@ -149,8 +156,7 @@ Only the first two are specified for work. `/speckit-tasks` writes tasks for the
 
 **G0: is there anything to work with?**
 
-1. E1, by the owner, as soon as they can: it waits for nothing, since 009's reader already prints the
-   checkpoints to compare with.
+1. E1 was to come first. The owner withdrew it on 2026-12-31 (research R2).
 2. Meanwhile: the boundary check here, before anything exists that could cross it; then the examiner,
    tested against a stand-in engine; then the word test of R3.
 3. D2 written into the record, then D1, then FR-003 and ADR 0003 amended to match the answer.

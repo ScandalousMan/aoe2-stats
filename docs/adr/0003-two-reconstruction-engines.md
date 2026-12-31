@@ -33,6 +33,15 @@ credential belongs to CaptureAge. The owner wrote to the CaptureAge team and has
 | What is shown when engine 2 departs from the game? | Everything up to the last agreeing checkpoint |
 | Who calibrates? | The assistant may, from matches players broadcast, paired with their recordings |
 
+### The owner's rulings of 2026-12-31
+
+| Question | Ruling |
+| --- | --- |
+| Is the study record confirmed? | Yes. The owner accepts the legal risk and keeps the engine private |
+| May an assistant read decompiler output, which reaches its model provider? | Yes, one routine at a time; never the data file's values (010, FR-003) |
+| Is a recording played in the Mac game first? | No. Whether the Mac copy computes like the Windows game stays an open risk (010, research R2) |
+| Where is the engine meant to run? | Built and examined on the owner's Mac, then on the application's server. The data file's ruling above still forbids that, and is put to the owner again before any deployment |
+
 ## Prior art, read on 2026-12-27
 
 **`aoe.jisaksson.com/replay`** is not an exact solution. Read from the code it serves to the browser:
@@ -77,8 +86,8 @@ The order is chosen so that the cheapest failure comes first.
 
 Two technical risks dominate. The Mac copy runs on another processor family than the Windows clients
 most recordings come from, so the last bit of a calculation may differ. The Mac
-version reportedly has no crossplay with Windows, so nothing shows that the two agree; playing such a
-recording in the Mac game is the first test of it (010, research R2). And movement of groups is
+version reportedly has no crossplay with Windows, so nothing shows that the two agree; the checkpoints
+of recordings from the Windows pool are the test of it (010, research R2). And movement of groups is
 where a tiny error spreads to everything else.
 
 ## Consequences
