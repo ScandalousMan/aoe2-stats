@@ -227,7 +227,7 @@ stated.
       both checksum files verified that day; effort against the limit; what is unknown; the limit
       proposed for G1. If E1 departed, the three ways on that research R2 names, each with its cost. Name
       no player, and describe the code by counts and mechanism names only.
-- [ ] T1023 [US1] **Owner task (arbitration), gate G0.** Go on, change course or stop, and G1's effort
+- [x] T1023 [US1] **Owner task (arbitration), gate G0.** Go on, change course or stop, and G1's effort
       limit if it goes on (FR-015), in the owner's words and dated, in G0's file. Nothing below starts
       before this (FR-014).
 
