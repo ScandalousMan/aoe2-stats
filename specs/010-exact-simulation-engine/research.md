@@ -157,11 +157,12 @@ step's length from the recording and never assume one.
 - **Alternatives rejected**: Python (R5, and 32-bit arithmetic is awkward and slow); C++ (merging
   depends on compiler flags, and undefined behaviour threatens FR-013).
 
-**Amended 2027-01-01, after T1020.** The arithmetic of the Mac copy does merge a multiplication and an
-addition, in some routines and not in others. Whether the Windows game does is unknown. So a merged
-operation is refused everywhere except through one function of `numeric/`, which a setting of the run
-makes merged or separate; each behaviour description says, for every formula, whether it is merged. The
-working recordings are then asked which of the two reproduces the checkpoints.
+**Amended 2027-01-01.** Whether the two builds of the game round alike is unknown; what the reading found
+is in the private repository. The engine must therefore be able to compute both ways. A merged operation
+is refused everywhere except through one function of `numeric/`, governed by one constant of the source:
+never an option of the command, so that a commit still has one behaviour (FR-013) and `engine_version`
+says which arithmetic ran. Two commits that differ by that constant are compared on the working
+recordings; the choice is made before a gate, never by one.
 
 ## R7. Tools for reading the binary
 
@@ -231,7 +232,7 @@ here: G1's cost is the only honest basis for them.
 
 ## R13. What stays unknown
 
-- Whether the simulation code is readable in the Mac copy, and how much of it.
+- How much of the simulation code is readable beyond the sample of T1020 (gates/G0.md).
 - Whether the Mac game plays a recording of the Windows pool at all.
 - What words 4, 7 and 9 hold exactly, and the later values of word 3.
 - Which mechanisms a 1v1 needs before five minutes; G1 will list them.

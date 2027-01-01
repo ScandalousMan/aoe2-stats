@@ -244,7 +244,7 @@ and word 1 where nothing was gathered (research R4). A marker, never a pass.
 
 - [ ] T1024 [US1] **Writer task.** Start the Rust program in `~/dev/aoe2-engine/engine/`: edition 2024,
       one decompression crate and nothing else, lints that refuse platform mathematical functions, fused
-      operations outside the one switchable function of research R6 as amended on 2027-01-01, unordered
+      operations outside the one function of research R6 as amended on 2027-01-01, unordered
       collections, threads and clocks in a step (research R6). Extend
       `~/dev/aoe2-engine/scripts/gate.sh` to it, and plant one violation per lint to show it refused. Add
       the second processor family's build target.
@@ -277,6 +277,11 @@ and word 1 where nothing was gathered (research R4). A marker, never a pass.
 - [ ] T1031 [US1] **Writer task.** After T1029 and T1030. The command `engine simulate` and its output,
       in `~/dev/aoe2-engine/engine/src/main.rs`: the contract to the letter, no network, display or
       default path (FR-009), the same bytes twice (FR-013).
+- [ ] T1031a [US1] **Writer task.** After T1031, and before T1042. What the examiner lacks for a gate, in
+      `~/dev/aoe2-engine/examiner/`: the report carries a hash of the engine's output, or T1042 cannot show
+      three outputs identical; an engine that hangs is stopped and reported as a defect; at a gate, the
+      engine is built by the gate's own command from the reported commit; the manifest and the word
+      standings, too, must hold no uncommitted change. One test each, seen failing first.
 - [ ] T1032 [US1] After T1031. Run the examiner on the working recordings, with `--diagnose`. For each
       word of G1a that differs, the end of its run in `run_by_word` says what to read
       or write next; a new mechanism is

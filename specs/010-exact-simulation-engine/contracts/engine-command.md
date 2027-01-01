@@ -15,7 +15,8 @@ engine simulate --recording PATH --data-file PATH --out PATH [--diagnose]
 - Its grammar (settled 2027-01-01, as the examiner reads it): ASCII, every line ended by a newline.
   `checkpoint <world_time_ms> <player> <w0> ... <w10>`, in any order; the player is the slot; numbers are
   unsigned decimals without leading zeros. Then one last line, `end complete` or
-  `end stopped <clock_ms> <kind>`, either followed by ` diagnostic` in a diagnostic run.
+  `end stopped <clock_ms> <kind>`, either followed by ` diagnostic` in a diagnostic run. The
+  kind is one token of letters, digits, `_`, `.` and `-`.
 - The recording given is the `.aoe2record`, never an archive. Its checkpoints' world times stay visible;
   their lane words do not.
 - What codes 10 to 13 name goes to the error stream, for a person. The examiner keeps the code only.
