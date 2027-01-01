@@ -96,7 +96,7 @@ principle was read in `.specify/memory/constitution.md`._
 | **XII** | Portable by Construction | **PASS until G5** | The application does not depend on the engine. Running it for the site would need the amendment FR-016 names |
 
 **Post-design re-check.** No verdict changed. The design added two protections: the reader and the
-writer never share a session (R9), and a check here refuses files that cross the boundary.
+writer never share a context (R9, amended 2027-01-01), and a check here refuses files that cross the boundary.
 
 ## Project Structure
 

@@ -204,6 +204,13 @@ prose; separate sessions make it checkable.
 
 **Rejected**: one session doing both, faster and impossible to show afterwards.
 
+**Amended 2027-01-01, ruled by the owner**: no more separate sessions. One main session orchestrates, and
+each reader or writer task is a subagent of its own, with its own context. What keeps the two apart is
+now this: a subagent has one role; the main session never opens `~/dev/aoe2-decompiled` nor asks a reader for
+code; a reader hands over its description files and nothing else. A subagent is not watched by the private
+repository's hook, so its brief carries the rules. Weaker than two sessions, since one context dispatches
+both; each subagent's transcript stays on this machine and can still be checked.
+
 ## R10. Making sure the engine does not read the answers
 
 The recording holds both the input and the exam. **Decision**: the examiner gives the engine a copy
@@ -228,7 +235,7 @@ G0's decision. G2 and later are not proposed
 here: G1's cost is the only honest basis for them.
 
 **Ruled by the owner**: 3 days for G0 on 2026-12-31, all used by the end of 2027-01-01, then 2 more on
-2027-01-01. G0's limit is therefore 5 days.
+2027-01-01. G0's limit is therefore 5 days. G1: 15 days, ruled on 2027-01-01.
 
 ## R13. What stays unknown
 

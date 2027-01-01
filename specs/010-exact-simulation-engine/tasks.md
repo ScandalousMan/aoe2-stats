@@ -43,8 +43,9 @@ read them; no session sees them (research R8).
 
 **Two roles** (research R9). A **reader** sees decompiler output and writes behaviour descriptions. A
 **writer** sees descriptions, published documents and examination reports, and never opens
-`~/dev/aoe2-decompiled`, where the decompiler's project and output live. One session never holds both
-roles, subagents included: a lead that has read a routine does not dispatch its writer. If the owner
+`~/dev/aoe2-decompiled`, where the decompiler's project and output live. One context never holds
+both roles: each task is a subagent with one role, and the main session, which dispatches both, reads no
+routine (research R9, amended 2027-01-01). If the owner
 answers D2 with no, reader tasks become owner tasks and the limit proposed for G1 is revised before T1023.
 
 **The 13 `set-aside` recordings are opened by T1042 and by nothing else** (FR-007), checksums aside. A task that says
@@ -227,7 +228,7 @@ stated.
       both checksum files verified that day; effort against the limit; what is unknown; the limit
       proposed for G1. If E1 departed, the three ways on that research R2 names, each with its cost. Name
       no player, and describe the code by counts and mechanism names only.
-- [ ] T1023 [US1] **Owner task (arbitration), gate G0.** Go on, change course or stop, and G1's effort
+- [x] T1023 [US1] **Owner task (arbitration), gate G0.** Go on, change course or stop, and G1's effort
       limit if it goes on (FR-015), in the owner's words and dated, in G0's file. Nothing below starts
       before this (FR-014).
 
@@ -242,24 +243,25 @@ and word 1 where nothing was gathered (research R4). A marker, never a pass.
 
 **Independent test**: the examiner's `run_by_word` on the working recordings, in diagnostic runs.
 
-- [ ] T1024 [US1] **Writer task.** Start the Rust program in `~/dev/aoe2-engine/engine/`: edition 2024,
+- [x] T1024 [US1] **Writer task.** Start the Rust program in `~/dev/aoe2-engine/engine/`: edition 2024,
       one decompression crate and nothing else, lints that refuse platform mathematical functions, fused
       operations outside the one function of research R6 as amended on 2027-01-01, unordered
       collections, threads and clocks in a step (research R6). Extend
       `~/dev/aoe2-engine/scripts/gate.sh` to it, and plant one violation per lint to show it refused. Add
       the second processor family's build target.
-- [ ] T1025 [US1] **Writer task.** After T1024. Read the recording in
+- [x] T1025 [US1] **Writer task.** After T1024. Read the recording in
       `~/dev/aoe2-engine/engine/src/recording/`: build, players, map, starting objects, orders and the
       length of every step (never assumed, research R5). Exit codes 10, 12 and 13 of
       [contracts/engine-command.md](./contracts/engine-command.md), one test each on invented recordings.
       An order it does not know is kept as unknown, not dropped. It steps over checkpoints and exposes
       nothing of them. It reads no chat.
-- [ ] T1026 [P] [US1] **Writer task.** After T1024. Read the data file in
+- [x] T1026 [P] [US1] **Writer task.** After T1024. Read the data file in
       `~/dev/aoe2-engine/engine/src/data_file/`, from the path given and nowhere else (FR-004), identified
       by its checksum; exit code 11 when it is missing or another build's. The layout comes from published
-      descriptions, cited. Tests run on an invented file. On the real one, a check says only whether every
+      descriptions, cited; where none exists in prose, another parser's source may be read as one, its
+      facts noted in our words and none of its code taken. Tests run on an invented file. On the real one, a check says only whether every
       byte was consumed, and no message quotes a value.
-- [ ] T1027 [US1] **Reader task.** Describe, in `~/dev/aoe2-engine/docs/behaviour/`, one file each, in the
+- [x] T1027 [US1] **Reader task.** Describe, in `~/dev/aoe2-engine/docs/behaviour/`, one file each, in the
       form of [contracts/behaviour-description.md](./contracts/behaviour-description.md) (FR-005): the
       starting world and the order in which its objects are created and numbered; what queueing a unit
       and placing a building do before the first checkpoint; how each of the eleven words is computed;
@@ -391,7 +393,7 @@ User Story 1's scenarios: 1 is T1010 and T1011; 2 is T1031 and T1042; 3 is T1011
 - **T1022** waits for every other task of phases 1 to 3, except those that a departing or refused E1, or
   a refused record, makes pointless; it names them.
 - **Phase 4** waits for T1023. T1024 comes first; T1025 then T1026 may overlap; T1027 can run beside
-  them, in its own session.
+  them, in a subagent of its own.
 - **Phase 5** waits for T1032. T1037 and T1038 both touch `mechanisms/` and run one after the other.
 - **Phase 6** waits for T1039, whichever way it ends.
 
@@ -414,8 +416,8 @@ covers both.
 2. **The boundary, then the examiner.** Useful whatever E1 says, and needing no decision.
 3. **G0's decision.** The smallest complete result: phases 1 to 3.
 4. **G1a, then G1b, then the gate.** One phase per `/speckit-implement`, naming the task range and the
-   stop condition. Phases 2, 4, 5 and 6 run from a session opened in the private repository, so that its rules
-   and its gate apply; reader tasks run in sessions of their own.
+   stop condition. Since 2027-01-01 one main session orchestrates, each reader or writer task being a subagent
+   (research R9, amended); the private repository's gate is run by the writer, then by the main session.
 
 The loops, T1032 and T1039, are the only tasks that are not one agent each. Each turn is one reader or
 one writer invocation, and a mechanism large enough to need several is appended here as a lettered task.
