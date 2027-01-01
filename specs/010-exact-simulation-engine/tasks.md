@@ -259,7 +259,7 @@ and word 1 where nothing was gathered (research R4). A marker, never a pass.
       by its checksum; exit code 11 when it is missing or another build's. The layout comes from published
       descriptions, cited. Tests run on an invented file. On the real one, a check says only whether every
       byte was consumed, and no message quotes a value.
-- [ ] T1027 [US1] **Reader task.** Describe, in `~/dev/aoe2-engine/docs/behaviour/`, one file each, in the
+- [x] T1027 [US1] **Reader task.** Describe, in `~/dev/aoe2-engine/docs/behaviour/`, one file each, in the
       form of [contracts/behaviour-description.md](./contracts/behaviour-description.md) (FR-005): the
       starting world and the order in which its objects are created and numbered; what queueing a unit
       and placing a building do before the first checkpoint; how each of the eleven words is computed;
