@@ -242,22 +242,23 @@ and word 1 where nothing was gathered (research R4). A marker, never a pass.
 
 **Independent test**: the examiner's `run_by_word` on the working recordings, in diagnostic runs.
 
-- [ ] T1024 [US1] **Writer task.** Start the Rust program in `~/dev/aoe2-engine/engine/`: edition 2024,
+- [x] T1024 [US1] **Writer task.** Start the Rust program in `~/dev/aoe2-engine/engine/`: edition 2024,
       one decompression crate and nothing else, lints that refuse platform mathematical functions, fused
       operations outside the one function of research R6 as amended on 2027-01-01, unordered
       collections, threads and clocks in a step (research R6). Extend
       `~/dev/aoe2-engine/scripts/gate.sh` to it, and plant one violation per lint to show it refused. Add
       the second processor family's build target.
-- [ ] T1025 [US1] **Writer task.** After T1024. Read the recording in
+- [x] T1025 [US1] **Writer task.** After T1024. Read the recording in
       `~/dev/aoe2-engine/engine/src/recording/`: build, players, map, starting objects, orders and the
       length of every step (never assumed, research R5). Exit codes 10, 12 and 13 of
       [contracts/engine-command.md](./contracts/engine-command.md), one test each on invented recordings.
       An order it does not know is kept as unknown, not dropped. It steps over checkpoints and exposes
       nothing of them. It reads no chat.
-- [ ] T1026 [P] [US1] **Writer task.** After T1024. Read the data file in
+- [x] T1026 [P] [US1] **Writer task.** After T1024. Read the data file in
       `~/dev/aoe2-engine/engine/src/data_file/`, from the path given and nowhere else (FR-004), identified
       by its checksum; exit code 11 when it is missing or another build's. The layout comes from published
-      descriptions, cited. Tests run on an invented file. On the real one, a check says only whether every
+      descriptions, cited; where none exists in prose, another parser's source may be read as one, its
+      facts noted in our words and none of its code taken. Tests run on an invented file. On the real one, a check says only whether every
       byte was consumed, and no message quotes a value.
 - [x] T1027 [US1] **Reader task.** Describe, in `~/dev/aoe2-engine/docs/behaviour/`, one file each, in the
       form of [contracts/behaviour-description.md](./contracts/behaviour-description.md) (FR-005): the
