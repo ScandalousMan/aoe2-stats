@@ -185,7 +185,7 @@ stated.
       included: a first count on 2026-12-30, without isolating the changes, found villager rises whose
       word 10 step was **not** above all earlier ones, in two of the three recordings. Either the
       isolation removes them or R3's sentence on ids is too strong; say which. Amend R3 by hand if it is.
-- [ ] T1014 [US1] After T1013. Update "Settled: every recording carries the game's own per-player state
+- [x] T1014 [US1] After T1013. Update "Settled: every recording carries the game's own per-player state
       checkpoint every 500 syncs" in `docs/data-sources.md` §2 with what that test asserts, pointing at it
       for the numbers, and the same claims in `scripts/research/009-native-simulation/README.md` and the
       reader's docstring.

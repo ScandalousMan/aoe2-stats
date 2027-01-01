@@ -384,8 +384,12 @@ state at that instant. Word 8 is the player id (lane + 1, every checkpoint); wor
 resource stocks summed after truncation, corroborated on seven of eight players, whose first
 checkpoint equals the header's starting stocks (the anchor below) minus the villagers and houses
 queued before it, to the unit; the eighth differs by 33 and is unexplained. The semantics of the
-other words are published by `librematch/genie` and are not corroborated here; word 6 is not a
-units-plus-buildings count. `aoe2rec-py` 0.1.24 exposes the block as an opaque `checksum` of five
+other words are published by `librematch/genie`. The same test asserts, since 2027-01-01, how words 2
+(sum of master ids) and 10 (sum of object ids) step when word 6 (object count) moves by one. Most
+steps go the published way, with exceptions the test counts, and a sum cannot show that only one
+thing changed: the three words are consistent with which object was created or lost and do not prove
+it. Word 6 is not a units-plus-buildings count, and the early decreases that showed it are not the
+loss of a sheep. Words 0, 3, 4, 5, 7 and 9 are not corroborated here. `aoe2rec-py` 0.1.24 exposes the block as an opaque `checksum` of five
 mislabelled fields; `aoc-mgz` treats it as padding. This narrows the finding of 2026-09-19 above:
 a recording carries no per-object outcome and no event, but it does carry an exact, coarse,
 per-player sample of engine state. Assessment and consequences:
