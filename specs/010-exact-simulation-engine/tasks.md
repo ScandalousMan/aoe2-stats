@@ -179,7 +179,7 @@ stated.
 
 **Independent test**: [gates/](./gates/README.md) holds G0's result and the owner's dated decision.
 
-- [ ] T1013 [P] [US1] Turn research R3 into a test on the three committed recordings, in
+- [x] T1013 [P] [US1] Turn research R3 into a test on the three committed recordings, in
       `scripts/research/009-native-simulation/tests/test_checkpoints.py`: words 2, 6 and 10 when word 6
       moves by one. Define "one thing changed" before counting, and assert what is found, exceptions
       included: a first count on 2026-12-30, without isolating the changes, found villager rises whose

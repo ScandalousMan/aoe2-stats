@@ -20,8 +20,9 @@ Phase 0 changed four things.
 2. **G1 needs exact movement.** Players issue at least 24 commands before the first checkpoint, more
    than half of them moves across the set, and one checkpoint word is published as a sum of positions.
    The order of work in ADR 0003 is corrected (R4).
-3. **The checkpoints say more than was thought.** Three more words are corroborated from recordings
-   alone; together they name the object created or lost when one thing changes (R3).
+3. **The checkpoints say more than was thought.** Words 2 and 6 are corroborated from recordings
+   alone. With word 10 they are consistent with which object was created or lost, and do not prove it
+   (R3, amended 2027-01-01 by T1013).
 4. **One question was never put to the owner.** An assistant that reads decompiled code sends it to
    its model provider. The record of FR-001 must say whether that is accepted (R8).
 

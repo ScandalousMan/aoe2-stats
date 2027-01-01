@@ -72,16 +72,35 @@ meanings (009's report, §6) were tested against the working recordings.
 | 3 | sum of object states | first values are consistent with 2 for a finished object and 0 for a foundation; later values are not explained | `not_established`; first values only |
 | 4 | sum of amounts held | not tested | `not_established` |
 | 5 | always 0 | zero on all samples | `constant` |
-| 6 | live object count | moves by one with word 2 as above; falls by one with word 2 falling by 594, the sheep, which explains the early decreases 009 could not | corroborated, as "objects the player owns", not population |
+| 6 | live object count | moves by one with word 2 as above; on the working recordings, falls by one with word 2 falling by 594, the sheep. This does not explain the early decreases 009 could not: on the committed recordings word 2 falls by 1,142 or 1,243 there | corroborated, as "objects the player owns", not population |
 | 7 | sum of positions, times 100 | not tested | `not_established` |
 | 8 | player id | the slot, on all samples | established |
 | 9 | action terms | not tested | `not_established` |
-| 10 | sum of object ids | on 40 isolated villager creations, its rise is the new object's id: across each match those never decrease with time | corroborated |
+| 10 | sum of object ids | on the working recordings, on 40 isolated villager creations, its rise is the new object's id: across each match those never decrease with time. Not so on the committed recordings, see below | `not_established` since 2027-01-01: a contradicting sample moves a word back (data-model.md) |
 
-Master ids are matched to unit names from published lists, not from the data file. Words 2, 6 and 10
-together say **what was created or lost, and which object**, whenever one thing changes between two
-checkpoints. That is far more diagnostic than the sum of stocks, and it is available without a line
-of engine.
+Master ids are matched to unit names from published lists, not from the data file.
+
+**On the three committed recordings** (measured 2027-01-01,
+`scripts/research/009-native-simulation/tests/test_checkpoints.py`), a villager creation was counted
+where, between two checkpoints of one player, word 6 rises by one and word 2 by a published villager
+id. Word 10's rise is then positive every time, but is not always above every such rise at an earlier
+checkpoint of the match:
+
+| Recording | Villager creations counted | Not above an earlier one |
+| --- | --- | --- |
+| 500546441 | 35 | 3 |
+| 504695319 | 52 | 9 |
+| 511523321 | 33 | 0 |
+
+The count does not say which of the two rises is not an id, and one high value can account for
+several. The definition cannot isolate a creation: a checkpoint holds sums, so two creations and a
+loss also raise word 6 by one, and a unit created and another lost leave it unchanged. The 40
+creations of the working recordings were counted on 2026-12-30 and are not what the test asserts.
+
+Words 2, 6 and 10 together are therefore **consistent with** what was created or lost, and which
+object, when one thing changes between two checkpoints, but the checkpoints cannot show that only one
+thing changed. They remain far more diagnostic than the sum of stocks, and are available without a
+line of engine.
 
 **Decision**: the examiner compares all eleven words from the first day. A word that is not
 established can shorten the verified length and never lengthen it, and the report names the words
