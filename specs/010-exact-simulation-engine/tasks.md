@@ -267,19 +267,19 @@ and word 1 where nothing was gathered (research R4). A marker, never a pass.
       and placing a building do before the first checkpoint; how each of the eleven words is computed;
       and, for each kind of order seen before the first checkpoint, which words it can change by then and
       for whom, indirect effects included (a herd animal that changes owner when a unit comes near).
-- [ ] T1028 [US1] **Writer task.** After T1025, T1026 and T1027. Objects, players and map in
+- [x] T1028 [US1] **Writer task.** After T1025, T1026 and T1027. Objects, players and map in
       `~/dev/aoe2-engine/engine/src/world/`, with the numbering described.
-- [ ] T1029 [US1] **Writer task.** After T1028. Queues, placements and their costs in
+- [x] T1029 [US1] **Writer task.** After T1028. Queues, placements and their costs in
       `~/dev/aoe2-engine/engine/src/mechanisms/`, one module per description. Any other order stops the
       simulation there, exit code 20 (never skipped). With `--diagnose` it goes on as the contract says; the
       table of what each kind of order can change is written here, from the descriptions.
-- [ ] T1030 [P] [US1] **Writer task.** After T1028. The eleven words in
+- [x] T1030 [P] [US1] **Writer task.** After T1028. The eleven words in
       `~/dev/aoe2-engine/engine/src/checkpoint.rs`, from the state alone. A word whose computation needs
       G1b is written `-`, as the contract says; the examiner counts it as a difference.
-- [ ] T1031 [US1] **Writer task.** After T1029 and T1030. The command `engine simulate` and its output,
+- [x] T1031 [US1] **Writer task.** After T1029 and T1030. The command `engine simulate` and its output,
       in `~/dev/aoe2-engine/engine/src/main.rs`: the contract to the letter, no network, display or
       default path (FR-009), the same bytes twice (FR-013).
-- [ ] T1031a [US1] **Writer task.** After T1031, and before T1042. What the examiner lacks for a gate, in
+- [x] T1031a [US1] **Writer task.** After T1031, and before T1042. What the examiner lacks for a gate, in
       `~/dev/aoe2-engine/examiner/`: the report carries a hash of the engine's output, or T1042 cannot show
       three outputs identical; an engine that hangs is stopped and reported as a defect; at a gate, the
       engine is built by the gate's own command from the reported commit; the manifest and the word
@@ -325,7 +325,8 @@ and word 1 where nothing was gathered (research R4). A marker, never a pass.
       reproduces it from its described meaning (FR-011).
 - [ ] T1040 [P] [US1] After T1036. Build for both processor families and compare the outputs byte for
       byte on the working recordings (FR-013, research R11), as a script,
-      `~/dev/aoe2-engine/scripts/two-families.sh`. Run it after every turn of T1039.
+      `~/dev/aoe2-engine/scripts/two-families.sh`. Run it after every turn of T1039. Let the gate's own build
+      (T1031a) make the other family too: it makes the host's only, and T1042's third run needs it.
 
 **Checkpoint**: the working recordings pass, or the limit is reached. Both lead to Phase 6.
 
