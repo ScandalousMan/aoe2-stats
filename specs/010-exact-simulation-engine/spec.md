@@ -193,6 +193,10 @@ takes to support it.
   before the record of FR-001 as after it.
 - **FR-003**: No decompiler output, no disassembly, no game file and no close transcription of any of
   them MAY enter this repository, which is public, nor any artifact, log, issue or pull request.
+  One exception, ruled by the owner on 2026-12-31: an assistant's reading session MAY read decompiler
+  output, one routine at a time, so that text reaches its model provider and the session's transcript
+  on the owner's machine. The transcript enters no repository. The exception does not cover the values
+  of the data file (FR-004).
 - **FR-004**: The game's data file MAY be read by this engine only, from a location the owner
   configures on their own machine. Its values MUST NOT be committed, uploaded or served, and MUST NOT
   reach the knowledge base, engine 1 or any test fixture. Without the file the engine refuses to run
@@ -248,7 +252,8 @@ takes to support it.
 - **FR-016**: Before any result of this engine is shown to anyone but the owner, or any of its source
   is made public, the owner MUST rule on: the legal position, with professional advice recommended;
   whether the source may be public; where the engine runs, since the deployed service may not hold
-  the data file (FR-004); and the constitutional amendments this needs, at least for the engine's
+  the data file (FR-004), while the owner's target since 2026-12-31 is the application's own server; and
+  the constitutional amendments this needs, at least for the engine's
   language (II), recomputation (IV), intellectual property (X) and portability (XII).
 
 ### Calibration on broadcast matches

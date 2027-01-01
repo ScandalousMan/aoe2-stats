@@ -49,6 +49,12 @@ the stocks on screen with that recording's checkpoints to the end.
 - **The game refuses the file**: nothing is learned, and the plan falls back on what the code shows
   about its arithmetic once it may be read.
 
+**Withdrawn by the owner on 2026-12-31**: they report that replays fail almost every time in the Mac
+version, so a failure would not tell a different calculation from a bug, and the work must not depend on
+that game running. The risk above is therefore carried, not removed. What can still show it: the code's
+arithmetic (R6), then the checkpoints of the working recordings, at G1 and G2, later and at a higher
+cost than E1. The Mac copy is still the one studied, at rest.
+
 **Rationale**: it needs no decompilation, costs the owner under an hour and can end or redirect the
 programme before any reading. **Alternative rejected**: finding out at G2, after the engine is
 written.

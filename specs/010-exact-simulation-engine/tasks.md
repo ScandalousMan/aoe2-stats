@@ -68,7 +68,7 @@ guarded before anything exists that could cross it.
 **Independent test**: a planted file is refused here; the private gate exits 0; the owner has the E1
 sheet.
 
-- [ ] T1001 [P] Prepare experiment E1 (research R2; quickstart, "Before G0 ends", step 3) in
+- [x] T1001 [P] Prepare experiment E1 (research R2; quickstart, "Before G0 ends", step 3) in
       `~/dev/aoe2-engine/examination/e1.md`. Choose two `working` recordings of about twenty minutes on
       ordinary maps, with fights, a first and a spare. Say which player to follow by colour or slot,
       never by name. List about a dozen instants at which to pause, the clocks of checkpoints spread
@@ -77,11 +77,12 @@ sheet.
       this Mac, do not guess), and how to hold back Steam's update. Add an empty table: game clock, four
       stocks, remarks. The expected checkpoints go in a separate file,
       `~/dev/aoe2-engine/examination/e1-expected.md`, so that they do not influence the reading.
-- [ ] T1002 **Owner task (information).** After T1001. Play E1 in the Mac game as the sheet says and
+- [ ] T1002 **WITHDRAWN by the owner on 2026-12-31, not done** (research R2). Was: **Owner task
+      (information).** After T1001. Play E1 in the Mac game as the sheet says and
       fill its table. Under an hour. "The game refuses the file" is an answer.
-- [ ] T1003 **Owner task (arbitration), D4.** Accept or change the effort limit research R12 proposes for
+- [x] T1003 **Owner task (arbitration), D4.** Accept or change the effort limit research R12 proposes for
       G0 (FR-015). G1's is ruled in T1023.
-- [ ] T1004 [P] Take broadcast readings while the videos exist (FR-021). FR-014 allows this before its
+- [x] T1004 [P] Take broadcast readings while the videos exist (FR-021). FR-014 allows this before its
       gate, since a broadcast disappears from its platform within weeks (`docs/data-sources.md` §6, "A
       broadcast match, paired with its recording"), and FR-023 will need these readings long after. For
       each `working` recording whose broadcast is still online, read about ten instants spread over the
@@ -91,7 +92,7 @@ sheet.
       tests the pairing. One that differs, read a second time, drops the pairing; a reading taken
       between two checkpoints is kept and marked as testing nothing. Watch in the platform's player
       only: no download, no image kept.
-- [ ] T1005 Write `scripts/checks/engine_boundary.py`, standard library only, and
+- [x] T1005 Write `scripts/checks/engine_boundary.py`, standard library only, and
       `scripts/checks/tests/test_engine_boundary.py` (FR-003, FR-004, SC-007). It looks among tracked
       files and among **every blob added by the commits of a given range**, since a file added then
       removed in one pull request stays public. Two more modes: the working tree (staged, modified, and
@@ -103,7 +104,7 @@ sheet.
       the repository as it stands passes. The tests build their plants at run time, or the check refuses
       its own tests. The docstring states what it cannot see: a data-file value typed as a number, a
       paraphrase, and an ignored file forced in, committed and pushed by one command.
-- [ ] T1006 After T1005. Run it where it can still help. In `.github/workflows/pr.yml`, a job of its own
+- [x] T1006 After T1005. Run it where it can still help. In `.github/workflows/pr.yml`, a job of its own
       with no path filter, on the full range of the pull request. Its checkout needs the whole
       history (`fetch-depth: 0`); on a push to `main` the range is the push's own. In
       `scripts/hooks/git-preflight.sh`, since the workflow sees a file only once it is public. The hook
@@ -113,7 +114,7 @@ sheet.
       or inline. It runs in the repository the command targets, when that repository carries the script. The hook covers an
       agent's commands, not the owner's own. Extend its tests in `scripts/hooks/tests/`: both forms above, a
       push of a file added then removed, and the escape hatch, each refused.
-- [ ] T1007 [P] Give the private repository its working rules. `~/dev/aoe2-engine/CLAUDE.md`: the
+- [x] T1007 [P] Give the private repository its working rules. `~/dev/aoe2-engine/CLAUDE.md`: the
       section above, in short. `~/dev/aoe2-engine/scripts/gate.sh`: format, lint, types and tests of
       everything present, non-zero on any failure. `~/dev/aoe2-engine/.github/workflows/ci.yml`: runs it
       on Linux, on invented data only. `~/dev/aoe2-engine/.claude/`: an `implementer` agent whose
@@ -122,8 +123,7 @@ sheet.
       that folder instead, with `docs/behaviour/` added to it. Show the gate failing on a planted red
       test, and the hook refusing a `Read` and a `cat`. Start `docs/effort.md` there.
 
-**Checkpoint**: T1002 may already have changed the plan. If the game **departs** on both recordings,
-finish Phase 2, then do T1016, T1021, T1022 and T1023 only.
+**Checkpoint**: E1 was withdrawn on 2026-12-31 (T1002), so the plan goes on with its risk open.
 
 ---
 
@@ -196,19 +196,19 @@ stated.
       refuses (code 12): on 2026-12-30 each had one chapter, two human players and the same game type
       and mode, one of them unranked. Write the eleven words' standings to
       `~/dev/aoe2-engine/examination/word-standings.json` from research R3, as T1013 leaves it.
-- [ ] T1016 [US1] After T1002. Compare the owner's table with the expected checkpoints and write the
+- [ ] T1016 [US1] **WITHDRAWN with T1002, not done.** Was: After T1002. Compare the owner's table with the expected checkpoints and write the
       verdict in `~/dev/aoe2-engine/examination/e1.md`: follows, departs, unclear or refused, in
       quickstart's terms. If it is unclear, give the owner more instants to read before T1017. If it departs, ask the owner for the spare recording before believing it.
-- [ ] T1017 [US1] After T1016. Complete the draft `~/dev/aoe2-engine/docs/legal-record.md` (FR-001):
+- [x] T1017 [US1] After T1016, withdrawn: the record says E1 was not played. Complete the draft `~/dev/aoe2-engine/docs/legal-record.md` (FR-001):
       E1's verdict and what it changes; question D2, whether an assistant may read decompiler output,
       which reaches its model provider, with the plan's recommendation and what a refusal costs; who
       reads; where the output lives. Leave the owner's box empty.
-- [ ] T1018 [US1] **Owner task (arbitration), D2 then D1.** After T1017. Answer D2 in the record, then
+- [x] T1018 [US1] **Owner task (arbitration), D2 then D1.** After T1017. Answer D2 in the record, then
       confirm the record and date it, or refuse. The agent then amends FR-003 and ADR 0003 to match: with a
       yes, they name the reading session, its transcript and its model provider as the one exception to
       "log"; with a no, they say that no assistant reads that output. No routine is read before both are
       done.
-- [ ] T1019 [US1] **Owner task (validation), D5.** After T1018. Approve downloading Ghidra 12.2, JDK 25
+- [x] T1019 [US1] **Owner task (validation), D5.** After T1018. Approve downloading Ghidra 12.2, JDK 25
       and Gradle from their publishers, and Rust's `x86_64-apple-darwin` target through `rustup`, for
       T1024. The agent then checks the published checksums, installs them, and creates
       `~/dev/aoe2-decompiled` outside every repository and synchronised folder.
@@ -374,8 +374,8 @@ User Story 1's scenarios: 1 is T1010 and T1011; 2 is T1031 and T1042; 3 is T1011
 ## Dependencies and execution order
 
 - **Start at once, in parallel**: T1001, T1004, T1005, T1007 and T1013. T1002 and T1003 are the owner's.
-- **Critical path of G0**: T1001, T1002, T1016, T1017, T1018, T1019, T1020, T1022, T1023. It waits on
-  the owner four times, and T1020 also needs T1003; the examiner is built meanwhile (T1008 to T1012, after T1007).
+- **Critical path of G0**, T1002 and T1016 withdrawn: T1019, T1020, T1022, T1023. It waits on the
+  owner once more, at T1023; the examiner is built meanwhile (T1008 to T1012, after T1007).
 - **T1015** follows T1013 for the standings; its `origin` half waits for nothing.
 - **T1022** waits for every other task of phases 1 to 3, except those that a departing or refused E1, or
   a refused record, makes pointless; it names them.
@@ -399,7 +399,7 @@ covers both.
 
 ## Implementation strategy
 
-1. **E1 first.** It is the cheapest thing that can end or redirect everything (T1001, T1002).
+1. **E1 first**, withdrawn on 2026-12-31 (T1002).
 2. **The boundary, then the examiner.** Useful whatever E1 says, and needing no decision.
 3. **G0's decision.** The smallest complete result: phases 1 to 3.
 4. **G1a, then G1b, then the gate.** One phase per `/speckit-implement`, naming the task range and the

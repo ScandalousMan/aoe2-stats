@@ -20,7 +20,8 @@ repository, `~/dev/aoe2-engine`.
 2. **The record is confirmed.** The box of the private `docs/legal-record.md` is ticked and dated by
    the owner, and it says who reads the code and what leaves the machine (research R8).
 
-3. **E1: the Mac game plays a Windows-pool match** (research R2). The owner, in the installed game,
+3. **E1: withdrawn by the owner on 2026-12-31; G0's file says so and answers nothing here.** What it
+   was: the Mac game plays a Windows-pool match (research R2). The owner, in the installed game,
    with automatic updates held back:
    1. take a `working` recording of about twenty minutes that includes fights;
    2. copy its `.aoe2record` out of the zip into the game's recordings folder, leaving the zip alone;

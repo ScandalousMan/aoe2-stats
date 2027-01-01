@@ -624,3 +624,27 @@ jobs:
       - uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # 010 T1006 (FR-003, FR-004, SC-007). No `needs: changes` and no path filter: any file can break
+  # the boundary. The range is every commit of the pull request, or of the push to `main`, since a
+  # file added and then removed stays public.
+  engine-boundary:
+    name: Engine boundary — nothing from the game or its binary in this public repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # A push with no usable previous commit (a new branch, a forced push) reads the whole history.
+      - run: |
+          if git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            python3 scripts/checks/engine_boundary.py --range "$BASE..$HEAD"
+          elif [ "$GITHUB_EVENT_NAME" = push ]; then
+            python3 scripts/checks/engine_boundary.py --history
+          else
+            echo "the base commit of the pull request is not in the checkout" >&2
+            exit 2
+          fi
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
