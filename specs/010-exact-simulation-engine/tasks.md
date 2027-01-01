@@ -189,7 +189,7 @@ stated.
       checkpoint every 500 syncs" in `docs/data-sources.md` §2 with what that test asserts, pointing at it
       for the numbers, and the same claims in `scripts/research/009-native-simulation/README.md` and the
       reader's docstring.
-- [ ] T1015 [P] [US1] Complete the private evidence. Add `origin` to each entry of
+- [x] T1015 [P] [US1] Complete the private evidence. Add `origin` to each entry of
       `~/dev/aoe2-engine/examination/build-188329.json`: what supports "not made on the Mac", and which
       recordings have a player seen broadcasting from a PC (FR-008, research R2). Metadata only: no
       `set-aside` file is opened. Check on the 24 `working` that none is of a kind the engine's contract
