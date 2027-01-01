@@ -157,6 +157,12 @@ step's length from the recording and never assume one.
 - **Alternatives rejected**: Python (R5, and 32-bit arithmetic is awkward and slow); C++ (merging
   depends on compiler flags, and undefined behaviour threatens FR-013).
 
+**Amended 2027-01-01, after T1020.** The arithmetic of the Mac copy does merge a multiplication and an
+addition, in some routines and not in others. Whether the Windows game does is unknown. So a merged
+operation is refused everywhere except through one function of `numeric/`, which a setting of the run
+makes merged or separate; each behaviour description says, for every formula, whether it is merged. The
+working recordings are then asked which of the two reproduces the checkpoints.
+
 ## R7. Tools for reading the binary
 
 **Decision**: Ghidra, run locally, one routine at a time and never the whole binary (009 saw whole

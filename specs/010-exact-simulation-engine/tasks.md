@@ -138,24 +138,24 @@ Python 3.13, standard library. It shares no code with the engine and does not im
 the reader of `scripts/research/009-native-simulation/checkpoints.py` may be copied, with its origin
 stated.
 
-- [ ] T1008 Build recordings out of nothing for the tests, in
+- [x] T1008 Build recordings out of nothing for the tests, in
       `~/dev/aoe2-engine/examiner/tests/invented.py`: a compressed header with a build number, then
       orders, steps of varying length and checkpoints whose words follow a rule that depends on the
       orders. Parameters: players, order list, a player whose lane stops, missing or truncated
       checkpoints. No byte comes from a real recording.
-- [ ] T1009 After T1008. Read and hide, in `~/dev/aoe2-engine/examiner/recording.py`: every checkpoint
+- [x] T1009 After T1008. Read and hide, in `~/dev/aoe2-engine/examiner/recording.py`: every checkpoint
       with its world time and lanes, straight from a zip; and a copy whose 88 lane words are overwritten,
       unused lanes included, because an empty lane also tells the engine something (research R10). The
       copy has the same length and differs nowhere else; the original's checksum is unchanged. The
       contract gives the engine a path, so the copy is written to a temporary folder and removed after
       the run.
-- [ ] T1010 [P] After T1008. Compare, in `~/dev/aoe2-engine/examiner/compare.py`: contract fields
+- [x] T1010 [P] After T1008. Compare, in `~/dev/aoe2-engine/examiner/compare.py`: contract fields
       `checkpoints_total` to `run_by_word`, and rules 1 to 4. Tests: agreement after a difference counts
       for nothing; the first difference is the lowest player then word; a missing or extra line, or a
       word written `-`, is a difference; a diagnostic run has no verified length (rules 7 and 8); no
       checkpoint means no verified length, with the reason; a word that is not `established` shortens
       the length and is never named in `rests_on` (FR-011).
-- [ ] T1011 After T1009 and T1010. The command, `~/dev/aoe2-engine/examiner/run.py`: takes the engine's
+- [x] T1011 After T1009 and T1010. The command, `~/dev/aoe2-engine/examiner/run.py`: takes the engine's
       command, the data file and a selection of the manifest; checks each recording's checksum; writes
       one report per recording. A `set-aside` recording is refused unless a gate is named; then a
       diagnostic run is refused, `engine/` and `examiner/` must hold no uncommitted change (the run's
@@ -165,7 +165,7 @@ stated.
       full; an altered order, an altered checkpoint word and an engine that copies the lanes it is given
       are each rejected (rule 6); a crash is reported as a defect, never as an exit code of the
       contract.
-- [ ] T1012 After T1011. Check it on real files: on the working recordings, its checkpoints equal, word
+- [x] T1012 After T1011. Check it on real files: on the working recordings, its checkpoints equal, word
       for word, those printed by this repository's 009 reader, and the counts equal the manifest's.
       Record the result in `~/dev/aoe2-engine/examination/README.md`.
 
@@ -218,11 +218,11 @@ stated.
       an addition (research R6). A protected routine is recorded as unavailable and left alone (FR-002).
       Answers in our own words in `~/dev/aoe2-engine/docs/reading-survey.md`, saying how the routines
       were sampled. Stop at the G0 limit.
-- [ ] T1021 [US1] After T1005. Check that nothing here depends on the private repository (SC-008): no
+- [x] T1021 [US1] After T1005. Check that nothing here depends on the private repository (SC-008): no
       import, workflow, dependency or path of `apps/`, `packages/`, `scripts/` or `.github/` names it,
       the boundary check and its tests aside. Run the boundary check once over the whole history
       (SC-007). Give both results in G0's file.
-- [ ] T1022 [US1] Write `specs/010-exact-simulation-engine/gates/G0.md` in the shape of
+- [x] T1022 [US1] Write `specs/010-exact-simulation-engine/gates/G0.md` in the shape of
       [contracts/gates.md](./contracts/gates.md): one answer per line of quickstart's list, E1 included;
       both checksum files verified that day; effort against the limit; what is unknown; the limit
       proposed for G1. If E1 departed, the three ways on that research R2 names, each with its cost. Name
@@ -244,7 +244,8 @@ and word 1 where nothing was gathered (research R4). A marker, never a pass.
 
 - [ ] T1024 [US1] **Writer task.** Start the Rust program in `~/dev/aoe2-engine/engine/`: edition 2024,
       one decompression crate and nothing else, lints that refuse platform mathematical functions, fused
-      operations, unordered collections, threads and clocks in a step (research R6). Extend
+      operations outside the one switchable function of research R6 as amended on 2027-01-01, unordered
+      collections, threads and clocks in a step (research R6). Extend
       `~/dev/aoe2-engine/scripts/gate.sh` to it, and plant one violation per lint to show it refused. Add
       the second processor family's build target.
 - [ ] T1025 [US1] **Writer task.** After T1024. Read the recording in
@@ -328,7 +329,8 @@ and word 1 where nothing was gathered (research R4). A marker, never a pass.
 - [ ] T1041 [US1] List, in `~/dev/aoe2-engine/docs/g2-estimate.md`, the mechanisms the first five minutes
       of the working recordings need, from their orders, and what G2 would cost given G1's days
       (research R13). Before the gate run, so that its result does not colour the estimate.
-- [ ] T1042 [US1] After T1040 and T1041, engine committed. The gate run: the examiner on all 37
+- [ ] T1042 [US1] After T1040 and T1041, engine committed and built from that commit by the command that
+      runs the gate (contracts/gates.md). The gate run: the examiner on all 37
       recordings, naming G1, then once more and once on the other processor family, the three outputs
       identical. Passed when the first checkpoint agrees on 37 (contracts/gates.md). A set-aside recording
       that fails is a result: it is not opened to find out why. If the limit was reached before the

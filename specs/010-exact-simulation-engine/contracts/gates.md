@@ -18,6 +18,12 @@ limit; what is not known; the next limit proposed; the owner's decision, in thei
 For G3, the instant of the first unit lost comes from the engine's own run, and counts only if it is
 earlier than the verified length. A match without a loss in combat is not counted as a pass.
 
+The output does not carry that instant yet: it is added to engine-command.md when G3 is planned.
+
+At a gate the engine is built from the reported commit just before the run, by the command that runs
+the gate, since nothing else ties a program to its commit. A run is recorded before the engine starts,
+so one that crashes counts.
+
 A set-aside recording the engine refuses (code 12) counts as not passed, and the gate file says how many
 were refused.
 
