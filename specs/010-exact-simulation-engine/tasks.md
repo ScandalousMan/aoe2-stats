@@ -43,8 +43,9 @@ read them; no session sees them (research R8).
 
 **Two roles** (research R9). A **reader** sees decompiler output and writes behaviour descriptions. A
 **writer** sees descriptions, published documents and examination reports, and never opens
-`~/dev/aoe2-decompiled`, where the decompiler's project and output live. One session never holds both
-roles, subagents included: a lead that has read a routine does not dispatch its writer. If the owner
+`~/dev/aoe2-decompiled`, where the decompiler's project and output live. One context never holds
+both roles: each task is a subagent with one role, and the main session, which dispatches both, reads no
+routine (research R9, amended 2027-01-01). If the owner
 answers D2 with no, reader tasks become owner tasks and the limit proposed for G1 is revised before T1023.
 
 **The 13 `set-aside` recordings are opened by T1042 and by nothing else** (FR-007), checksums aside. A task that says
@@ -392,7 +393,7 @@ User Story 1's scenarios: 1 is T1010 and T1011; 2 is T1031 and T1042; 3 is T1011
 - **T1022** waits for every other task of phases 1 to 3, except those that a departing or refused E1, or
   a refused record, makes pointless; it names them.
 - **Phase 4** waits for T1023. T1024 comes first; T1025 then T1026 may overlap; T1027 can run beside
-  them, in its own session.
+  them, in a subagent of its own.
 - **Phase 5** waits for T1032. T1037 and T1038 both touch `mechanisms/` and run one after the other.
 - **Phase 6** waits for T1039, whichever way it ends.
 
@@ -415,8 +416,8 @@ covers both.
 2. **The boundary, then the examiner.** Useful whatever E1 says, and needing no decision.
 3. **G0's decision.** The smallest complete result: phases 1 to 3.
 4. **G1a, then G1b, then the gate.** One phase per `/speckit-implement`, naming the task range and the
-   stop condition. Phases 2, 4, 5 and 6 run from a session opened in the private repository, so that its rules
-   and its gate apply; reader tasks run in sessions of their own.
+   stop condition. Since 2027-01-01 one main session orchestrates, each reader or writer task being a subagent
+   (research R9, amended); the private repository's gate is run by the writer, then by the main session.
 
 The loops, T1032 and T1039, are the only tasks that are not one agent each. Each turn is one reader or
 one writer invocation, and a mechanism large enough to need several is appended here as a lettered task.
