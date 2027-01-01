@@ -138,24 +138,24 @@ Python 3.13, standard library. It shares no code with the engine and does not im
 the reader of `scripts/research/009-native-simulation/checkpoints.py` may be copied, with its origin
 stated.
 
-- [ ] T1008 Build recordings out of nothing for the tests, in
+- [x] T1008 Build recordings out of nothing for the tests, in
       `~/dev/aoe2-engine/examiner/tests/invented.py`: a compressed header with a build number, then
       orders, steps of varying length and checkpoints whose words follow a rule that depends on the
       orders. Parameters: players, order list, a player whose lane stops, missing or truncated
       checkpoints. No byte comes from a real recording.
-- [ ] T1009 After T1008. Read and hide, in `~/dev/aoe2-engine/examiner/recording.py`: every checkpoint
+- [x] T1009 After T1008. Read and hide, in `~/dev/aoe2-engine/examiner/recording.py`: every checkpoint
       with its world time and lanes, straight from a zip; and a copy whose 88 lane words are overwritten,
       unused lanes included, because an empty lane also tells the engine something (research R10). The
       copy has the same length and differs nowhere else; the original's checksum is unchanged. The
       contract gives the engine a path, so the copy is written to a temporary folder and removed after
       the run.
-- [ ] T1010 [P] After T1008. Compare, in `~/dev/aoe2-engine/examiner/compare.py`: contract fields
+- [x] T1010 [P] After T1008. Compare, in `~/dev/aoe2-engine/examiner/compare.py`: contract fields
       `checkpoints_total` to `run_by_word`, and rules 1 to 4. Tests: agreement after a difference counts
       for nothing; the first difference is the lowest player then word; a missing or extra line, or a
       word written `-`, is a difference; a diagnostic run has no verified length (rules 7 and 8); no
       checkpoint means no verified length, with the reason; a word that is not `established` shortens
       the length and is never named in `rests_on` (FR-011).
-- [ ] T1011 After T1009 and T1010. The command, `~/dev/aoe2-engine/examiner/run.py`: takes the engine's
+- [x] T1011 After T1009 and T1010. The command, `~/dev/aoe2-engine/examiner/run.py`: takes the engine's
       command, the data file and a selection of the manifest; checks each recording's checksum; writes
       one report per recording. A `set-aside` recording is refused unless a gate is named; then a
       diagnostic run is refused, `engine/` and `examiner/` must hold no uncommitted change (the run's
@@ -165,7 +165,7 @@ stated.
       full; an altered order, an altered checkpoint word and an engine that copies the lanes it is given
       are each rejected (rule 6); a crash is reported as a defect, never as an exit code of the
       contract.
-- [ ] T1012 After T1011. Check it on real files: on the working recordings, its checkpoints equal, word
+- [x] T1012 After T1011. Check it on real files: on the working recordings, its checkpoints equal, word
       for word, those printed by this repository's 009 reader, and the counts equal the manifest's.
       Record the result in `~/dev/aoe2-engine/examination/README.md`.
 
@@ -179,17 +179,17 @@ stated.
 
 **Independent test**: [gates/](./gates/README.md) holds G0's result and the owner's dated decision.
 
-- [ ] T1013 [P] [US1] Turn research R3 into a test on the three committed recordings, in
+- [x] T1013 [P] [US1] Turn research R3 into a test on the three committed recordings, in
       `scripts/research/009-native-simulation/tests/test_checkpoints.py`: words 2, 6 and 10 when word 6
       moves by one. Define "one thing changed" before counting, and assert what is found, exceptions
       included: a first count on 2026-12-30, without isolating the changes, found villager rises whose
       word 10 step was **not** above all earlier ones, in two of the three recordings. Either the
       isolation removes them or R3's sentence on ids is too strong; say which. Amend R3 by hand if it is.
-- [ ] T1014 [US1] After T1013. Update "Settled: every recording carries the game's own per-player state
+- [x] T1014 [US1] After T1013. Update "Settled: every recording carries the game's own per-player state
       checkpoint every 500 syncs" in `docs/data-sources.md` §2 with what that test asserts, pointing at it
       for the numbers, and the same claims in `scripts/research/009-native-simulation/README.md` and the
       reader's docstring.
-- [ ] T1015 [P] [US1] Complete the private evidence. Add `origin` to each entry of
+- [x] T1015 [P] [US1] Complete the private evidence. Add `origin` to each entry of
       `~/dev/aoe2-engine/examination/build-188329.json`: what supports "not made on the Mac", and which
       recordings have a player seen broadcasting from a PC (FR-008, research R2). Metadata only: no
       `set-aside` file is opened. Check on the 24 `working` that none is of a kind the engine's contract
@@ -212,17 +212,17 @@ stated.
       and Gradle from their publishers, and Rust's `x86_64-apple-darwin` target through `rustup`, for
       T1024. The agent then checks the published checksums, installs them, and creates
       `~/dev/aoe2-decompiled` outside every repository and synchronised folder.
-- [ ] T1020 [US1] **Reader task.** After T1019, T1007 and T1003. A bounded look, one routine at a time, never an
+- [x] T1020 [US1] **Reader task.** After T1019, T1007 and T1003. A bounded look, one routine at a time, never an
       analysis of the whole binary (research R7): is the step loop readable; how many of the simulation
       routines met are readable, unreadable or protected; does the arithmetic merge a multiplication and
       an addition (research R6). A protected routine is recorded as unavailable and left alone (FR-002).
       Answers in our own words in `~/dev/aoe2-engine/docs/reading-survey.md`, saying how the routines
       were sampled. Stop at the G0 limit.
-- [ ] T1021 [US1] After T1005. Check that nothing here depends on the private repository (SC-008): no
+- [x] T1021 [US1] After T1005. Check that nothing here depends on the private repository (SC-008): no
       import, workflow, dependency or path of `apps/`, `packages/`, `scripts/` or `.github/` names it,
       the boundary check and its tests aside. Run the boundary check once over the whole history
       (SC-007). Give both results in G0's file.
-- [ ] T1022 [US1] Write `specs/010-exact-simulation-engine/gates/G0.md` in the shape of
+- [x] T1022 [US1] Write `specs/010-exact-simulation-engine/gates/G0.md` in the shape of
       [contracts/gates.md](./contracts/gates.md): one answer per line of quickstart's list, E1 included;
       both checksum files verified that day; effort against the limit; what is unknown; the limit
       proposed for G1. If E1 departed, the three ways on that research R2 names, each with its cost. Name
@@ -244,7 +244,8 @@ and word 1 where nothing was gathered (research R4). A marker, never a pass.
 
 - [ ] T1024 [US1] **Writer task.** Start the Rust program in `~/dev/aoe2-engine/engine/`: edition 2024,
       one decompression crate and nothing else, lints that refuse platform mathematical functions, fused
-      operations, unordered collections, threads and clocks in a step (research R6). Extend
+      operations outside the one function of research R6 as amended on 2027-01-01, unordered
+      collections, threads and clocks in a step (research R6). Extend
       `~/dev/aoe2-engine/scripts/gate.sh` to it, and plant one violation per lint to show it refused. Add
       the second processor family's build target.
 - [ ] T1025 [US1] **Writer task.** After T1024. Read the recording in
@@ -276,6 +277,15 @@ and word 1 where nothing was gathered (research R4). A marker, never a pass.
 - [ ] T1031 [US1] **Writer task.** After T1029 and T1030. The command `engine simulate` and its output,
       in `~/dev/aoe2-engine/engine/src/main.rs`: the contract to the letter, no network, display or
       default path (FR-009), the same bytes twice (FR-013).
+- [ ] T1031a [US1] **Writer task.** After T1031, and before T1042. What the examiner lacks for a gate, in
+      `~/dev/aoe2-engine/examiner/`: the report carries a hash of the engine's output, or T1042 cannot show
+      three outputs identical; an engine that hangs is stopped and reported as a defect; at a gate, the
+      engine is built by the gate's own command from the reported commit; the manifest and the word
+      standings, too, must hold no uncommitted change. One test each, seen failing first.
+      Amend [contracts/examination-report.md](./contracts/examination-report.md) by hand to match: the hash, allowed on a `set-aside`
+      recording too, and the two files refused when uncommitted. Point the docstring of `compare.py` at
+      engine-command.md, which now holds the grammar. Comparing the two arithmetics of research R6 needs
+      two committed trees: a report on uncommitted work does not say which one ran.
 - [ ] T1032 [US1] After T1031. Run the examiner on the working recordings, with `--diagnose`. For each
       word of G1a that differs, the end of its run in `run_by_word` says what to read
       or write next; a new mechanism is
@@ -328,7 +338,8 @@ and word 1 where nothing was gathered (research R4). A marker, never a pass.
 - [ ] T1041 [US1] List, in `~/dev/aoe2-engine/docs/g2-estimate.md`, the mechanisms the first five minutes
       of the working recordings need, from their orders, and what G2 would cost given G1's days
       (research R13). Before the gate run, so that its result does not colour the estimate.
-- [ ] T1042 [US1] After T1040 and T1041, engine committed. The gate run: the examiner on all 37
+- [ ] T1042 [US1] After T1040 and T1041, engine committed and built from that commit by the command that
+      runs the gate (contracts/gates.md). The gate run: the examiner on all 37
       recordings, naming G1, then once more and once on the other processor family, the three outputs
       identical. Passed when the first checkpoint agrees on 37 (contracts/gates.md). A set-aside recording
       that fails is a result: it is not opened to find out why. If the limit was reached before the

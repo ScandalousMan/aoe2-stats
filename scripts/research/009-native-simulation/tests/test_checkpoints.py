@@ -11,6 +11,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import sys
+from dataclasses import replace
 from itertools import pairwise
 from pathlib import Path
 
@@ -241,3 +242,166 @@ def test_the_reader_itself_is_deterministic() -> None:
     assert checkpoints.summary(checkpoints.read(path), series=True) == checkpoints.summary(
         checkpoints.read(path), series=True
     )
+
+
+# The villager's master ids, male and female, idle and per task, as published unit lists give them
+# (the game's data file is not opened here): villager, fisherman, forager, hunter, lumberjack, stone
+# miner, repairer, builder, farmer, gold miner, shepherd.
+VILLAGER_MASTER_IDS = frozenset(
+    {83, 293, 56, 57, 120, 354, 122, 216, 123, 218, 124, 220}
+    | {156, 222, 118, 212, 214, 259, 579, 581, 590, 592}
+)
+
+
+@pytest.mark.parametrize("recording_id", sorted(RECORDINGS))
+def test_words_2_and_10_when_word_6_moves_by_one(recording_id: str) -> None:
+    """Research R3 of feature 010, on the three committed recordings.
+
+    DEFINITION, written before anything was counted. An *interval* is one player's two consecutive
+    checkpoints, and a step is the second word minus the first. *One thing changed, and it is a
+    villager created* means, from the checkpoints alone:
+
+    1. word 6 (live object count) steps by exactly +1, and
+    2. word 2 (sum of master ids) steps by exactly one of `VILLAGER_MASTER_IDS`.
+
+    Word 10 is not part of the definition, since it is what is being tested.
+
+    What this cannot exclude, because a checkpoint holds sums: two creations and a loss also step
+    word 6 by +1; their word 2 steps can add up to a villager id (a creation of a second villager
+    while a first one is lost, for one), and then word 10 steps by two new ids less a lost one. A
+    unit created and another lost leaves word 6 unchanged and is not looked at. A villager that
+    changes task in the interval moves word 2 but no id, so condition 2 also drops real creations,
+    and can keep an interval whose +1 is another kind of object beside a change of task. No master
+    id is checked against the data file.
+
+    THE QUESTION. Ids are handed out in order across the whole match, so each such word 10 step
+    should be strictly greater than every such step, of any player, at a strictly earlier
+    checkpoint. Steps at the same checkpoint are not ordered against each other. A step that is not
+    is an exception.
+    """
+    measured = _unit_steps(checkpoints.read(_fixture(recording_id)))
+    assert measured == UNIT_STEPS[recording_id]
+
+
+# Measured 2027-01-01, by a separate pass over the raw lanes that does not import the reader.
+# "rises" and "falls" are every interval where word 6 steps by +1 and -1: how many there are, in
+# how many words 2 and 10 step the same way, in how many word 2 steps by a villager id (negated for
+# a fall), and in how many it steps by -594, the sheep. "villagers" applies the definition above,
+# and "exceptions" are (world_time_ms, player, word 10 step, greatest earlier step).
+# "unrestricted_exceptions" counts the same over every rise, without condition 2.
+UNIT_STEPS: dict[str, dict[str, object]] = {
+    "500546441": {
+        "rises": {"intervals": 126, "word_2": 111, "word_10": 119, "villager": 35, "sheep": 0},
+        "falls": {"intervals": 52, "word_2": 44, "word_10": 37, "villager": 0, "sheep": 0},
+        "villagers": 35,
+        "exceptions": [
+            (1_055_184, 2, 5_618, 6_196),
+            (1_074_684, 1, 5_905, 6_196),
+            (1_237_184, 1, 6_119, 6_196),
+        ],
+        "unrestricted_exceptions": 57,
+    },
+    "504695319": {
+        "rises": {"intervals": 197, "word_2": 156, "word_10": 196, "villager": 52, "sheep": 0},
+        "falls": {"intervals": 32, "word_2": 23, "word_10": 29, "villager": 2, "sheep": 3},
+        "villagers": 52,
+        "exceptions": [
+            (1_192_441, 1, 20_161, 20_439),
+            (1_192_441, 4, 20_157, 20_439),
+            (1_207_096, 3, 20_168, 20_467),
+            (1_221_096, 1, 20_176, 20_467),
+            (1_221_096, 2, 20_177, 20_467),
+            (1_221_096, 4, 20_174, 20_467),
+            (1_235_096, 3, 20_181, 20_467),
+            (1_319_596, 2, 20_325, 20_467),
+            (1_404_169, 3, 20_461, 20_467),
+        ],
+        "unrestricted_exceptions": 152,
+    },
+    "511523321": {
+        "rises": {"intervals": 126, "word_2": 103, "word_10": 121, "villager": 33, "sheep": 0},
+        "falls": {"intervals": 51, "word_2": 37, "word_10": 34, "villager": 0, "sheep": 0},
+        "villagers": 33,
+        "exceptions": [],
+        "unrestricted_exceptions": 84,
+    },
+}
+
+
+def _intervals(reading) -> list[tuple[int, int, int, int, int]]:
+    """(world_time_ms of the later checkpoint, player, steps of words 6, 2 and 10)."""
+    return sorted(
+        (
+            b.world_time_ms,
+            player_id,
+            b.words[6] - a.words[6],
+            b.words[2] - a.words[2],
+            b.words[10] - a.words[10],
+        )
+        for player_id, series in reading.players.items()
+        for a, b in pairwise(series)
+    )
+
+
+def _not_above_earlier(rises: list[tuple[int, int, int, int, int]]) -> list[tuple[int, ...]]:
+    """The rises whose word 10 step is not strictly above every step at an earlier checkpoint."""
+    out = []
+    for time, player_id, _, _, step in rises:
+        earlier = [r[4] for r in rises if r[0] < time]
+        if earlier and step <= max(earlier):
+            out.append((time, player_id, step, max(earlier)))
+    return out
+
+
+def _unit_steps(reading) -> dict[str, object]:
+    intervals = _intervals(reading)
+    out: dict[str, object] = {}
+    for name, sign in (("rises", 1), ("falls", -1)):
+        moved = [i for i in intervals if i[2] == sign]
+        out[name] = {
+            "intervals": len(moved),
+            "word_2": sum(i[3] * sign > 0 for i in moved),
+            "word_10": sum(i[4] * sign > 0 for i in moved),
+            "villager": sum(i[3] * sign in VILLAGER_MASTER_IDS for i in moved),
+            "sheep": sum(i[3] == -594 for i in moved),
+        }
+    rises = [i for i in intervals if i[2] == 1]
+    villagers = [i for i in rises if i[3] in VILLAGER_MASTER_IDS]
+    assert all(i[4] > 0 for i in villagers)
+    out["villagers"] = len(villagers)
+    out["exceptions"] = _not_above_earlier(villagers)
+    out["unrestricted_exceptions"] = len(_not_above_earlier(rises))
+    return out
+
+
+def test_the_early_decreases_of_009_are_not_the_sheep() -> None:
+    """The three decreases of `test_word_6_is_not_a_creation_minus_death_counter`: word 2 steps by
+    -1142 or -1243 there, not by the sheep's -594. Which object that is has not been established."""
+    found = {}
+    for recording_id, player_id, t1 in (
+        ("511523321", 2, 34_684),
+        ("504695319", 4, 41_849),
+        ("504695319", 1, 105_004),
+    ):
+        intervals = _intervals(checkpoints.read(_fixture(recording_id)))
+        (hit,) = [i for i in intervals if i[:2] == (t1, player_id)]
+        found[recording_id, player_id] = hit[2:]
+    assert found == {
+        ("511523321", 2): (-1, -1_142, -4_009),
+        ("504695319", 4): (-1, -1_243, -19_330),
+        ("504695319", 1): (-1, -1_243, -19_316),
+    }
+
+
+def test_an_altered_word_10_is_seen_by_the_measurement() -> None:
+    """Contrast: one word of one lane, lowered in memory, changes what is measured."""
+    reading = checkpoints.read(_fixture("511523321"))
+    time, player_id = next(
+        i[:2] for i in reversed(_intervals(reading)) if i[2] == 1 and i[3] in VILLAGER_MASTER_IDS
+    )
+    series = reading.players[player_id]
+    (index,) = [n for n, c in enumerate(series) if c.world_time_ms == time]
+    words = list(series[index].words)
+    words[10] -= 1_000
+    series[index] = replace(series[index], words=tuple(words))
+    assert _unit_steps(reading) != UNIT_STEPS["511523321"]

@@ -72,16 +72,35 @@ meanings (009's report, §6) were tested against the working recordings.
 | 3 | sum of object states | first values are consistent with 2 for a finished object and 0 for a foundation; later values are not explained | `not_established`; first values only |
 | 4 | sum of amounts held | not tested | `not_established` |
 | 5 | always 0 | zero on all samples | `constant` |
-| 6 | live object count | moves by one with word 2 as above; falls by one with word 2 falling by 594, the sheep, which explains the early decreases 009 could not | corroborated, as "objects the player owns", not population |
+| 6 | live object count | moves by one with word 2 as above; on the working recordings, falls by one with word 2 falling by 594, the sheep. This does not explain the early decreases 009 could not: on the committed recordings word 2 falls by 1,142 or 1,243 there | corroborated, as "objects the player owns", not population |
 | 7 | sum of positions, times 100 | not tested | `not_established` |
 | 8 | player id | the slot, on all samples | established |
 | 9 | action terms | not tested | `not_established` |
-| 10 | sum of object ids | on 40 isolated villager creations, its rise is the new object's id: across each match those never decrease with time | corroborated |
+| 10 | sum of object ids | on the working recordings, on 40 isolated villager creations, its rise is the new object's id: across each match those never decrease with time. Not so on the committed recordings, see below | `not_established` since 2027-01-01: a contradicting sample moves a word back (data-model.md) |
 
-Master ids are matched to unit names from published lists, not from the data file. Words 2, 6 and 10
-together say **what was created or lost, and which object**, whenever one thing changes between two
-checkpoints. That is far more diagnostic than the sum of stocks, and it is available without a line
-of engine.
+Master ids are matched to unit names from published lists, not from the data file.
+
+**On the three committed recordings** (measured 2027-01-01,
+`scripts/research/009-native-simulation/tests/test_checkpoints.py`), a villager creation was counted
+where, between two checkpoints of one player, word 6 rises by one and word 2 by a published villager
+id. Word 10's rise is then positive every time, but is not always above every such rise at an earlier
+checkpoint of the match:
+
+| Recording | Villager creations counted | Not above an earlier one |
+| --- | --- | --- |
+| 500546441 | 35 | 3 |
+| 504695319 | 52 | 9 |
+| 511523321 | 33 | 0 |
+
+The count does not say which of the two rises is not an id, and one high value can account for
+several. The definition cannot isolate a creation: a checkpoint holds sums, so two creations and a
+loss also raise word 6 by one, and a unit created and another lost leave it unchanged. The 40
+creations of the working recordings were counted on 2026-12-30 and are not what the test asserts.
+
+Words 2, 6 and 10 together are therefore **consistent with** what was created or lost, and which
+object, when one thing changes between two checkpoints, but the checkpoints cannot show that only one
+thing changed. They remain far more diagnostic than the sum of stocks, and are available without a
+line of engine.
 
 **Decision**: the examiner compares all eleven words from the first day. A word that is not
 established can shorten the verified length and never lengthen it, and the report names the words
@@ -137,6 +156,13 @@ step's length from the recording and never assume one.
   visible in the code as soon as it may be read, and it explains E1 whichever way it goes.
 - **Alternatives rejected**: Python (R5, and 32-bit arithmetic is awkward and slow); C++ (merging
   depends on compiler flags, and undefined behaviour threatens FR-013).
+
+**Amended 2027-01-01.** Whether the two builds of the game round alike is unknown; what the reading found
+is in the private repository. The engine must therefore be able to compute both ways. A merged operation
+is refused everywhere except through one function of `numeric/`, governed by one constant of the source:
+never an option of the command, so that a commit still has one behaviour (FR-013) and `engine_version`
+says which arithmetic ran. Two commits that differ by that constant are compared on the working
+recordings; the choice is made before a gate, never by one.
 
 ## R7. Tools for reading the binary
 
@@ -201,9 +227,12 @@ and record the assistant's usage beside them. G0: 3 days, ruled now. G1: 15 days
 G0's decision. G2 and later are not proposed
 here: G1's cost is the only honest basis for them.
 
+**Ruled by the owner**: 3 days for G0 on 2026-12-31, all used by the end of 2027-01-01, then 2 more on
+2027-01-01. G0's limit is therefore 5 days.
+
 ## R13. What stays unknown
 
-- Whether the simulation code is readable in the Mac copy, and how much of it.
+- How much of the simulation code is readable beyond the sample of T1020 (gates/G0.md).
 - Whether the Mac game plays a recording of the Windows pool at all.
 - What words 4, 7 and 9 hold exactly, and the later values of word 3.
 - Which mechanisms a 1v1 needs before five minutes; G1 will list them.

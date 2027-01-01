@@ -19,7 +19,9 @@ word 1 the four resource stocks summed after truncation to integers, word 2 sum 
 word 7 sum of positions times 100, word 8 player id, word 9 action terms, word 10 sum of object
 ids. Of these, this project has corroborated word 8 (lane + 1 on every checkpoint) and word 1 (the
 first checkpoint of seven of eight players equals the header's starting stocks minus the costs
-queued before it); the others are carried as published and not verified (the tests say which).
+queued before it). When word 6 moves by one, the steps of words 2 and 10 are consistent with one
+object created or lost, with exceptions that the tests count, and do not prove it. The others are
+carried as published and not verified.
 
 Provenance of what it emits (009's vocabulary): every word is `ENGINE_STATE`, a value the game's
 own simulation computed during the recorded match and stored in the recording, exact as an
