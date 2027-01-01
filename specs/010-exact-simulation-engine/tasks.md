@@ -282,7 +282,7 @@ and word 1 where nothing was gathered (research R4). A marker, never a pass.
       three outputs identical; an engine that hangs is stopped and reported as a defect; at a gate, the
       engine is built by the gate's own command from the reported commit; the manifest and the word
       standings, too, must hold no uncommitted change. One test each, seen failing first.
-      Amend `contracts/examination-report.md` by hand to match: the hash, allowed on a `set-aside`
+      Amend [contracts/examination-report.md](./contracts/examination-report.md) by hand to match: the hash, allowed on a `set-aside`
       recording too, and the two files refused when uncommitted. Point the docstring of `compare.py` at
       engine-command.md, which now holds the grammar. Comparing the two arithmetics of research R6 needs
       two committed trees: a report on uncommitted work does not say which one ran.
