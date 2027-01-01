@@ -212,7 +212,7 @@ stated.
       and Gradle from their publishers, and Rust's `x86_64-apple-darwin` target through `rustup`, for
       T1024. The agent then checks the published checksums, installs them, and creates
       `~/dev/aoe2-decompiled` outside every repository and synchronised folder.
-- [ ] T1020 [US1] **Reader task.** After T1019, T1007 and T1003. A bounded look, one routine at a time, never an
+- [x] T1020 [US1] **Reader task.** After T1019, T1007 and T1003. A bounded look, one routine at a time, never an
       analysis of the whole binary (research R7): is the step loop readable; how many of the simulation
       routines met are readable, unreadable or protected; does the arithmetic merge a multiplication and
       an addition (research R6). A protected routine is recorded as unavailable and left alone (FR-002).

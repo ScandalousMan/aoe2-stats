@@ -201,6 +201,9 @@ and record the assistant's usage beside them. G0: 3 days, ruled now. G1: 15 days
 G0's decision. G2 and later are not proposed
 here: G1's cost is the only honest basis for them.
 
+**Ruled by the owner**: 3 days for G0 on 2026-12-31, all used by the end of 2027-01-01, then 2 more on
+2027-01-01. G0's limit is therefore 5 days.
+
 ## R13. What stays unknown
 
 - Whether the simulation code is readable in the Mac copy, and how much of it.
