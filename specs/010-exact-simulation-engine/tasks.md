@@ -359,7 +359,7 @@ and word 1 where nothing was gathered (research R4). A marker, never a pass.
 - [ ] T1041 [US1] List, in `~/dev/aoe2-engine/docs/g2-estimate.md`, the mechanisms the first five minutes
       of the working recordings need, from their orders, and what G2 would cost given G1's days
       (research R13). Before the gate run, so that its result does not colour the estimate.
-- [ ] T1042 [US1] After T1040 and T1041, engine committed and built from that commit by the command that
+- [ ] T1042 [US1] After T1038a, T1040 and T1041, engine committed and built from that commit by the command that
       runs the gate (contracts/gates.md). The gate run: the examiner on all 37
       recordings, naming G1, then once more and once on the other processor family, the three outputs
       identical. Passed when the first checkpoint agrees on 37 (contracts/gates.md). A set-aside recording
@@ -371,7 +371,7 @@ and word 1 where nothing was gathered (research R4). A marker, never a pass.
 - [ ] T1044 [US1] **Owner task (arbitration), gate G1.** Go on, change course or stop, and G2's effort
       limit if it goes on (FR-015), in the owner's words and dated, in G1's file.
 - [ ] T1045 [US1] After T1044. If the owner goes on, amend `specs/010-exact-simulation-engine/plan.md` by
-      hand with G2 and append its tasks here; never re-run `/speckit-plan` or `/speckit-tasks`. If the
+      hand with G2 and append its tasks here, T1034a among them if it still waits; never re-run `/speckit-plan` or `/speckit-tasks`. If the
       owner stops, close the feature and update risk R14 in `docs/risks.md`. Either way, run
       `/speckit-analyze` before merging.
 
@@ -390,7 +390,7 @@ and word 1 where nothing was gathered (research R4). A marker, never a pass.
 | FR-007 | held (research R1); T1011 guards the set aside; T1022 verifies it again |
 | FR-008 | T1015, and T1042 |
 | FR-009 | T1031, T1037a |
-| FR-010 | T1010, T1011 |
+| FR-010 | T1010, T1011, T1038a |
 | FR-011 | T1010, T1013, T1015, T1039 |
 | FR-013 | T1024, T1031, T1040, T1042 |
 | FR-014, FR-015 | T1003, T1022, T1023, T1043, T1044 |
@@ -414,7 +414,7 @@ User Story 1's scenarios: 1 is T1010 and T1011; 2 is T1031 and T1042; 3 is T1011
 - **Phase 4** waits for T1023. T1024 comes first; T1025 then T1026 may overlap; T1027 can run beside
   them, in a subagent of its own.
 - **Phase 5** waits for T1032. T1037 and T1038 both touch `mechanisms/` and run one after the other.
-- **Phase 6** waits for T1039, whichever way it ends.
+- **Phase 6** waits for T1039, whichever way it ends, and its gate run, T1042, for T1038a too.
 
 ## Parallel example: the first day
 
