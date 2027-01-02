@@ -327,7 +327,7 @@ and word 1 where nothing was gathered (research R4). A marker, never a pass.
       one that differs.
 - [x] T1036b [US1] Before T1037a. `scripts/checks/engine_boundary.py` refuses a copy of the drop-site list, by its
       name and by its content, as it refuses the data file. Test it in `scripts/checks/tests/test_engine_boundary.py`.
-- [ ] T1037a [US1] **Writer task.** After T1036 and T1036b, and before T1038. The `--dropsites PATH` option of
+- [x] T1037a [US1] **Writer task.** After T1036 and T1036b, and before T1038. The `--dropsites PATH` option of
       [contracts/engine-command.md](./contracts/engine-command.md): read the list in
       `~/dev/aoe2-engine/engine/src/data_file/`, identified by its checksum (exit code 11), and pass the
       option from `~/dev/aoe2-engine/examiner/run.py` and `~/dev/aoe2-engine/examiner/wrong_words.py`. One test each, on invented files, seen failing first.
