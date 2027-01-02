@@ -333,6 +333,9 @@ and word 1 where nothing was gathered (research R4). A marker, never a pass.
       `~/dev/aoe2-engine/engine/src/data_file/`, identified by its checksum (exit code 11), and pass the
       option from `~/dev/aoe2-engine/examiner/run.py` and `~/dev/aoe2-engine/examiner/wrong_words.py`. One test each, on invented files, seen failing first.
 - [ ] T1038 [US1] **Writer task.** After T1035a, T1036 and T1037a. Gathering, and the words left open by T1030.
+- [ ] T1038a [US1] **Writer task.** Before T1042. The recording reader refuses, and never skips, objects it cannot
+      place: `~/dev/aoe2-engine/docs/formats/recording.md`, "From the landmark", names the one case where it
+      would lose some without an error. None of the 24 has it; the other 13 may.
 - [ ] T1039 [US1] After T1037 and T1038. Repeat T1032's loop on all eleven words until the first
       checkpoint agrees for every player of the 24 without `--diagnose`, or the G1 limit is reached.
       Each turn updates the descriptions' state from the examination, and
