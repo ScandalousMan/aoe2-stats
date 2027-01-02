@@ -921,6 +921,73 @@ def test_mentioning_the_list_is_not_copying_it(plant: tuple[str, str]) -> None:
     assert list(boundary.Inspection(path).findings(text.encode())) == []
 
 
+# Other complete, valid spellings of the same document.
+
+ENTRIES = json.dumps(LIST[LIST_KEY])
+ONE_ESCAPE = LIST_KEY.replace("_", "\\u005f", 1)
+UPPER_ESCAPE = LIST_KEY.replace("_", "\\u005F")
+ALL_ESCAPED = "".join(f"\\u{ord(c):04x}" for c in LIST_KEY)
+HUGE = "9" * 5000
+DEPTH = 200_000
+DEEP = "[" * DEPTH + "]" * DEPTH
+
+
+def document(*pairs: tuple[str, str]) -> str:
+    """An object written by hand: `json.dumps` cannot repeat a key or choose its escapes."""
+    return "{" + ",".join(f'"{key}":{value}' for key, value in pairs) + "}"
+
+
+SPELLINGS = {
+    "key repeated, array first": document((LIST_KEY, ENTRIES), (LIST_KEY, "0")),
+    "key repeated, array last": document((LIST_KEY, "0"), (LIST_KEY, ENTRIES)),
+    "one character escaped": document((ONE_ESCAPE, ENTRIES)),
+    "escaped in capitals": document((UPPER_ESCAPE, ENTRIES)),
+    "wholly escaped": document((ALL_ESCAPED, ENTRIES)),
+    "huge integer": document((LIST_KEY, f"[{HUGE}]")),
+    "huge negative integer beside": document(("n", f"-{HUGE}"), (LIST_KEY, ENTRIES)),
+    "huge float": document((LIST_KEY, f"[{HUGE}.5e{HUGE}]")),
+    "deep inside the list": document((LIST_KEY, DEEP)),
+    "deep beside the list": document((LIST_KEY, ENTRIES), ("n", DEEP)),
+}
+
+
+@pytest.mark.parametrize("encoding", ["utf-8", "utf-16", "utf-16-le", "utf-16-be"])
+@pytest.mark.parametrize("text", SPELLINGS.values(), ids=SPELLINGS.keys())
+def test_every_spelling_of_the_list_is_refused(text: str, encoding: str) -> None:
+    import scripts.checks.engine_boundary as boundary
+
+    data = text.encode(encoding)
+    assert list(boundary.Inspection("x.txt").findings(data)) == [("x.txt", "game-file")]
+
+
+def test_a_deeply_nested_copy_is_refused_by_its_path(repo: Path) -> None:
+    write(repo, "notes/x.txt", document((LIST_KEY, DEEP)).encode())
+    commit(repo)
+    assert_refused(check(repo), "notes/x.txt", "game-file")
+
+
+NOT_COPIES = {
+    "nested key": document(("a", document((LIST_KEY, ENTRIES)))),
+    "nested escaped key": document(("a", document((ALL_ESCAPED, ENTRIES)))),
+    "in a top-level array": "[" + document((LIST_KEY, ENTRIES)) + "]",
+    "repeated, never an array": document((LIST_KEY, "0"), (LIST_KEY, "{}")),
+    "escaped key, not an array": document((ALL_ESCAPED, "0")),
+    "huge integer, not an array": document((LIST_KEY, HUGE)),
+    "prose with an escape": f"Spelled {ONE_ESCAPE} in JSON: " + document((ONE_ESCAPE, "[]")),
+    "another escape": document(("caf\\u00e9", "[]")),
+    "deep, no mention": document(("a", DEEP)),
+    "deep array": "[" * DEPTH + f'"{LIST_KEY}"' + "]" * DEPTH,
+}
+
+
+@pytest.mark.parametrize("encoding", ["utf-8", "utf-16"])
+@pytest.mark.parametrize("text", NOT_COPIES.values(), ids=NOT_COPIES.keys())
+def test_what_only_looks_like_a_spelling_of_the_list_passes(text: str, encoding: str) -> None:
+    import scripts.checks.engine_boundary as boundary
+
+    assert list(boundary.Inspection("x.txt").findings(text.encode(encoding))) == []
+
+
 # ------------------------------------------------------------------------------ this repository
 
 

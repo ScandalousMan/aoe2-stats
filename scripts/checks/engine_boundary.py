@@ -4,7 +4,9 @@ Rules, each reported as `path: rule`, never with the content that broke it:
 
 - `game-file`: a file of the game, by its extension, the data file among them; and the drop-site
   list, by its name (`dropsites.json`, in any folder and any case) or, under any other name, by
-  its content (a JSON document that is an object with an array under `drop_site_list`);
+  its content (a JSON document that is an object with an array under `drop_site_list`, however
+  the key is escaped or repeated); an object nested too deeply to parse, which holds that key or
+  a `\\u00` escape, is refused too;
 - `decompiler-project`: a project or database of a decompiler, by its extension or `.rep` folder;
 - `executable`: a program or library, by its leading bytes, whatever its name;
 - `decompiler-name`: a name a decompiler generates, for a routine, a location or a variable;
@@ -60,8 +62,8 @@ What it cannot see:
 
 - a value of the data file or of the drop-site list typed as a number, in code, JSON or prose;
 - a copy of the drop-site list that no longer parses as one JSON document (cut short, commented,
-  pasted into prose or code), or whose top-level key was renamed or moved, unless its name
-  still gives it away;
+  pasted into prose or code, followed by other bytes, saved in an encoding other than UTF-8,
+  16 or 32), or whose top-level key was renamed or moved, unless its name still gives it away;
 - a paraphrase or a transcription of a routine that keeps none of the names the list above
   matches (`local_a`, or IDA's `v1` and `a1`, for instance), and a disassembly listing with none;
 - what a zip holds beyond what its directory lists, and a tar without the `ustar` mark whose
@@ -123,6 +125,8 @@ GAME_SUFFIXES = frozenset(
 # The second data file of the game: its name, and the one key of the object it holds.
 DROP_SITE_LIST_NAME = "dropsites.json"
 DROP_SITE_LIST_KEY = "drop_site_list"
+# An object, after any byte order mark and the four blanks JSON allows (NULs already dropped).
+OBJECT_START = re.compile(rb"(?:\xef\xbb\xbf|\xff\xfe|\xfe\xff)?[ \t\r\n]*\{")
 PROJECT_SUFFIXES = frozenset(
     [
         ".gpr",
@@ -495,14 +499,31 @@ def path_rules(path: str, recordings_allowed: bool) -> Iterator[str]:
 
 def is_drop_site_list(data: bytes) -> bool:
     """Parsed, not searched for: prose and code that mention the key are not a copy."""
-    # Dropping NULs finds the key in UTF-16 too; `json.loads` then reads the encoding itself.
-    if DROP_SITE_LIST_KEY.encode() not in data.replace(b"\0", b""):
+    # Dropping NULs reads UTF-16 and UTF-32 here; `json.loads` then reads the encoding itself.
+    flat = data.replace(b"\0", b"")
+    # Only an object can be the list, and its key is either plain or has a `\u00xx` in it.
+    if not OBJECT_START.match(flat):
         return False
+    if DROP_SITE_LIST_KEY.encode() not in flat and b"\\u00" not in flat:
+        return False
+
+    found = object()
+
+    def holds_the_list(pairs: list[tuple[str, object]]) -> object:
+        # Every pair, not the last of each key. Each object becomes a marker, never a list.
+        listed = any(k == DROP_SITE_LIST_KEY and isinstance(v, list) for k, v in pairs)
+        return found if listed else None
+
     try:
-        document = json.loads(data)
+        # Numbers stay text: converting a very long one raises.
+        document = json.loads(
+            data, object_pairs_hook=holds_the_list, parse_int=str, parse_float=str
+        )
     except ValueError:
         return False
-    return isinstance(document, dict) and isinstance(document.get(DROP_SITE_LIST_KEY), list)
+    except RecursionError:
+        return True  # an object that may be the list and cannot be read: not cleared
+    return document is found
 
 
 def content_rules(data: bytes) -> Iterator[str]:
