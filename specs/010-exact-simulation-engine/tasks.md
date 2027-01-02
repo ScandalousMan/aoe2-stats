@@ -288,7 +288,7 @@ and word 1 where nothing was gathered (research R4). A marker, never a pass.
       recording too, and the two files refused when uncommitted. Point the docstring of `compare.py` at
       engine-command.md, which now holds the grammar. Comparing the two arithmetics of research R6 needs
       two committed trees: a report on uncommitted work does not say which one ran.
-- [ ] T1032 [US1] After T1031. Run the examiner on the working recordings, with `--diagnose`. For each
+- [x] T1032 [US1] After T1031. Run the examiner on the working recordings, with `--diagnose`. For each
       word of G1a that differs, the end of its run in `run_by_word` says what to read
       or write next; a new mechanism is
       a new description, by a reader, then its module, by a writer. Done when those words agree at the
