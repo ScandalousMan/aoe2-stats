@@ -324,7 +324,8 @@ and word 1 where nothing was gathered (research R4). A marker, never a pass.
       which sources sharing a tile are found: T1035 names both and describes neither.
 - [ ] T1037 [US1] **Writer task.** After T1036a, and T1034a unless it waits for G2. Movement, in
       `~/dev/aoe2-engine/engine/src/mechanisms/`. Test it first on recordings where word 7 is the only
-      one that differs.
+      one that differs. While T1034a waits, an order that could form a group stops the run, or marks
+      its words with `--diagnose`: T1036a counted the working recordings only, not the 37 of the gate.
 - [x] T1036b [US1] Before T1037a. `scripts/checks/engine_boundary.py` refuses a copy of the drop-site list, by its
       name and by its content, as it refuses the data file. Test it in `scripts/checks/tests/test_engine_boundary.py`.
 - [x] T1037a [US1] **Writer task.** After T1036 and T1036b, and before T1038. The `--dropsites PATH` option of
