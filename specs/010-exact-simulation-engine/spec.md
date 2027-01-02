@@ -218,8 +218,8 @@ takes to support it.
   and used only for the gates.
 - **FR-008**: The examination set MUST contain recordings made on Windows clients. An engine that
   agrees only with recordings made on the Mac is not a pass.
-- **FR-009**: The engine MUST take only the recording and the data file of its build as inputs. It
-  MUST NOT need the game installed, running or reachable, nor a display, a network or a person.
+- **FR-009**: The engine MUST take only the recording and the data files of its build as inputs (the
+  data file and the drop-site list, both under FR-004). It MUST NOT need the game installed, running or reachable, nor a display, a network or a person.
 - **FR-010**: Every simulation MUST be compared with every checkpoint of the recording, on every
   quantity and every player. The verified length is the run of agreeing checkpoints from the start;
   any tolerance is forbidden.

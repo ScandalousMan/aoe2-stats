@@ -317,7 +317,11 @@ and word 1 where nothing was gathered (research R4). A marker, never a pass.
 - [ ] T1037 [US1] **Writer task.** After T1034 and T1036. Movement, in
       `~/dev/aoe2-engine/engine/src/mechanisms/`. Test it first on recordings where word 7 is the only
       one that differs.
-- [ ] T1038 [US1] **Writer task.** After T1035 and T1036. Gathering, and the words left open by T1030.
+- [ ] T1037a [US1] **Writer task.** After T1036, and before T1038. The `--dropsites PATH` option of
+      [contracts/engine-command.md](./contracts/engine-command.md): read the list in
+      `~/dev/aoe2-engine/engine/src/data_file/`, identified by its checksum (exit code 11), and pass the
+      option from `~/dev/aoe2-engine/examiner/`. One test each, on invented files, seen failing first.
+- [ ] T1038 [US1] **Writer task.** After T1035, T1036 and T1037a. Gathering, and the words left open by T1030.
 - [ ] T1039 [US1] After T1037 and T1038. Repeat T1032's loop on all eleven words until the first
       checkpoint agrees for every player of the 24 without `--diagnose`, or the G1 limit is reached.
       Each turn updates the descriptions' state from the examination, and
