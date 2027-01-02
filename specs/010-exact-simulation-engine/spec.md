@@ -197,10 +197,11 @@ takes to support it.
   output, one routine at a time, so that text reaches its model provider and the session's transcript
   on the owner's machine. The transcript enters no repository. The exception does not cover the values
   of the data file (FR-004).
-- **FR-004**: The game's data file MAY be read by this engine only, from a location the owner
-  configures on their own machine. Its values MUST NOT be committed, uploaded or served, and MUST NOT
+- **FR-004**: The game's data files, which are the data file and the drop-site list (`dropsites.json`,
+  added 2027-01-02), MAY be read by this engine only, from locations the owner
+  configures on their own machine. Their values MUST NOT be committed, uploaded or served, and MUST NOT
   reach the knowledge base, engine 1 or any test fixture. The copy of a player's unit data that each
-  recording carries comes from that file, and is treated the same by this engine. Without the file the engine refuses to run
+  recording carries comes from the data file, and is treated the same by this engine. Without either file the engine refuses to run
   and says so.
 - **FR-005**: What is learned MUST be written as a description of behaviour in the project's own
   words, one entry per mechanism, with the build it was read from, the confidence, and the
