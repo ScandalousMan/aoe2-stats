@@ -325,7 +325,7 @@ and word 1 where nothing was gathered (research R4). A marker, never a pass.
 - [ ] T1037 [US1] **Writer task.** After T1036a, and T1034a unless it waits for G2. Movement, in
       `~/dev/aoe2-engine/engine/src/mechanisms/`. Test it first on recordings where word 7 is the only
       one that differs.
-- [ ] T1036b [US1] Before T1037a. `scripts/checks/engine_boundary.py` refuses a copy of the drop-site list, by its
+- [x] T1036b [US1] Before T1037a. `scripts/checks/engine_boundary.py` refuses a copy of the drop-site list, by its
       name and by its content, as it refuses the data file. Test it in `scripts/checks/tests/test_engine_boundary.py`.
 - [ ] T1037a [US1] **Writer task.** After T1036 and T1036b, and before T1038. The `--dropsites PATH` option of
       [contracts/engine-command.md](./contracts/engine-command.md): read the list in

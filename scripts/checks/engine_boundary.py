@@ -2,7 +2,9 @@
 
 Rules, each reported as `path: rule`, never with the content that broke it:
 
-- `game-file`: a file of the game, by its extension, the data file among them;
+- `game-file`: a file of the game, by its extension, the data file among them; and the drop-site
+  list, by its name (`dropsites.json`, in any folder and any case) or, under any other name, by
+  its content (a JSON document that is an object with an array under `drop_site_list`);
 - `decompiler-project`: a project or database of a decompiler, by its extension or `.rep` folder;
 - `executable`: a program or library, by its leading bytes, whatever its name;
 - `decompiler-name`: a name a decompiler generates, for a routine, a location or a variable;
@@ -56,7 +58,10 @@ caller must treat 2 as a refusal.
 
 What it cannot see:
 
-- a value of the data file typed as a number, in code, JSON or prose;
+- a value of the data file or of the drop-site list typed as a number, in code, JSON or prose;
+- a copy of the drop-site list that no longer parses as one JSON document (cut short, commented,
+  pasted into prose or code), or whose top-level key was renamed or moved, unless its name
+  still gives it away;
 - a paraphrase or a transcription of a routine that keeps none of the names the list above
   matches (`local_a`, or IDA's `v1` and `a1`, for instance), and a disassembly listing with none;
 - what a zip holds beyond what its directory lists, and a tar without the `ustar` mark whose
@@ -76,6 +81,7 @@ import argparse
 import bz2
 import hashlib
 import io
+import json
 import lzma
 import os
 import re
@@ -114,6 +120,9 @@ GAME_SUFFIXES = frozenset(
         ".aoe2mpgame",
     ]
 )
+# The second data file of the game: its name, and the one key of the object it holds.
+DROP_SITE_LIST_NAME = "dropsites.json"
+DROP_SITE_LIST_KEY = "drop_site_list"
 PROJECT_SUFFIXES = frozenset(
     [
         ".gpr",
@@ -475,7 +484,8 @@ def parse_raw(out: bytes) -> Iterator[tuple[str, str, str]]:
 
 def path_rules(path: str, recordings_allowed: bool) -> Iterator[str]:
     pure = PurePosixPath(path.lower())
-    if pure.suffix in GAME_SUFFIXES:
+    # A zip written on Windows may separate folders with backslashes.
+    if pure.suffix in GAME_SUFFIXES or pure.name.split("\\")[-1] == DROP_SITE_LIST_NAME:
         yield "game-file"
     if pure.suffix in PROJECT_SUFFIXES or any(part.endswith(".rep") for part in pure.parts[:-1]):
         yield "decompiler-project"
@@ -483,9 +493,23 @@ def path_rules(path: str, recordings_allowed: bool) -> Iterator[str]:
         yield "recording"
 
 
+def is_drop_site_list(data: bytes) -> bool:
+    """Parsed, not searched for: prose and code that mention the key are not a copy."""
+    # Dropping NULs finds the key in UTF-16 too; `json.loads` then reads the encoding itself.
+    if DROP_SITE_LIST_KEY.encode() not in data.replace(b"\0", b""):
+        return False
+    try:
+        document = json.loads(data)
+    except ValueError:
+        return False
+    return isinstance(document, dict) and isinstance(document.get(DROP_SITE_LIST_KEY), list)
+
+
 def content_rules(data: bytes) -> Iterator[str]:
     if data.startswith(EXECUTABLE_MAGIC) or (data.startswith(b"MZ") and b"\0" in data[:64]):
         yield "executable"
+    if is_drop_site_list(data):
+        yield "game-file"
     # Dropping NULs makes UTF-16 text readable, with or without a byte order mark.
     if has_generated_name(data) or (b"\0" in data and has_generated_name(data.replace(b"\0", b""))):
         yield "decompiler-name"

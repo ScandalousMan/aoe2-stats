@@ -9,6 +9,7 @@ from __future__ import annotations
 import bz2
 import gzip
 import io
+import json
 import lzma
 import os
 import subprocess
@@ -818,6 +819,106 @@ def test_history_reads_every_branch_tag_and_remote(repo: Path, ref: str) -> None
     git(repo, "update-ref", name, tip)
     assert check(repo).returncode == 0
     assert_refused(check(repo, "--history"), "leak.c", "decompiler-name")
+
+
+# ------------------------------------------------------------------- the drop-site list (T1036b)
+#
+# Invented content: only the shape of the list is public.
+
+LIST_NAME = "dropsites.json"
+LIST_KEY = "drop_site_list"
+LIST = {LIST_KEY: [{"invented_gatherer": SECRET, "invented_site": 7}]}
+COMPACT = json.dumps(LIST, separators=(",", ":")).encode()
+PRETTY = json.dumps(LIST, indent=4).encode()
+
+
+@pytest.mark.parametrize(
+    "path",
+    [LIST_NAME, f"a/b/{LIST_NAME}", "data/DropSites.JSON", f"{FIXTURES}/{LIST_NAME}"],
+)
+def test_the_drop_site_list_is_refused_by_its_name(repo: Path, path: str) -> None:
+    write(repo, path, BODY)
+    commit(repo)
+    assert_refused(check(repo), path, "game-file")
+
+
+NAMED_MEMBERS = {
+    "zip": ("a.zip", zipped(f"x/{LIST_NAME}", BODY), f"a.zip!x/{LIST_NAME}"),
+    "zip, windows folders": ("a.zip", zipped(f"x\\{LIST_NAME}", BODY), f"a.zip!x\\{LIST_NAME}"),
+    "tar.gz": ("a.tgz", tarred(LIST_NAME.upper(), BODY), f"a.tgz!{LIST_NAME.upper()}"),
+    "gzip": (f"{LIST_NAME}.gz", gzip.compress(BODY), f"{LIST_NAME}.gz!{LIST_NAME}"),
+    "gzip header name": ("m.gz", gzip_named(LIST_NAME, BODY), f"m.gz!{LIST_NAME}"),
+}
+
+
+@pytest.mark.parametrize("plant", NAMED_MEMBERS.values(), ids=NAMED_MEMBERS.keys())
+def test_an_archive_member_named_like_the_list_is_refused(plant: tuple[str, bytes, str]) -> None:
+    import scripts.checks.engine_boundary as boundary
+
+    path, data, shown = plant
+    assert (shown, "game-file") in boundary.Inspection(path).findings(data)
+
+
+COPIES = {
+    "compact": COMPACT,
+    "pretty": PRETTY,
+    "windows lines": b"\r\n  " + PRETTY.replace(b"\n", b"\r\n") + b"\r\n",
+    "utf-8 with a mark": PRETTY.decode().encode("utf-8-sig"),
+    "utf-16": PRETTY.decode().encode("utf-16"),
+    "utf-16-le": COMPACT.decode().encode("utf-16-le"),
+    "utf-16-be": COMPACT.decode().encode("utf-16-be"),
+    "empty": json.dumps({LIST_KEY: []}).encode(),
+    "beside another key": json.dumps({"note": 1} | LIST).encode(),
+}
+
+
+@pytest.mark.parametrize("data", COPIES.values(), ids=COPIES.keys())
+def test_a_renamed_copy_of_the_list_is_refused(repo: Path, data: bytes) -> None:
+    write(repo, "notes/readme.txt", data)
+    commit(repo)
+    result = check(repo)
+    assert_refused(result, "notes/readme.txt", "game-file")
+    assert LIST_KEY not in result.stdout + result.stderr
+    assert "invented" not in result.stdout + result.stderr
+
+
+WRAPPED = {
+    "zip": ("a.zip", zipped("x.txt", PRETTY), "a.zip!x.txt"),
+    "tar.gz": ("a.tgz", tarred("x.txt", COMPACT), "a.tgz!x.txt"),
+    "gzip": ("x.gz", gzip.compress(COMPACT), "x.gz!x"),
+    "xz": ("x.xz", lzma.compress(PRETTY), "x.xz!x"),
+    "bzip2": ("x.bz2", bz2.compress(COMPACT), "x.bz2!x"),
+    "nested": ("a.zip", zipped("b.zip", zipped("x", COMPACT)), "a.zip!b.zip!x"),
+}
+
+
+@pytest.mark.parametrize("plant", WRAPPED.values(), ids=WRAPPED.keys())
+def test_a_copy_of_the_list_in_an_archive_is_refused(plant: tuple[str, bytes, str]) -> None:
+    import scripts.checks.engine_boundary as boundary
+
+    path, data, shown = plant
+    assert list(boundary.Inspection(path).findings(data)) == [(shown, "game-file")]
+
+
+MENTIONS = {
+    "prose": ("spec.md", f"The list ({LIST_NAME}) has one key, `{LIST_KEY}`, an array.\n"),
+    "example in prose": ("contract.md", f'Shape:\n\n    {{"{LIST_KEY}": []}}\n'),
+    "code": ("load.py", f'NAME = "{LIST_NAME}"\nentries = document["{LIST_KEY}"]\n'),
+    "dict literal": ("build.py", f'{{"{LIST_KEY}": entries for entries in found}}\n'),
+    "nested key": ("schema.json", json.dumps({"properties": {LIST_KEY: []}})),
+    "not an array": ("config.json", json.dumps({LIST_KEY: LIST_NAME})),
+    "not an object": ("keys.json", json.dumps([LIST_KEY])),
+    "similar name": (f"not-{LIST_NAME}", "{}"),
+    "other suffix": ("dropsites.py", "pass\n"),
+}
+
+
+@pytest.mark.parametrize("plant", MENTIONS.values(), ids=MENTIONS.keys())
+def test_mentioning_the_list_is_not_copying_it(plant: tuple[str, str]) -> None:
+    import scripts.checks.engine_boundary as boundary
+
+    path, text = plant
+    assert list(boundary.Inspection(path).findings(text.encode())) == []
 
 
 # ------------------------------------------------------------------------------ this repository
