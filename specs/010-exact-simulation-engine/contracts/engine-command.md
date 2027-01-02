@@ -31,7 +31,7 @@ engine simulate --recording PATH --data-file PATH --dropsites PATH --out PATH [-
 | 0 | simulated to the end of the recording | every checkpoint |
 | 10 | build not supported; the build is named | nothing |
 | 11 | data file or drop-site list missing, or not the one of that build | nothing |
-| 12 | kind of match refused: a player who is not human, a game type or mode other than the random map's, a restored game, more than one chapter. Read from the header, never from the map's name; the reason is named | nothing |
+| 12 | kind of match refused: a player who is not human, a game type or mode other than the random map's, a restored game, more than one chapter, a map script that guards an object. Read from the header, never from the map's name; the reason is named | nothing |
 | 13 | recording unreadable | nothing |
 | 20 | an order or mechanism the engine does not know; the simulation stops there | checkpoints before it, and the clock and kind in the closing line |
 
@@ -43,5 +43,5 @@ written `-`, for each player it could change it for. Which words each kind of or
 in the source, with its reason, and a kind missing from the table stops the run as above. The closing line
 says that the run was diagnostic. Without the option the engine never does this.
 
-A message never quotes a value of the data file, chat text or a
+A message never quotes a value of the data files, chat text or a
 player's name. A crash is a defect, never one of these codes.

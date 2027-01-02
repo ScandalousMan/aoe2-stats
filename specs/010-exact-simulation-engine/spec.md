@@ -196,7 +196,7 @@ takes to support it.
   One exception, ruled by the owner on 2026-12-31: an assistant's reading session MAY read decompiler
   output, one routine at a time, so that text reaches its model provider and the session's transcript
   on the owner's machine. The transcript enters no repository. The exception does not cover the values
-  of the data file (FR-004).
+  of the data files (FR-004).
 - **FR-004**: The game's data files, which are the data file and the drop-site list (`dropsites.json`,
   added 2027-01-02), MAY be read by this engine only, from locations the owner
   configures on their own machine. Their values MUST NOT be committed, uploaded or served, and MUST NOT

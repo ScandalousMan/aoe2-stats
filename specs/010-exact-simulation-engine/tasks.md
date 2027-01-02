@@ -315,10 +315,10 @@ and word 1 where nothing was gathered (research R4). A marker, never a pass.
       the generator in `~/dev/aoe2-engine/engine/src/numeric/`, with their draws counted so that two runs
       can be compared.
 - [ ] T1036a [US1] **Writer task.** After T1036. Count, on the working recordings, the orders before the first
-      checkpoint that `~/dev/aoe2-engine/docs/behaviour/groups.md` says form a group, reading the field it names.
-      Write the counts, and no value, in `~/dev/aoe2-engine/docs/effort.md`.
+      checkpoint that could form a group by `~/dev/aoe2-engine/docs/behaviour/groups.md`, positions left
+      aside: two or more units whose field it names is not 0, units of an order that names none included. Write the counts, and no value, in `~/dev/aoe2-engine/docs/effort.md`.
 - [ ] T1034a [US1] **Reader task.** After T1036a. The walk of a formation, and when a group still draws, which T1034
-      only outlined. Needed before T1037 if T1036a counts at least one group; if it counts none, this waits
+      only outlined. Needed before T1037 if T1036a counts at least one such order; if it counts none, this waits
       for G2 and the lead says so here.
 - [ ] T1035a [US1] **Reader task.** After T1035, and before T1038. The change of source on the way, and the order in
       which sources sharing a tile are found: T1035 names both and describes neither.
