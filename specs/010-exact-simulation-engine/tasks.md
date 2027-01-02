@@ -305,15 +305,21 @@ and word 1 where nothing was gathered (research R4). A marker, never a pass.
 
 **Independent test**: `verified_checkpoints` is at least 1 on all 24.
 
-- [ ] T1033 [US1] **Reader task.** Describe in `~/dev/aoe2-engine/docs/behaviour/` the step loop and the
+- [x] T1033 [US1] **Reader task.** Describe in `~/dev/aoe2-engine/docs/behaviour/` the step loop and the
       order of things within it, and the random generator: its seed, who draws from it, and in what order.
-- [ ] T1034 [US1] **Reader task.** After T1033. Describe there how a unit moves: path, speed, turning,
+- [x] T1034 [US1] **Reader task.** After T1033. Describe there how a unit moves: path, speed, turning,
       groups, obstacles, rounding and precision at each stage. State what was not understood.
-- [ ] T1035 [US1] **Reader task.** After T1033. Describe there the first gathering (villagers at work,
+- [x] T1035 [US1] **Reader task.** After T1033. Describe there the first gathering (villagers at work,
       amounts held) and the states and action terms that words 3, 4 and 9 sum.
-- [ ] T1036 [US1] **Writer task.** After T1033. The step loop in `~/dev/aoe2-engine/engine/src/step/` and
+- [x] T1036 [US1] **Writer task.** After T1033. The step loop in `~/dev/aoe2-engine/engine/src/step/` and
       the generator in `~/dev/aoe2-engine/engine/src/numeric/`, with their draws counted so that two runs
       can be compared.
+- [ ] T1034a [US1] **Reader task.** After T1034, and before T1037 if the working recordings order, before their
+      first checkpoint, units that the description says form a group; otherwise it waits for G2. The walk of a
+      formation and when a stopped group still draws, which T1034 only outlined. T1037's writer answers that
+      question first, by counts only.
+- [ ] T1035a [US1] **Reader task.** After T1035, and before T1038. The change of source on the way, and the order in
+      which sources sharing a tile are found: T1035 names both and describes neither.
 - [ ] T1037 [US1] **Writer task.** After T1034 and T1036. Movement, in
       `~/dev/aoe2-engine/engine/src/mechanisms/`. Test it first on recordings where word 7 is the only
       one that differs.
@@ -321,7 +327,7 @@ and word 1 where nothing was gathered (research R4). A marker, never a pass.
       [contracts/engine-command.md](./contracts/engine-command.md): read the list in
       `~/dev/aoe2-engine/engine/src/data_file/`, identified by its checksum (exit code 11), and pass the
       option from `~/dev/aoe2-engine/examiner/`. One test each, on invented files, seen failing first.
-- [ ] T1038 [US1] **Writer task.** After T1035, T1036 and T1037a. Gathering, and the words left open by T1030.
+- [ ] T1038 [US1] **Writer task.** After T1035a, T1036 and T1037a. Gathering, and the words left open by T1030.
 - [ ] T1039 [US1] After T1037 and T1038. Repeat T1032's loop on all eleven words until the first
       checkpoint agrees for every player of the 24 without `--diagnose`, or the G1 limit is reached.
       Each turn updates the descriptions' state from the examination, and
