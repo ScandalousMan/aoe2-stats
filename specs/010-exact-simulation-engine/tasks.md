@@ -305,19 +305,33 @@ and word 1 where nothing was gathered (research R4). A marker, never a pass.
 
 **Independent test**: `verified_checkpoints` is at least 1 on all 24.
 
-- [ ] T1033 [US1] **Reader task.** Describe in `~/dev/aoe2-engine/docs/behaviour/` the step loop and the
+- [x] T1033 [US1] **Reader task.** Describe in `~/dev/aoe2-engine/docs/behaviour/` the step loop and the
       order of things within it, and the random generator: its seed, who draws from it, and in what order.
-- [ ] T1034 [US1] **Reader task.** After T1033. Describe there how a unit moves: path, speed, turning,
+- [x] T1034 [US1] **Reader task.** After T1033. Describe there how a unit moves: path, speed, turning,
       groups, obstacles, rounding and precision at each stage. State what was not understood.
-- [ ] T1035 [US1] **Reader task.** After T1033. Describe there the first gathering (villagers at work,
+- [x] T1035 [US1] **Reader task.** After T1033. Describe there the first gathering (villagers at work,
       amounts held) and the states and action terms that words 3, 4 and 9 sum.
-- [ ] T1036 [US1] **Writer task.** After T1033. The step loop in `~/dev/aoe2-engine/engine/src/step/` and
+- [x] T1036 [US1] **Writer task.** After T1033. The step loop in `~/dev/aoe2-engine/engine/src/step/` and
       the generator in `~/dev/aoe2-engine/engine/src/numeric/`, with their draws counted so that two runs
       can be compared.
-- [ ] T1037 [US1] **Writer task.** After T1034 and T1036. Movement, in
+- [ ] T1036a [US1] **Writer task.** After T1036. Count, on the working recordings, the orders before the first
+      checkpoint that could form a group by `~/dev/aoe2-engine/docs/behaviour/groups.md`, positions left
+      aside: two or more units whose field it names is not 0, units of an order that names none included. Write the counts, and no value, in `~/dev/aoe2-engine/docs/effort.md`.
+- [ ] T1034a [US1] **Reader task.** After T1036a. The walk of a formation, and when a group still draws, which T1034
+      only outlined. Needed before T1037 if T1036a counts at least one such order; if it counts none, this waits
+      for G2 and the lead says so here.
+- [ ] T1035a [US1] **Reader task.** After T1035, and before T1038. The change of source on the way, and the order in
+      which sources sharing a tile are found: T1035 names both and describes neither.
+- [ ] T1037 [US1] **Writer task.** After T1036a, and T1034a unless it waits for G2. Movement, in
       `~/dev/aoe2-engine/engine/src/mechanisms/`. Test it first on recordings where word 7 is the only
       one that differs.
-- [ ] T1038 [US1] **Writer task.** After T1035 and T1036. Gathering, and the words left open by T1030.
+- [ ] T1036b [US1] Before T1037a. `scripts/checks/engine_boundary.py` refuses a copy of the drop-site list, by its
+      name and by its content, as it refuses the data file. Test it in `scripts/checks/tests/test_engine_boundary.py`.
+- [ ] T1037a [US1] **Writer task.** After T1036 and T1036b, and before T1038. The `--dropsites PATH` option of
+      [contracts/engine-command.md](./contracts/engine-command.md): read the list in
+      `~/dev/aoe2-engine/engine/src/data_file/`, identified by its checksum (exit code 11), and pass the
+      option from `~/dev/aoe2-engine/examiner/run.py` and `~/dev/aoe2-engine/examiner/wrong_words.py`. One test each, on invented files, seen failing first.
+- [ ] T1038 [US1] **Writer task.** After T1035a, T1036 and T1037a. Gathering, and the words left open by T1030.
 - [ ] T1039 [US1] After T1037 and T1038. Repeat T1032's loop on all eleven words until the first
       checkpoint agrees for every player of the 24 without `--diagnose`, or the G1 limit is reached.
       Each turn updates the descriptions' state from the examination, and
@@ -366,12 +380,12 @@ and word 1 where nothing was gathered (research R4). A marker, never a pass.
 | FR-001 | T1017, T1018 |
 | FR-002 | T1002 (played by hand), T1020, and every reader task |
 | FR-003, SC-007 | T1005, T1006, T1018, T1021 |
-| FR-004 | T1005, T1007, T1026 |
-| FR-005 | T1027, T1033, T1034, T1035 |
+| FR-004 | T1005, T1007, T1026, T1036b, T1037a |
+| FR-005 | T1027, T1033, T1034, T1034a, T1035, T1035a |
 | FR-006 | T1007; publication waits for G5 |
 | FR-007 | held (research R1); T1011 guards the set aside; T1022 verifies it again |
 | FR-008 | T1015, and T1042 |
-| FR-009 | T1031 |
+| FR-009 | T1031, T1037a |
 | FR-010 | T1010, T1011 |
 | FR-011 | T1010, T1013, T1015, T1039 |
 | FR-013 | T1024, T1031, T1040, T1042 |

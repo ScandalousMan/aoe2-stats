@@ -196,11 +196,12 @@ takes to support it.
   One exception, ruled by the owner on 2026-12-31: an assistant's reading session MAY read decompiler
   output, one routine at a time, so that text reaches its model provider and the session's transcript
   on the owner's machine. The transcript enters no repository. The exception does not cover the values
-  of the data file (FR-004).
-- **FR-004**: The game's data file MAY be read by this engine only, from a location the owner
-  configures on their own machine. Its values MUST NOT be committed, uploaded or served, and MUST NOT
+  of the data files (FR-004).
+- **FR-004**: The game's data files, which are the data file and the drop-site list (`dropsites.json`,
+  added 2027-01-02), MAY be read by this engine only, from locations the owner
+  configures on their own machine. Their values MUST NOT be committed, uploaded or served, and MUST NOT
   reach the knowledge base, engine 1 or any test fixture. The copy of a player's unit data that each
-  recording carries comes from that file, and is treated the same by this engine. Without the file the engine refuses to run
+  recording carries comes from the data file, and is treated the same by this engine. Without either file the engine refuses to run
   and says so.
 - **FR-005**: What is learned MUST be written as a description of behaviour in the project's own
   words, one entry per mechanism, with the build it was read from, the confidence, and the
@@ -218,8 +219,8 @@ takes to support it.
   and used only for the gates.
 - **FR-008**: The examination set MUST contain recordings made on Windows clients. An engine that
   agrees only with recordings made on the Mac is not a pass.
-- **FR-009**: The engine MUST take only the recording and the data file of its build as inputs. It
-  MUST NOT need the game installed, running or reachable, nor a display, a network or a person.
+- **FR-009**: The engine MUST take only the recording and the data files of its build as inputs (the
+  data file and the drop-site list, both under FR-004). It MUST NOT need the game installed, running or reachable, nor a display, a network or a person.
 - **FR-010**: Every simulation MUST be compared with every checkpoint of the recording, on every
   quantity and every player. The verified length is the run of agreeing checkpoints from the start;
   any tolerance is forbidden.

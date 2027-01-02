@@ -6,7 +6,7 @@
 
 ## Summary
 
-Write a simulation of our own that takes a recording and the game's data file, re-runs the match, and
+Write a simulation of our own that takes a recording and the game's data files, re-runs the match, and
 is right for exactly as long as it reproduces the checkpoints the game wrote into the recording. The
 work is a sequence of gates, each ending in the owner's decision. This plan is detailed only for the
 next two: FR-014 forbids work on later ones, and their cost cannot be guessed honestly.
@@ -139,7 +139,7 @@ examination/                 # manifest, word standings, broadcast readings
 examiner/                    # Python: hides checkpoints, runs the engine, compares, reports
 engine/                      # Rust
 ├── src/recording/           # header, starting world, orders and step lengths
-├── src/data_file/           # reads the owner's data file
+├── src/data_file/           # reads the owner's data files
 ├── src/numeric/             # 32-bit arithmetic, random generator, ordering
 ├── src/world/               # objects, players, map
 ├── src/step/                # the step loop and its order
